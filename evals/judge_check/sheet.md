@@ -284,7 +284,7 @@ Demo Bank sends a written notice to the depositor's registered email or mailing 
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [/ ] pass [ ] fail  <!-- gen-015:faithfulness -->
+- Faithful — every fact in the answer is in the passages: [ ] pass [x] fail  <!-- gen-015:faithfulness -->
 - Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-015:correctness -->
 
 ---
@@ -405,8 +405,8 @@ Demo Bank sends a written notice to the depositor's registered email or mailing 
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-019:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-019:correctness -->
+- Faithful — every fact in the answer is in the passages: [/] pass [ ] fail  <!-- gen-019:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [x] fail  <!-- gen-019:correctness -->
 
 ---
 
@@ -468,8 +468,8 @@ Second-hand vehicle loans have a maximum term of 36 months.
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-028:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-028:correctness -->
+- Faithful — every fact in the answer is in the passages: [/ ] pass [ ] fail  <!-- gen-028:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-028:correctness -->
 
 ---
 
@@ -555,8 +555,8 @@ The Demo Bank Checking Account is a peso current account for individuals who pay
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-006:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-006:correctness -->
+- Faithful — every fact in the answer is in the passages: [/ ] pass [ ] fail  <!-- gen-006:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-006:correctness -->
 
 ---
 
@@ -605,8 +605,8 @@ Contractual, probationary and project-based employees are not eligible.
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-025:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-025:correctness -->
+- Faithful — every fact in the answer is in the passages: [ /] pass [ ] fail  <!-- gen-025:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-025:correctness -->
 
 ---
 
@@ -655,8 +655,8 @@ Contractual, probationary and project-based employees are not eligible.
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-024:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-024:correctness -->
+- Faithful — every fact in the answer is in the passages: [ /] pass [ ] fail  <!-- gen-024:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-024:correctness -->
 
 ---
 
@@ -741,8 +741,8 @@ Joint "and" and "or" accounts are available at branches. Every account holder mu
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-010:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-010:correctness -->
+- Faithful — every fact in the answer is in the passages: [ /] pass [ ] fail  <!-- gen-010:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-010:correctness -->
 
 ---
 
