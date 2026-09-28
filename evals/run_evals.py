@@ -130,9 +130,11 @@ class CachedLLM(LLM):
 
 def norm(text: str) -> str:
     """Case-insensitive, and '1.00%' == '1%' == '1.0%'. Unicode hyphens/spaces (GPT-OSS writes
-    '8888‑0000' with U+2011) count as plain ones."""
+    '8888‑0000' with U+2011) count as plain ones, and a hyphen between letters counts as a space
+    ('real-estate' == 'real estate')."""
     text = re.sub(r"[‐-―−]", "-", text.lower())
     text = re.sub(r"[    ]", " ", text)
+    text = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", text)
     return re.sub(r"(\d+)\.0+(?=\D|$)", r"\1", text)
 
 

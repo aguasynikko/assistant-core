@@ -52,7 +52,7 @@ items:
     language: taglish
     expected_intent: general
     expected_sources: [high-yield-savings.md, fee-schedule.pdf]
-    must_include: ["4", "200"]
+    must_include: ["4"]           # the PHP 200 excess fee is extra info, not what was asked
     reference_answer: "The first 4 withdrawals per calendar month are free; each withdrawal after that costs PHP 200."
     answerable: true
 

@@ -103,10 +103,13 @@ class LLM:
         return resp.choices[0].message.content or ""
 
 
+MAX_RATE_LIMIT_WAIT = 120.0  # longer waits (e.g. a daily token limit) fail fast instead of hanging
+
+
 def _retry_after_seconds(exc: Exception, attempt: int) -> float:
     headers = getattr(getattr(exc, "response", None), "headers", None) or {}
     try:
-        return min(float(headers.get("retry-after")), 120.0)
+        return float(headers.get("retry-after"))
     except (TypeError, ValueError):
         return min(5.0 * 2 ** attempt, 60.0)
 
@@ -116,6 +119,7 @@ async def _retry_rate_limited(call, attempts: int = 6):
         try:
             return await call()
         except litellm.RateLimitError as exc:
-            if attempt == attempts - 1:
+            wait = _retry_after_seconds(exc, attempt)
+            if attempt == attempts - 1 or wait > MAX_RATE_LIMIT_WAIT:
                 raise
-            await asyncio.sleep(_retry_after_seconds(exc, attempt))
+            await asyncio.sleep(wait)
