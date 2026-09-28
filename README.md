@@ -47,6 +47,42 @@ docker compose exec postgres psql -U postgres -d assistant -c "\dt"
 
 Reset local data completely: `docker compose down -v`.
 
+## Run the assistant (Phase 2: general questions)
+
+```powershell
+docker compose up -d postgres ml-service backend     # first start downloads ~4.5 GB of models
+docker compose run --rm migrate
+docker compose run --rm ingestion --tenant demo-bank  # parse, chunk, embed, store the docs
+```
+
+Ask a question (streams Server-Sent Events: `token`, `citations`, `handoff`, `done`):
+
+```powershell
+curl.exe -N -X POST http://localhost:8000/chat -H "Content-Type: application/json" `
+  -d '{\"session_id\": \"demo-1\", \"message\": \"What are the requirements for a housing loan?\"}'
+```
+
+Useful ingestion options: `--dry-run` (parse and chunk only, prints chunk sections),
+`--target neon` (writes to `NEON_DATABASE_URL`). Unchanged documents are skipped.
+
+### Tests
+
+```powershell
+cd backend;   python -m pytest     # tenant-filtering tests need local Postgres running
+cd ingestion; python -m pytest tests
+```
+
+### Evals
+
+Needs `postgres` and `ml-service` running and the docs ingested:
+
+```powershell
+python evals/run_evals.py                                   # pins the first model in LLM_ANSWER_CHAIN
+python evals/run_evals.py --model groq/openai/gpt-oss-20b   # compare another model
+```
+
+Reports are written to `evals/reports/<date>-<model>.md` and uploaded to Langfuse.
+
 ## Host-side scripts
 
 ```powershell

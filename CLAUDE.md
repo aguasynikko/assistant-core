@@ -208,8 +208,9 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
 # Observability
 LANGFUSE_PUBLIC_KEY=
 LANGFUSE_SECRET_KEY=
-LANGFUSE_HOST=https://cloud.langfuse.com
+LANGFUSE_BASE_URL=https://cloud.langfuse.com   # Langfuse SDK v4 name (LANGFUSE_HOST still accepted)
 ```
+The live list, including Phase 2 additions (`LLM_PIN_MODEL`, `LLM_REASONING_EFFORT`, `ML_DTYPE`, retrieval and chunking settings, `CORS_ORIGINS`), is `.env.example`.
 
 ---
 

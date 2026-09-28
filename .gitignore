@@ -19,6 +19,9 @@ node_modules/
 out/
 next-env.d.ts
 
+# Pre-downloaded wheels for Docker builds on slow networks
+*/wheels/*.whl
+
 # Model caches (ml-service)
 .cache/
 models/

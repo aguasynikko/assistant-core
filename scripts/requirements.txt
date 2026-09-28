@@ -1,4 +1,5 @@
-# Host-side helper scripts (Phase 0). Services have their own dependencies.
-litellm
+# Host-side venv: helper scripts, tests and the eval runner (which imports the backend code).
+# Services install their own dependencies in their Docker images.
+-e ./backend[dev]
 python-dotenv
-pyyaml
+

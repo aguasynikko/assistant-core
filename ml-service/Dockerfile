@@ -10,9 +10,11 @@ WORKDIR /srv
 
 # pip cache is a BuildKit cache mount (not in the image): downloads survive failed attempts and
 # rebuilds. The retry loop covers truncated index responses on unreliable networks.
-# CPU-only torch (~200 MB) instead of the default CUDA build (~2 GB).
+# CPU-only torch (~200 MB) instead of the default CUDA build (~2 GB). A wheel pre-downloaded into
+# wheels/ (see README) is used if present; otherwise it is downloaded.
+COPY wheels /wheels
 RUN --mount=type=cache,target=/root/.cache/pip \
-    for i in 1 2 3 4 5; do pip install torch --index-url https://download.pytorch.org/whl/cpu && break; sleep 5; done
+    for i in 1 2 3 4 5; do pip install torch --find-links /wheels --index-url https://download.pytorch.org/whl/cpu && break; sleep 5; done
 COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
     for i in 1 2 3 4 5; do pip install -r requirements.txt && break; sleep 5; done \
