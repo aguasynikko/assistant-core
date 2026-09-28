@@ -8,14 +8,21 @@ Runs in-process with the backend code (same functions /chat uses), against local
 ml-service by default. Needs: docker compose up -d postgres ml-service, and docs ingested.
 
     python evals/run_evals.py                                   # pin the first model of LLM_ANSWER_CHAIN
-    python evals/run_evals.py --model groq/openai/gpt-oss-20b   # pin another candidate
-    python evals/run_evals.py --ids gen-001,gen-020 --no-judge  # quick subset
+    python evals/run_evals.py --model cerebras/gpt-oss-120b     # pin another candidate
+    python evals/run_evals.py --ids gen-001,gen-020             # quick subset
+    python evals/run_evals.py --judge                           # milestone run: add the LLM judge
+
+Saving quota: the judge is off unless --judge is passed. LLM calls are cached in evals/.cache/,
+keyed by model + full prompt + params, so a re-run only pays for items whose prompt changed
+(e.g. after a prompt edit or re-ingestion). Cached items are excluded from latency; pass
+--no-cache for a fresh run when latency matters.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -56,6 +63,69 @@ TARGETS = {  # metric -> (target, higher_is_better)
 }
 JUDGE_KEYS = {"faithfulness": "faithfulness", "correctness": "correctness",
               "relevance": "relevance", "citations": "citation_accuracy"}
+
+
+CACHE_DIR = ROOT / "evals" / ".cache"
+FAMILIES = (("gpt-oss", "openai"), ("gpt-", "openai"), ("qwen", "qwen"), ("llama", "meta"), ("gemini", "google"),
+            ("gemma", "google"), ("mistral", "mistral"), ("deepseek", "deepseek"), ("kimi", "moonshot"))
+
+
+def model_family(model: str) -> str:
+    """Model family regardless of host: groq/openai/gpt-oss-120b and cerebras/gpt-oss-120b are both 'openai'."""
+    name = model.lower()
+    return next((fam for key, fam in FAMILIES if key in name), name.split("/")[-1])
+
+
+def pick_judge(candidates: list[str], answer_model: str) -> str | None:
+    """First candidate from another family than the answering model (CLAUDE.md Section 10)."""
+    return next((m for m in candidates if model_family(m) != model_family(answer_model)), None)
+
+
+class CachedLLM(LLM):
+    """LLM with an on-disk cache for eval runs. Same model + messages + params -> stored response,
+    so re-running unchanged items costs no quota. `last_cached` tells run_item whether the last
+    answer came from the cache (its latency is then not real)."""
+
+    def __init__(self, settings: Settings, read_cache: bool = True):
+        super().__init__(settings)
+        self.read_cache = read_cache
+        self.last_cached = False
+        CACHE_DIR.mkdir(exist_ok=True)
+
+    @staticmethod
+    def _path(model: str, messages: list[dict], params: dict) -> Path:
+        key = json.dumps({"model": model, "messages": messages, "params": params}, sort_keys=True, ensure_ascii=False)
+        return CACHE_DIR / f"{hashlib.sha256(key.encode('utf-8')).hexdigest()}.json"
+
+    def _load(self, path: Path) -> dict | None:
+        if self.read_cache and path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        return None
+
+    async def stream_answer(self, messages, stats):
+        params = {k: v for k, v in self._params().items() if k != "stream_options"}
+        path = self._path(self.settings.llm_pin_model, messages, params)
+        hit = self._load(path)
+        self.last_cached = hit is not None
+        if hit:
+            stats.model_used, stats.usage = hit["model_used"], hit["usage"]
+            yield hit["text"]
+            return
+        parts = []
+        async for delta in super().stream_answer(messages, stats):
+            parts.append(delta)
+            yield delta
+        path.write_text(json.dumps({"text": "".join(parts), "model_used": stats.model_used, "usage": stats.usage},
+                                   ensure_ascii=False), encoding="utf-8")
+
+    async def complete(self, model, messages, **kwargs):
+        path = self._path(model, messages, kwargs)
+        hit = self._load(path)
+        if hit:
+            return hit["text"]
+        text = await super().complete(model, messages, **kwargs)
+        path.write_text(json.dumps({"text": text}, ensure_ascii=False), encoding="utf-8")
+        return text
 
 
 def norm(text: str) -> str:
@@ -130,6 +200,12 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
         full_ms = pre + server_timings["llm_total"]
     answer = "".join(parts)
     span.update(output=answer).end()
+    # Cached answers (or handoffs with no LLM call) have no real latency: report none.
+    cached = getattr(llm, "last_cached", False) and server_timings.get("llm_first_token") is None
+    if cached:
+        first_token_ms = full_ms = None
+    if hasattr(llm, "last_cached"):
+        llm.last_cached = False
 
     expected = set(item.get("expected_sources") or [])
     answerable = item.get("answerable", False) and item["category"] == "general"
@@ -137,7 +213,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
     r = {
         "id": item["id"], "category": item["category"], "language": item["language"], "question": question,
         "answer": answer, "handoff": handoff, "handoff_reason": handoff_reason, "model_used": model_used, "citations": citations,
-        "first_token_ms": first_token_ms, "full_ms": full_ms,
+        "first_token_ms": first_token_ms, "full_ms": full_ms, "cached": cached,
         "best_score": round(retrieval.best_score, 4) if retrieval else None,
         "top_sources": [Path(s).name for s in top_sources],
         "timings_ms": retrieval.timings_ms if retrieval else {}, "usage": usage,
@@ -180,7 +256,8 @@ def summarize(results: list[dict], pin: str) -> dict:
     for key, metric in JUDGE_KEYS.items():
         s[metric] = mean([r["judge"][key]["verdict"] == "pass" for r in judged]) if judged else None
     firsts = [r["first_token_ms"] for r in results if r["first_token_ms"]]
-    fulls = [r["full_ms"] for r in results]
+    fulls = [r["full_ms"] for r in results if r["full_ms"] is not None]
+    s["cached_answers"] = sum(1 for r in results if r.get("cached"))
     s.update({"first_token_p50_ms": pct(firsts, 50), "first_token_p95_ms": pct(firsts, 95),
               "full_p50_ms": pct(fulls, 50), "full_p95_ms": pct(fulls, 95)})
     s["avg_input_tokens"] = mean([r["usage"].get("input") for r in results if r.get("usage")])
@@ -229,11 +306,12 @@ def write_report(path: Path, s: dict, results: list[dict], meta: dict) -> None:
     else:
         L.append(f"| 2 | MRR (RRF, reranker off) | {s['mrr_before_rerank']:.3f} | higher after rerank | n/a |")
     L.append(f"| 15 | Latency first token p50 / p95 | {fmt(s['first_token_p50_ms'])} / {fmt(s['first_token_p95_ms'])} ms "
-             f"| < ~2000 ms | {'✅' if (s['first_token_p50_ms'] or 1e9) < 2000 else '❌'} |")
+             f"| < ~2000 ms | {'—' if s['first_token_p50_ms'] is None else ('✅' if s['first_token_p50_ms'] < 2000 else '❌')} |")
     L.append(f"| 15 | Latency full answer p50 / p95 | {fmt(s['full_p50_ms'])} / {fmt(s['full_p95_ms'])} ms | track | |")
     L.append(f"| 18 | Cosine similarity to reference (mean) | {s['cosine_to_reference']:.3f} | trend only | |"
              if s["cosine_to_reference"] is not None else "| 18 | Cosine similarity | — | | |")
-    L += ["", f"Other: false handoff on answerable questions {fmt(s['false_handoff_rate'])}; "
+    L += ["", f"Other: {s['cached_answers']} answers from the eval cache (excluded from latency); "
+          f"false handoff on answerable questions {fmt(s['false_handoff_rate'])}; "
           f"tokens per answer: input {fmt(s['avg_input_tokens'])}, output {fmt(s['avg_output_tokens'])}; "
           f"rerank p50 {fmt(s['rerank_p50_ms'])} ms; judged {s['judged_items']} items, judge errors {s['judge_errors']}.",
           "", "## Failures", ""]
@@ -276,12 +354,15 @@ async def main() -> int:
     ap.add_argument("--categories", default="general,unanswerable")
     ap.add_argument("--ids", help="comma-separated item ids")
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--no-judge", action="store_true")
+    ap.add_argument("--judge", nargs="?", const="auto", metavar="MODEL",
+                    help="add the LLM judge (milestone runs only). Default model: first of LLM_JUDGE_MODEL "
+                         "from another family than the answering model")
+    ap.add_argument("--no-judge", action="store_true", help=argparse.SUPPRESS)  # old flag; judge is off by default
+    ap.add_argument("--no-cache", action="store_true", help="ignore cached LLM responses (fresh calls, real latency)")
     ap.add_argument("--no-langfuse", action="store_true")
     ap.add_argument("--no-reranker", action="store_true")
     ap.add_argument("--min-score", type=float)
     ap.add_argument("--label", default="")
-    ap.add_argument("--judge", help="judge model (default: LLM_JUDGE_MODEL); must be another family than --model")
     ap.add_argument("--top-n", type=int, help="passages sent to the LLM (default: RETRIEVAL_TOP_N)")
     ap.add_argument("--max-tokens", type=int, help="answer token cap (default: LLM_MAX_TOKENS)")
     args = ap.parse_args()
@@ -300,7 +381,14 @@ async def main() -> int:
     if args.max_tokens is not None:
         update["llm_max_tokens"] = args.max_tokens
     s = base.model_copy(update=update)
-    judge_model = None if args.no_judge else (args.judge or s.llm_judge_model)
+    judge_model = None
+    if args.judge and not args.no_judge:
+        candidates = [m.strip() for m in s.llm_judge_model.split(",") if m.strip()]
+        judge_model = pick_judge([args.judge] if args.judge != "auto" else candidates, pin)
+        if not judge_model:
+            print(f"No judge from another family than {pin} (checked: {args.judge if args.judge != 'auto' else candidates}). "
+                  "Add one to LLM_JUDGE_MODEL.", file=sys.stderr)
+            return 2
 
     items = yaml.safe_load((ROOT / "evals" / "eval_set.yaml").read_text(encoding="utf-8"))["items"]
     cats = set(args.categories.split(","))
@@ -312,7 +400,7 @@ async def main() -> int:
 
     pool = ConnectionPool(s.database_url, min_size=1, max_size=3, configure=register_vector, open=True)
     ml = MLClient(s.ml_service_url, timeout=300)
-    llm = LLM(s)
+    llm = CachedLLM(s, read_cache=not args.no_cache)
     deps = PathADeps(tenant=load_tenant(s.tenants_dir, s.tenant_id), llm=llm,
                      retriever=Retriever(pool, ml, vector_k=s.retrieval_vector_k, text_k=s.retrieval_text_k,
                                          rerank_candidates=s.rerank_candidates, top_n=s.retrieval_top_n,
@@ -335,7 +423,8 @@ async def main() -> int:
             r = await run_item(item, deps, llm, ml, judge_model, root)
             results.append(r)
             flag = "handoff" if r["handoff"] else ("hit" if r.get("hit") else ("miss" if "hit" in r else ""))
-            print(f"[{n}/{len(items)}] {item['id']:<8} {flag:<7} first {r['first_token_ms']} ms  full {r['full_ms']} ms")
+            timing = "cached" if r["cached"] else f"first {r['first_token_ms']} ms  full {r['full_ms']} ms"
+            print(f"[{n}/{len(items)}] {item['id']:<8} {flag:<7} {timing}")
     finally:
         await ml.aclose()
         pool.close()
@@ -362,7 +451,7 @@ async def main() -> int:
     print(f"\nReport: evals/reports/{stem}.md")
     for key in ("hit_rate_at_5", "mrr_before_rerank", "mrr_after_rerank", "key_fact_match", "faithfulness",
                 "correctness", "relevance", "citation_accuracy", "fallback_on_unanswerable", "language_match",
-                "first_token_p50_ms", "full_p50_ms", "avg_input_tokens", "avg_output_tokens", "valid"):
+                "first_token_p50_ms", "full_p50_ms", "avg_input_tokens", "avg_output_tokens", "cached_answers", "valid"):
         print(f"  {key:<26} {fmt(summary[key])}")
     return 0
 
