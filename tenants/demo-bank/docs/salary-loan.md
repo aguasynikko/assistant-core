@@ -22,7 +22,7 @@ The Demo Bank Salary Loan is an unsecured personal loan for employees of compani
 
 ## Eligibility
 
-- Filipino citizen, **21 to 60 years old** at loan maturity
+- Filipino citizen, at least **21 years old** at application and not more than **60 years old** at loan maturity
 - **Regular (permanent) employee** of a Demo Bank-accredited company for at least **1 year**
 - Gross monthly income of at least **PHP 20,000**
 - Has a Demo Bank payroll or savings account for loan release and auto-debit

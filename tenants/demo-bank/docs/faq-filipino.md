@@ -10,7 +10,7 @@ Pumunta sa kahit anong sangay ng Demo Bank dala ang isang (1) valid primary ID, 
 
 ## Magkano ang maintaining balance ng Regular Savings?
 
-Kailangang panatilihin ang average daily balance (ADB) na **PHP 2,000** bawat buwan. Kapag bumaba ang ADB sa PHP 2,000, may singil na **PHP 300** para sa buwang iyon.
+Kailangang panatilihin ang average daily balance (ADB) na **PHP 2,000** bawat buwan. Kapag mas mababa sa PHP 2,000 ang ADB mo sa isang buwan, may singil na **PHP 300** para sa buwang iyon.
 
 ## Ano ang gagawin kapag nawala ang ATM card ko?
 

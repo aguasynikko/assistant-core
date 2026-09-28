@@ -31,7 +31,7 @@ Example: if your balance is PHP 1,000 for 10 days and PHP 3,000 for 20 days in a
 | Service | Fee |
 |---|---|
 | Account closure within 30 days of opening | PHP 500 |
-| Dormancy fee (dormant account below maintaining balance) | PHP 30 per month |
+| Dormancy fee (after 5 years of dormancy, balance below maintaining balance) | PHP 30 per month |
 | Bank certificate (balance or account certification) | PHP 200 |
 | Statement of account copy | PHP 150 per request |
 

@@ -173,7 +173,7 @@ items:
     expected_intent: general
     expected_sources: [dormancy-policy.pdf, fee-schedule.pdf, maintaining-balance-and-fees.md]
     must_include: ["30"]
-    reference_answer: "PHP 30 per month, charged only on dormant accounts with a balance below the maintaining balance."
+    reference_answer: "PHP 30 per month, charged only after 5 years of dormancy and only if the balance is below the maintaining balance."
     answerable: true
 
   - id: gen-017
