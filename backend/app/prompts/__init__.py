@@ -37,11 +37,15 @@ def general_answer_messages(tenant: Tenant, question: str, passages: list[Passag
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
+# "[2]", "[1, 3]", and GPT-OSS's native "【2†L21-L24】" (it sometimes uses this despite the prompt)
+_CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]|【(\d+)†[^】]*】")
+
+
 def cited_numbers(answer: str, passage_count: int) -> list[int]:
     """Passage numbers the answer cites, in first-cited order, ignoring out-of-range numbers."""
     seen: list[int] = []
-    for m in re.finditer(r"\[(\d+)\]", answer):
-        n = int(m.group(1))
-        if 1 <= n <= passage_count and n not in seen:
-            seen.append(n)
+    for m in _CITATION.finditer(answer):
+        for n in map(int, re.findall(r"\d+", m.group(1) or m.group(2))):
+            if 1 <= n <= passage_count and n not in seen:
+                seen.append(n)
     return seen

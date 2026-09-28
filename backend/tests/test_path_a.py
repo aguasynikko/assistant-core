@@ -77,3 +77,11 @@ def test_low_confidence_retrieval_hands_off_without_calling_the_llm():
     result = run("should not be used [1]", confident=False)
     assert ("token", {"text": "<low_confidence:en>"}) in result
     assert result[-1][1]["handoff"] is True and result[-1][1]["model_used"] is None
+
+
+def test_cited_numbers_accepts_square_brackets_and_gpt_oss_native_markers():
+    from app.prompts import cited_numbers
+    assert cited_numbers("A [2][3]. B [1].", 5) == [2, 3, 1]
+    assert cited_numbers("PHP 2,000【2†L21-L24】【3†L13-L15】.", 5) == [2, 3]
+    assert cited_numbers("[1, 3]", 5) == [1, 3]
+    assert cited_numbers("[9] 【7†x】", 5) == []
