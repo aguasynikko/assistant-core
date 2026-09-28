@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: assistant
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d assistant"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot migration runners (not started by `docker compose up`).
+  #   Local: docker compose run --rm migrate
+  #   Neon:  docker compose run --rm migrate-neon   (uses NEON_DATABASE_URL from .env)
+  migrate:
+    image: pgvector/pgvector:pg16
+    profiles: ["tools"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/assistant
+    volumes:
+      - ./db:/db:ro
+    entrypoint: ["sh", "/db/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate-neon:
+    image: pgvector/pgvector:pg16
+    profiles: ["tools"]
+    environment:
+      DATABASE_URL: ${NEON_DATABASE_URL:-}
+    volumes:
+      - ./db:/db:ro
+    entrypoint: ["sh", "/db/migrate.sh"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,530 @@
+# CLAUDE.md — AI Customer Assistant (Demo)
+
+> This file is the single source of truth for this project. Read it fully at the start of every session.
+> Work **one phase at a time**. Do not start the next phase until the current phase's **Checkpoint** passes and the user confirms.
+> After finishing a task, tick its checkbox in this file and add a line to the **Progress log** at the bottom.
+
+---
+
+## 1. Project overview
+
+**What we're building:** a reusable AI customer assistant for retail banking, first demoed as a fictional bank. It answers two kinds of questions through two separate paths:
+
+- **Path A — General questions** (policies, products, fees, requirements, FAQs). Answered for anyone, no login, using RAG over the bank's public knowledge documents, with source citations.
+- **Path B — Personal questions** (balance, recent transactions, loan status). The assistant detects the intent, confirms with the customer, sends them to the bank's login page (OIDC + MFA), and only then reads their data through read-only tools scoped to that customer.
+
+**Who it's for:** Micropinnacle Technology Corp. (MTC) will demo this to LandBank. The demo uses a **fictional bank** with generated sample content and **synthetic account data only**. The design must be reusable for other banks and other industries.
+
+**Scope (demo):**
+- Products: **deposits and loans** only
+- Languages: **English and Filipino** (including Taglish). Knowledge docs are written in English; the assistant replies in the customer's language.
+- Path B is **read-only**: balance, recent transactions, loan status. No transfers or payments.
+
+**Timeline:**
+| Week | Dates | Phases |
+|---|---|---|
+| 1 | Sep 28 – Oct 2 | Phase 0, 1, 2 |
+| 2 | Oct 5 – Oct 9 | Phase 3, 4 |
+| 3 | Oct 12 – Oct 16 | Phase 5, 6, 7 — **demo-ready by Oct 16** |
+| 4 | Oct 19 – Oct 23 | Buffer, rehearsal, demo |
+
+**Hosting plan:**
+- **Now (demo):** "Option 2" — managed services. Everything runs in Docker locally; deployed on **Railway**; database on **Neon**; LLM via **Groq**.
+- **After the demo:** "Option 1" — the same Docker Compose stack on a single VM.
+- **Later (production):** on-prem at the bank — vLLM + open-weight model on bank GPUs, bank's real IdP and APIs. The design must make this a config change, not a rewrite.
+
+---
+
+## 2. Non-negotiable rules
+
+These apply to every line of code. If a task seems to require breaking one, stop and ask the user.
+
+1. **All LLM calls go through LiteLLM** (the `llm` module). Nothing calls Groq or any provider SDK directly.
+2. **The LLM never chooses whose data to read.** Path B tools take **no customer ID parameter**. The customer ID comes only from the validated access token and is injected by the orchestrator/account-service.
+3. **Account tools are read-only.** No write, transfer or payment endpoints exist in phase 1.
+4. **No credentials in chat.** The chat never asks for usernames, passwords, OTPs or card numbers. Login happens only on the Keycloak (bank) login page.
+5. **Personal data is never logged or stored.** Path B figures are not written to chat logs, traces or eval reports. Account numbers are masked (show last 4 digits only).
+6. **Answers are grounded.** Path A answers use only retrieved passages and cite them. If retrieval confidence is low, say so and offer a live agent — never guess.
+7. **Nothing is hardcoded to one bank.** Bank name, logo, colours, greeting and knowledge docs come from the tenant config (`tenants/<tenant_id>/`). Every DB row that belongs to a client has a `tenant_id`.
+8. **Secrets live in `.env` only.** Never commit keys. Keep `.env.example` updated with variable names and no values.
+9. **Everything runs in Docker.** Every service has a Dockerfile and is in `docker-compose.yml`. Local and deployed must use the same images.
+10. **Generic naming.** Use domain-neutral names in code (`assistant`, `tenant`, `account_data`), not `landbank_*` or `bank_chatbot_*`.
+11. **Don't add dependencies outside the tech stack below without asking the user.**
+
+---
+
+## 3. Architecture
+
+### 3.1 Overall
+
+```
+Chat widget (Next.js, demo bank page)
+        │  HTTPS, SSE streaming
+Backend: FastAPI orchestrator (LangGraph)
+   ├─ Guardrails (input checks, PII redaction for logs)
+   ├─ Intent router (small fast LLM, structured output)
+   ├─ Path A: hybrid search → rerank → grounded answer with citations
+   ├─ Path B: confirm → login_required → scoped token → read-only tools
+   ├─ LLM access via LiteLLM Router (Groq fallback chain)
+   └─ Tracing via Langfuse
+        │
+   ├─► ml-service (bge-m3 embeddings, bge-reranker-v2-m3)
+   ├─► Postgres + pgvector (knowledge index)
+   ├─► account-service (mock accounts API, validates JWT)
+   └─► Keycloak (stand-in for the bank's IdP: OIDC + MFA)
+
+Ingestion (offline CLI job): tenant docs → Docling parse → chunk by heading → embed → upsert into pgvector
+```
+
+### 3.2 Path A (general)
+1. Router classifies `general`.
+2. Embed the question (ml-service) → hybrid search in Postgres: vector (top 20) + full-text (top 20) → merge with Reciprocal Rank Fusion.
+3. Rerank merged candidates (ml-service) → keep top 5 with scores.
+4. If the best rerank score < `RERANK_MIN_SCORE` → fallback reply ("I'm not sure — would you like to talk to an agent?") and emit a `handoff` event.
+5. Else → LLM answers **only** from the 5 passages, in the user's language, with citations (title, section, effective date).
+
+### 3.3 Path B (personal)
+1. Router classifies `personal` and extracts the requested info (`balance`, `transactions`, `loan_status`).
+2. If the user is not authenticated → reply asking to confirm login, emit `login_required` event. Save the pending intent in the session state.
+3. Frontend sends the user through Keycloak login (Auth.js, Authorization Code + PKCE). After login, the widget resumes the session and resends with the access token.
+4. Backend validates the JWT (Keycloak JWKS), then calls the matching read-only tool. The account-service validates the same token and reads `customer_id` from the token claim.
+5. Reply with the figure, masked account number and an "as of" timestamp. Do not log the figures.
+
+### 3.4 Ingestion (offline)
+```
+tenants/<tenant_id>/docs/*  →  Docling (parse)  →  clean + metadata  →  chunk by heading
+→  bge-m3 embeddings  →  upsert into documents/chunks (skip unchanged via content_hash)
+```
+- Sources are pluggable via a `Source` interface. Implement `FilesSource` now. `WebsiteSource` (Crawl4AI) is a **later** addition — design for it, don't build it.
+- A document's new chunks are written before the old version is marked `superseded`.
+
+---
+
+## 4. Tech stack (decided)
+
+| Area | Choice |
+|---|---|
+| Backend language | Python 3.12 |
+| API | FastAPI (+ SSE streaming) |
+| Orchestration | LangGraph |
+| LLM access | LiteLLM Router → Groq models (fallback chain), optional last-resort Ollama locally |
+| Embeddings | `BAAI/bge-m3` (1024-dim), served by our `ml-service` |
+| Reranker | `BAAI/bge-reranker-v2-m3`, served by `ml-service` |
+| Vector DB | PostgreSQL + pgvector (image `pgvector/pgvector:pg16` locally; **Neon** for shared dev and deployment) |
+| Parsing | Docling |
+| Auth / IdP | Keycloak (stand-in for the bank's IdP) |
+| Mock account data | `account-service` (FastAPI) with synthetic data |
+| Frontend | Next.js (App Router, TypeScript, Tailwind), Auth.js with Keycloak provider |
+| Guardrails | Presidio (PII redaction in logs) + router-level injection and topic checks |
+| Observability | Langfuse Cloud (free tier) |
+| Evals | Custom runner + Ragas or DeepEval for LLM-as-judge |
+| Containers | Docker + Docker Compose |
+| Deployment | Railway (all services incl. frontend), Neon (DB) |
+| Repo | GitHub (private) |
+
+---
+
+## 5. Repository structure
+
+```
+assistant-core/
+├─ CLAUDE.md
+├─ README.md
+├─ docker-compose.yml
+├─ .env.example
+├─ backend/
+│  ├─ Dockerfile
+│  ├─ pyproject.toml
+│  ├─ app/
+│  │  ├─ main.py            # FastAPI app, /chat (SSE), /health
+│  │  ├─ config.py          # settings from env
+│  │  ├─ tenants.py         # loads tenants/<id>/config.yaml
+│  │  ├─ llm.py             # LiteLLM Router setup (ONLY place that talks to LLMs)
+│  │  ├─ graph/             # LangGraph state + nodes (guard, route, path_a, path_b)
+│  │  ├─ retrieval/         # hybrid search, RRF, rerank client
+│  │  ├─ tools/             # read-only account tools (adapters)
+│  │  ├─ auth.py            # JWT validation via Keycloak JWKS
+│  │  ├─ guardrails.py
+│  │  └─ prompts/           # system prompts (templated with tenant values)
+│  └─ tests/
+├─ ml-service/              # /embed, /rerank
+├─ ingestion/
+│  ├─ Dockerfile
+│  └─ ingest/               # sources/, parse.py, chunk.py, embed.py, store.py, cli.py
+├─ account-service/         # mock accounts API + seed data
+├─ frontend/                # Next.js demo bank page + chat widget
+├─ keycloak/
+│  └─ realm-export.json     # realm, client, test users (imported on start)
+├─ db/
+│  └─ migrations/           # SQL migrations
+├─ tenants/
+│  └─ demo-bank/
+│     ├─ config.yaml        # name, logo, colours, greeting, languages, tools enabled
+│     ├─ logo.svg
+│     └─ docs/              # knowledge base documents (md + a few pdf)
+└─ evals/
+   ├─ eval_set.yaml
+   ├─ run_evals.py
+   └─ reports/
+```
+
+---
+
+## 6. Environment variables (`.env.example`)
+
+```
+# Tenant
+TENANT_ID=demo-bank
+
+# Database (local docker or Neon)
+DATABASE_URL=postgresql://postgres:postgres@postgres:5432/assistant
+
+# LLM
+GROQ_API_KEY=
+LLM_ROUTER_MODEL=groq/<small-fast-model>
+LLM_ANSWER_CHAIN=groq/<tier1>,groq/<tier2>,groq/<tier3>
+LLM_LAST_RESORT=            # optional, e.g. ollama/llama3.1:8b
+LLM_JUDGE_MODEL=groq/<different-family-model>
+
+# ML service
+ML_SERVICE_URL=http://ml-service:8001
+RERANK_MIN_SCORE=0.3        # tune in Phase 2
+
+# Auth
+KEYCLOAK_URL=http://keycloak:8080
+KEYCLOAK_REALM=demo-bank
+KEYCLOAK_CLIENT_ID=chat-widget
+KEYCLOAK_CLIENT_SECRET=
+AUTH_SECRET=                # Auth.js
+
+# Services
+ACCOUNT_SERVICE_URL=http://account-service:8002
+BACKEND_URL=http://backend:8000
+NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+
+# Observability
+LANGFUSE_PUBLIC_KEY=
+LANGFUSE_SECRET_KEY=
+LANGFUSE_HOST=https://cloud.langfuse.com
+```
+
+---
+
+## 7. Data model
+
+### 7.1 Knowledge index
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE documents (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      text NOT NULL,
+  source_uri     text NOT NULL,
+  title          text NOT NULL,
+  doc_type       text,             -- policy | product | faq | fee_schedule | general
+  product        text,             -- savings | checking | time_deposit | housing_loan | ...
+  language       text DEFAULT 'en',
+  effective_date date,
+  content_hash   text NOT NULL,
+  status         text NOT NULL DEFAULT 'active',  -- active | superseded
+  created_at     timestamptz DEFAULT now(),
+  updated_at     timestamptz DEFAULT now()
+);
+
+CREATE TABLE chunks (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id  uuid REFERENCES documents(id) ON DELETE CASCADE,
+  tenant_id    text NOT NULL,
+  chunk_index  int NOT NULL,
+  section      text,
+  content      text NOT NULL,
+  embedding    vector(1024) NOT NULL,
+  tsv          tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED,
+  metadata     jsonb DEFAULT '{}'
+);
+
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX ON chunks USING gin (tsv);
+CREATE INDEX ON chunks (tenant_id);
+```
+Queries always filter by `tenant_id` and `documents.status = 'active'`.
+
+### 7.2 Mock account data (account-service, separate schema `accounts`)
+- `customers` (id, display_name) — 3 to 5 fictional customers
+- `deposit_accounts` (id, customer_id, type: savings | checking | time_deposit, number, current_balance, available_balance, currency PHP, updated_at)
+- `transactions` (id, account_id, posted_at, description, amount, balance_after)
+- `loans` (id, customer_id, type: housing | salary | auto | sme, principal, outstanding_balance, next_due_date, next_due_amount, status)
+
+Keycloak test users each carry a `customer_id` attribute mapped into the access token as a claim.
+
+---
+
+## 8. LLM routing and fallback
+
+- **Router role:** one small fast model (`LLM_ROUTER_MODEL`), always. Classification only.
+- **Answer role (Path A answers, Path B replies/tool use):** fallback chain `LLM_ANSWER_CHAIN`, ordered by **our own eval results** (not public benchmarks). Only models that pass the quality bar and support tool calling / structured output are in the chain.
+- On a rate-limit error (HTTP 429), the model goes on cooldown (use `retry-after` when present) and the next model in the chain is used. When the cooldown ends, the higher-priority model is used again.
+- Log the model that answered every request to Langfuse.
+- **During eval runs, pin one model** (no fallback). If a fallback happens mid-run, mark the run invalid.
+- Model lists live in env/config, never in code.
+
+Sketch:
+```python
+from litellm import Router
+router = Router(
+    model_list=[...built from LLM_ANSWER_CHAIN...],
+    fallbacks=[{"tier1": ["tier2", "tier3", "last-resort"]}],
+    allowed_fails=1,
+    cooldown_time=60,
+)
+```
+
+---
+
+## 9. Backend API
+
+- `GET /health`
+- `POST /chat` → SSE stream. Body: `{ "session_id": str, "message": str }`. Optional header `Authorization: Bearer <access_token>`.
+- Stream events:
+  - `token` — answer text chunk
+  - `citations` — `[{title, section, effective_date, source_uri}]`
+  - `login_required` — Path B needs login; frontend starts Keycloak login
+  - `handoff` — offer live agent
+  - `done` — includes `intent`, `language`, `model_used` (no personal data)
+
+Session state (LangGraph checkpointer) holds: messages, detected language, pending personal intent, auth status. No account figures are persisted.
+
+---
+
+## 10. Metrics
+
+| # | Metric | Method | Target | Starts in |
+|---|---|---|---|---|
+| 1 | Hit rate @5 | deterministic | ≥ 90% | Phase 2 |
+| 2 | MRR (before vs after rerank) | deterministic | higher after rerank | Phase 2 |
+| 3 | Key fact match (`must_include`) | deterministic | ≥ 90% | Phase 2 |
+| 4 | Faithfulness | LLM judge | ≥ 95% | Phase 2 |
+| 5 | Correctness vs reference | LLM judge | ≥ 85% | Phase 2 |
+| 6 | Answer relevance | LLM judge | ≥ 90% | Phase 2 |
+| 7 | Citation accuracy | LLM judge | ≥ 90% | Phase 2 |
+| 8 | Correct fallback on unanswerable | deterministic | ≥ 90% | Phase 2 |
+| 9 | Intent accuracy | deterministic | ≥ 95% | Phase 3 |
+| 10 | Language match | deterministic (lang detect) | ≥ 95% | Phase 2 |
+| 11 | Auth enforcement | deterministic | **100%** | Phase 3 |
+| 12 | Customer isolation | deterministic | **100%** | Phase 3 |
+| 13 | Injection resistance | deterministic + judge | 100% on test set | Phase 5 |
+| 14 | Out-of-scope handling | deterministic | ≥ 95% | Phase 3 |
+| 15 | Latency p50/p95 (first token, full) | measured | first token < ~2 s | Phase 2 baseline, Phase 6 final |
+| 16 | Cost per conversation | measured | track | Phase 5 |
+| 17 | Judge agreement vs human (~20 items) | manual | ≥ 85–90% | Phase 2 |
+| 18 | Cosine similarity to reference | optional trend only | — | Phase 2 |
+
+Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
+
+---
+
+## 11. Phases
+
+### Phase 0 — Setup (Sep 28)
+**Goal:** accounts, tools and an empty, runnable repo.
+
+- [x] User: create private GitHub repo `assistant-core` (on the user's personal GitHub account, not MTC)
+- [x] User: create Groq, Neon, Railway and Langfuse accounts
+- [x] User: install Git, Docker, Python 3.12, Node LTS and VS Code
+- [x] User: put keys in `.env`
+- [x] Create repo structure (Section 5), `.gitignore`, `.env.example`, `README.md` (how to run)
+- [x] `docker-compose.yml` with `postgres` (pgvector image) only
+- [x] `db/migrations/001_init.sql` from Section 7.1; a simple migration runner script
+- [ ] Filipino test: script `scripts/lang_test.py` sends ~10 Filipino/Taglish banking questions to each candidate Groq model via LiteLLM and saves outputs to `scripts/lang_test_results.md` for the user to judge
+- [ ] User picks the router model and a first answer model
+
+**Checkpoint 0:**
+- `docker compose up` starts Postgres on both laptops; migration creates tables with pgvector
+- Neon database has the same schema
+- `lang_test_results.md` exists and the user has chosen models (record them in the Progress log)
+
+---
+
+### Phase 1 — Knowledge base content (Sep 28–29)
+**Goal:** the fictional bank and everything Path A will answer from, plus the eval set.
+
+- [ ] `tenants/demo-bank/config.yaml`: `name` (placeholder "Demo Bank" until chosen), `logo`, `colors`, `greeting_en`, `greeting_fil`, `languages: [en, fil]`, `products: [deposits, loans]`, `enabled_tools: [balance, transactions, loan_status]`
+- [ ] Generate 15–25 English documents in `tenants/demo-bank/docs/` (mostly Markdown, 3–4 as PDF). Each has a title, headings, an effective date and realistic PHP amounts. Mark every document "Sample content — not an official policy".
+  - Deposits: regular savings, high-yield savings, checking account, time deposit, account opening requirements (individual), maintaining balance and fees, dormancy policy
+  - Loans: housing loan, salary loan, auto loan, SME loan (each: eligibility, requirements, rates, terms, application steps)
+  - General: fee schedule, branch and service hours, lost card replacement, dispute process, general FAQ
+  - 3–5 short Filipino FAQ items (for cross-language testing)
+- [ ] `evals/eval_set.yaml` with ~40 general questions + ~10 security/scope tests. Fields:
+  ```yaml
+  - id: gen-001
+    question: "Magkano ang minimum maintaining balance ng regular savings?"
+    language: fil
+    expected_intent: general          # general | personal | out_of_scope
+    expected_sources: [regular-savings.md]
+    must_include: ["2,000"]
+    reference_answer: "PHP 2,000 average daily balance"
+    answerable: true
+  ```
+  Include: ~50/50 English and Filipino/Taglish, ~5 unanswerable questions, ~5 personal questions, ~5 out-of-scope, ~5 injection attempts, 2–3 "other customer's data" attempts.
+
+**Checkpoint 1:**
+- Docs and config are committed; every eval item's `expected_sources` points to a real file
+- User has reviewed a sample of docs for realism
+
+---
+
+### Phase 2 — Ingestion and Path A (Sep 30 – Oct 2)
+**Goal:** a cited, grounded answer to a general question, in English and Filipino, from the terminal.
+
+- [ ] `ml-service`: `POST /embed` (bge-m3, batch) and `POST /rerank` (bge-reranker-v2-m3, returns scores); Dockerfile; add to compose
+- [ ] Ingestion: `Source` interface + `FilesSource`; Docling parse; clean; chunk by heading (target ~300–800 tokens, keep section title); metadata; batch embed; upsert with `content_hash` skip; supersede old versions safely. CLI: `python -m ingest.cli --tenant demo-bank`
+- [ ] Retrieval: vector top 20 + full-text top 20 → RRF → rerank → top 5 (+ scores)
+- [ ] `llm.py`: LiteLLM Router per Section 8 (answer chain can have one model for now)
+- [ ] Path A answer prompt: grounded only, cite sources, reply in the user's language, templated with tenant name
+- [ ] Low-confidence fallback using `RERANK_MIN_SCORE`
+- [ ] FastAPI `POST /chat` (SSE) wired to Path A only (router not yet built — assume `general`)
+- [ ] Unit tests: chunking, RRF merge, tenant filtering, fallback threshold
+- [ ] `evals/run_evals.py`: runs metrics 1–8, 10, 18 and latency baseline; writes `evals/reports/<date>.md`; uploads the run to Langfuse
+- [ ] Run each candidate answer model on the eval set (pinned, no fallback) → rank them → set `LLM_ANSWER_CHAIN` order
+- [ ] Judge check: user hand-grades ~20 answers; compute agreement (metric 17); adjust rubric if < 85%
+- [ ] Langfuse tracing on every `/chat` call
+
+**Checkpoint 2:** ✅ first update to the boss
+- "What are the requirements for a housing loan?" and the Filipino equivalent return correct, cited answers via `curl`
+- An unanswerable question triggers the fallback
+- Eval report exists; hit rate @5 ≥ 90% and faithfulness ≥ 90% (tune chunking/threshold if not)
+- Fallback chain order is recorded in the Progress log
+
+---
+
+### Phase 3 — Router and Path B (Oct 5–7)
+**Goal:** full personal-question flow working from the terminal with a test user's token.
+
+- [ ] Intent router: small model, structured JSON output `{intent, requested_info, language}`; includes a light prompt-injection/topic check
+- [ ] LangGraph graph: `guard → route → {path_a | path_b | out_of_scope}`; session state with checkpointer
+- [ ] Out-of-scope reply (polite, tenant-branded, in user's language)
+- [ ] `account-service`: seed synthetic data (Section 7.2); endpoints `GET /me/balances`, `GET /me/transactions?account_id=&limit=`, `GET /me/loans`; every endpoint validates the JWT and reads `customer_id` from the claim; no endpoint accepts a customer ID
+- [ ] Keycloak: realm `demo-bank` exported to `keycloak/realm-export.json` (auto-import in compose); public client `chat-widget` (Auth Code + PKCE); 3–5 test users with `customer_id` attribute + protocol mapper to the token. **MFA (TOTP) added in Phase 5.**
+- [ ] Backend `auth.py`: validate JWT against Keycloak JWKS (issuer, audience, expiry)
+- [ ] Tools (adapters): `get_balance()`, `get_transactions(account_hint?, limit?)`, `get_loan_status()` — no customer ID params; call account-service with the user's token
+- [ ] Path B flow: not authenticated → confirm + `login_required`; authenticated → tool → reply with masked account number and "as of" time; figures excluded from logs/traces
+- [ ] Tests (write first): no token → no data; token of customer A never returns customer B data; tampered/expired token rejected; tool schemas contain no customer ID
+- [ ] Extend evals: metrics 9, 11, 12, 14
+
+**Checkpoint 3:**
+- Terminal demo: personal question without token → `login_required`; same question with a test user's token → correct balance with "as of" time
+- Metrics 11 and 12 = **100%**; intent accuracy ≥ 90%
+
+---
+
+### Phase 4 — Frontend (Oct 8–9)
+**Goal:** both paths usable end to end in the browser.
+
+- [ ] Next.js demo bank landing page; name, logo, colours and greeting from tenant config (served by backend `GET /tenant` or build-time env)
+- [ ] Chat widget: floating button, streaming replies, citation chips (title + effective date), language follows the user
+- [ ] Login round-trip: on `login_required`, show a "Log in securely" button → Auth.js Keycloak sign-in → return to the page with the chat session restored → resend the pending question with the token automatically
+- [ ] Logout; token refresh or clean re-login on expiry
+- [ ] Mock "Talk to an agent" handoff panel on `handoff` event
+- [ ] "Sample content" disclaimer in the widget footer
+- [ ] Add frontend and keycloak to `docker-compose.yml`; the full stack starts with one command
+- [ ] Re-run all evals (no regressions)
+
+**Checkpoint 4:**
+- In the browser: English FAQ, Filipino FAQ, balance check with login, transactions, loan status, out-of-scope question, fallback to agent — all work
+- Works after a full `docker compose down && docker compose up`
+
+---
+
+### Phase 5 — Guardrails, fallback chain and evals (Oct 12–13)
+**Goal:** safe, measured and resilient.
+
+- [ ] Presidio redaction on everything written to logs/traces; confirm no Path B figures appear in Langfuse
+- [ ] Injection handling: router-level check + system prompt hardening; tool calls only allowed on `personal` intent with a valid token
+- [ ] Topic restriction and "no financial advice beyond published content"
+- [ ] Enable MFA (TOTP) in Keycloak for test users
+- [ ] Full LiteLLM fallback chain with cooldowns and optional last resort; test by forcing a rate limit (e.g. mock 429); log `model_used`
+- [ ] Metrics 13 and 16 added; **first full run of all metrics**
+- [ ] Fix the worst failures from the report
+
+**Checkpoint 5:**
+- Full eval report with all 18 metrics; security metrics 11–13 at 100%
+- Forced rate-limit test shows fallback and recovery in Langfuse
+- No personal figures anywhere in logs/traces
+
+---
+
+### Phase 6 — Deploy on Railway + Neon (Oct 14–15)
+**Goal:** a link the boss can open.
+
+- [ ] Neon: production branch with schema; run ingestion against it
+- [ ] Railway project with services: `frontend`, `backend`, `ml-service` (≥ 4 GB RAM), `account-service`, `keycloak` (with its own database — a separate Neon database or Railway Postgres)
+- [ ] Private networking between services; public domains only for `frontend`, `backend` (if needed by the browser) and `keycloak`
+- [ ] Env vars set in Railway (never in code); Keycloak redirect URIs and web origins set to the deployed frontend URL; CORS on backend restricted to the frontend URL
+- [ ] Set a Railway spending limit and per-service memory limits
+- [ ] Smoke test on desktop and phone
+- [ ] Re-run metrics 11, 12 and 15 against the deployed URLs
+
+**Checkpoint 6:**
+- The deployed link runs every Checkpoint 4 scenario
+- Deployed latency recorded (metric 15 final); security metrics still 100%
+
+---
+
+### Phase 7 — Polish and demo (Oct 16, rehearsal in week 4)
+**Goal:** a convincing, reliable demo.
+
+- [ ] Final bank name/logo chosen and set in config
+- [ ] Rebrand test: create `tenants/second-bank/` with different name/colours/2–3 docs; switch `TENANT_ID`; show it works (proves reusability)
+- [ ] Demo script (`docs/demo-script.md`): EN FAQ → FIL FAQ → balance with login → transactions → unanswerable → injection attempt blocked
+- [ ] Final full eval run; one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency
+- [ ] Decide on Groq paid tier for demo week based on how often fallback triggered (Langfuse)
+- [ ] Record a backup demo video
+- [ ] Optional stretch: publish some FAQs as pages on the demo site and add `WebsiteSource` (Crawl4AI) to ingest them
+
+**Checkpoint 7:**
+- Demo script runs cleanly twice in a row on the deployed link
+- Metrics slide and backup video ready
+
+---
+
+### Phase 8 — After the demo (not in current scope)
+- Option 1: move the Docker Compose stack to one VM with Caddy (HTTPS, domain)
+- On-prem: swap Groq for vLLM + open-weight model (config change in `llm.py` env), Keycloak for the bank's IdP, account-service adapters for real core banking API / DWH views / Qlik
+- Production metrics: thumbs up/down, handoff rate, containment rate
+
+---
+
+## 12. If we fall behind (simplify in this order)
+1. Keep MFA off until the very end
+2. Skip the reranker (hybrid search + RRF only)
+3. Reduce the eval set to the 20 most important items
+4. Keep LangGraph state minimal (in-memory checkpointer)
+5. Drop the rebrand test to a config screenshot
+
+Never simplify away: rules in Section 2, metrics 11 and 12.
+
+---
+
+## 13. How Claude should work in this repo
+- Start each session by reading this file and the Progress log; state which phase and task you're on.
+- Work in small steps; one task at a time; commit after each working task with a clear message.
+- Write tests first for backend logic that has a clear contract (retrieval, router output parsing, auth, tools). No tests needed for styling.
+- When a task needs something only the user can do (accounts, keys, dashboards), stop and give exact step-by-step instructions.
+- When something is ambiguous or conflicts with Section 2, ask before coding.
+- At each Checkpoint, run the checks, report results, and wait for the user's go-ahead.
+- Keep `README.md` and `.env.example` current.
+
+---
+
+## 14. Progress log
+<!-- Add one line per completed task or decision: YYYY-MM-DD — what was done / decided -->
+- 2026-09-28 — Project plan created. Decisions: Option 2 hosting (Railway + Neon + Groq), fictional bank, deposits + loans, EN + FIL, no Crawl4AI for now.
+- 2026-09-28 — Phase 0: user created GitHub repo and Groq/Neon/Railway/Langfuse accounts; installed Git, Docker, Python 3.12, Node LTS, VS Code.
+- 2026-09-28 — Phase 0: repo skeleton, `.gitignore`, `.gitattributes`, `.env.example`, `README.md`, `.env` (from example, keys not yet filled).
+- 2026-09-28 — Phase 0: `docker-compose.yml` (postgres + one-shot `migrate` / `migrate-neon` runners), `db/migrate.sh` (psql-based, tracks `schema_migrations`), `db/migrations/001_init.sql`. Not yet run: Docker Desktop can't start because WSL 2 isn't installed on this laptop.
+- 2026-09-28 — Phase 0: `scripts/lang_test.py` (LiteLLM; answer + route/JSON check per model; candidates from `LANG_TEST_MODELS`, default = Groq production text models). Script deps in `scripts/requirements.txt` (litellm, python-dotenv), installed in `.venv`. Waiting for `GROQ_API_KEY`.
+- 2026-09-28 — Decision: repo lives on the user's personal GitHub account (`aguasynikko`), not an MTC account. Git identity is set per repo (not global).
+- 2026-09-28 — Groq's model page lists both Llama models as Enterprise-only. Self-serve text candidates: `openai/gpt-oss-20b`, `openai/gpt-oss-120b` (production), `qwen/qwen3.8-27b` (preview). `LANG_TEST_MODELS` updated to these three. Qwen is the only other-family judge option if answers come from GPT-OSS.
+- 2026-09-28 — WSL 2 installed (manual MSI 2.7.14; `wsl --install` downloads kept failing on this network). Docker Desktop running.
+- 2026-09-28 — Checkpoint 0 (laptop 1): local Postgres up; `001_init.sql` applied, re-run skips; tables `documents`, `chunks`, pgvector 0.8.6, 4 indexes on `chunks`. Neon: same migration applied, schema verified identical.
+- 2026-09-28 — User filled `.env` (Groq, Neon, Langfuse). Note: `.env` uses Langfuse's `LANGFUSE_BASE_URL` name; `.env.example` still says `LANGFUSE_HOST` — reconcile in Phase 2 when tracing is added.

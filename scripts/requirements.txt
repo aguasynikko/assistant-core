@@ -1,0 +1,3 @@
+# Host-side helper scripts (Phase 0). Services have their own dependencies.
+litellm
+python-dotenv
