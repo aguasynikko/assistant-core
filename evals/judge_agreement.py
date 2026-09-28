@@ -103,22 +103,23 @@ def score() -> int:
     key = json.loads((OUT / "key.json").read_text(encoding="utf-8"))["items"]
     human, missing = {}, []
     for line in sheet.splitlines():
-        m = re.search(r"\[(.)\] pass \[(.)\] fail\s*<!-- (\S+):(\w+) -->", line)
+        m = re.search(r"\[([^\]]*)\] pass \[([^\]]*)\] fail\s*<!-- (\S+):(\w+) -->", line)
         if not m:
             continue
         p, f, item, crit = m.group(1).strip().lower(), m.group(2).strip().lower(), m.group(3), m.group(4)
-        if bool(p) == bool(f):
+        if bool(p) == bool(f):          # any mark counts ([x], [/], [ /]); none or both = not graded
             missing.append(f"{item} {crit}")
         else:
             human[(item, crit)] = "pass" if p else "fail"
-    if missing:
-        print("Not graded (tick exactly one of pass/fail):\n  " + "\n  ".join(missing), file=sys.stderr)
+    if not human:
+        print("Nothing graded yet (tick exactly one of pass/fail per line).", file=sys.stderr)
         return 1
     agree = [(k, v, key[k[0]][k[1]]) for k, v in human.items()]
     rate = sum(h == j for _, h, j in agree) / len(agree)
     L = ["# Judge agreement (metric 17)", "",
-         f"**{rate:.0%}** agreement on {len(agree)} verdicts ({len(key)} answers × {len(CRITERIA)} criteria) "
-         f"— target ≥ {TARGET:.0%}: {'✅' if rate >= TARGET else '❌ adjust evals/judge_prompt.txt'}", ""]
+         f"**{rate:.0%}** agreement on {len(agree)} verdicts ({len(agree) // len(CRITERIA)} answers × {len(CRITERIA)} criteria) "
+         f"— target ≥ {TARGET:.0%}: {'✅' if rate >= TARGET else '❌ adjust evals/judge_prompt.txt'}",
+         f"{len(missing) // len(CRITERIA)} answers not graded yet." if missing else "All answers graded.", ""]
     for crit in CRITERIA:
         sub = [(k, h, j) for k, h, j in agree if k[1] == crit]
         L.append(f"- {crit}: {sum(h == j for _, h, j in sub)}/{len(sub)}")

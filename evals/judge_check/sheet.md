@@ -60,8 +60,8 @@ Under the Unclaimed Balances Law (Act No. 3936, as amended), deposits with no tr
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-017:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-017:correctness -->
+- Faithful — every fact in the answer is in the passages: [ /] pass [ ] fail  <!-- gen-017:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-017:correctness -->
 
 ---
 
@@ -109,8 +109,8 @@ Other banks may charge their own ATM fees in addition to the Demo Bank fee.
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-037:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-037:correctness -->
+- Faithful — every fact in the answer is in the passages: [ /] pass [ ] fail  <!-- gen-037:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-037:correctness -->
 
 ---
 
@@ -241,8 +241,8 @@ See the *Fee Schedule* for the complete list.
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-035:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-035:correctness -->
+- Faithful — every fact in the answer is in the passages: [ /] pass [ ] fail  <!-- gen-035:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-035:correctness -->
 
 ---
 
@@ -284,8 +284,8 @@ Demo Bank sends a written notice to the depositor's registered email or mailing 
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-015:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-015:correctness -->
+- Faithful — every fact in the answer is in the passages: [/ ] pass [ ] fail  <!-- gen-015:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-015:correctness -->
 
 ---
 
@@ -335,8 +335,8 @@ Demo Bank sends a written notice to the depositor's registered email or mailing 
 
 </details>
 
-- Faithful — every fact in the answer is in the passages: [ ] pass [ ] fail  <!-- gen-031:faithfulness -->
-- Correct — matches the reference on what was asked (extra correct detail is fine): [ ] pass [ ] fail  <!-- gen-031:correctness -->
+- Faithful — every fact in the answer is in the passages: [/ ] pass [ ] fail  <!-- gen-031:faithfulness -->
+- Correct — matches the reference on what was asked (extra correct detail is fine): [/ ] pass [ ] fail  <!-- gen-031:correctness -->
 
 ---
 
