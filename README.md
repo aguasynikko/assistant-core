@@ -21,6 +21,8 @@ copy .env.example .env      # then fill in the keys (see comments in the file)
 
 Never commit `.env`.
 
+Setting up a second laptop: see [docs/setup-new-machine.md](docs/setup-new-machine.md).
+
 ## Database
 
 Start local Postgres (pgvector) and apply migrations:
