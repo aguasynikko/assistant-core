@@ -336,7 +336,7 @@ Rules: judge model must be a different model family from the answering model, te
 - [x] `docker-compose.yml` with `postgres` (pgvector image) only
 - [x] `db/migrations/001_init.sql` from Section 7.1; a simple migration runner script
 - [x] Filipino test: script `scripts/lang_test.py` sends ~10 Filipino/Taglish banking questions to each candidate Groq model via LiteLLM and saves outputs to `scripts/lang_test_results.md` for the user to judge
-- [ ] User picks the router model and a first answer model
+- [x] User picks the router model and a first answer model
 
 **Checkpoint 0:**
 - `docker compose up` starts Postgres on both laptops; migration creates tables with pgvector
@@ -529,3 +529,4 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - 2026-09-28 — Checkpoint 0 (laptop 1): local Postgres up; `001_init.sql` applied, re-run skips; tables `documents`, `chunks`, pgvector 0.8.6, 4 indexes on `chunks`. Neon: same migration applied, schema verified identical.
 - 2026-09-28 — User filled `.env` (Groq, Neon, Langfuse). Note: `.env` uses Langfuse's `LANGFUSE_BASE_URL` name; `.env.example` still says `LANGFUSE_HOST` — reconcile in Phase 2 when tracing is added.
 - 2026-09-28 — Filipino test run (`scripts/lang_test_results.md`). Llama 3.1 8B / 3.3 70B confirmed unavailable on this Groq account (`model_not_found`). Routing: qwen3.8-27b 10/10 intent, gpt-oss-20b and -120b 9/10 (both misroute "lost ATM card" as personal); all 10/10 language. Median latency: qwen 0.41 s, gpt-oss-20b 0.75 s, gpt-oss-120b 0.82 s. Awaiting user's scores and model choice.
+- 2026-09-28 — **Models chosen** (user, after partial hand-grading that agreed with the summary): router `groq/openai/gpt-oss-20b`; first answer model `groq/openai/gpt-oss-120b`; judge `groq/qwen/qwen3.8-27b` (only available other-family model; preview — watch for deprecation). Set in `.env`.

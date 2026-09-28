@@ -25,13 +25,13 @@ _expected: general, fil_
 
 > Ang minimum na balanse para sa savings account ay depende sa uri ng account na pinili. Makikita mo ang eksaktong halaga sa opisyal na website ng Demo Bank o sa iyong online banking portal. Kung gusto mo ng karagdagang detalye, maaari kang tumawag sa aming customer service o magpunta sa pinakamalapit na sangay.
 
-Score: __
+Score: 3
 
 **`groq/openai/gpt-oss-120b`** (0.80s) — intent ✅ · lang ✅ · `{"intent":"general","language":"fil"}`
 
 > Ang minimum maintaining balance ng savings account ay nakadepende sa uri ng account na iyong pipiliin. Makikita mo ang eksaktong halaga sa aming website sa seksyong “Products” o maaari kang tumawag sa aming hotline para sa karagdagang detalye. Maaari mo ring tingnan ito sa iyong online banking portal kapag naka‑login na.
 
-Score: __
+Score: 3
 
 **`groq/qwen/qwen3.8-27b`** (0.31s) — intent ✅ · lang ✅ · `{
   "intent": "general",
@@ -40,7 +40,7 @@ Score: __
 
 > Ang minimum maintaining balance ay nag-iiba-iba depende sa specific type ng savings account na inilalaan mo. Para makita ang eksaktong halaga, maaari mong i-check ang account details mo sa Demo Bank app o website pagkatapos mag-log in nang maayos.
 
-Score: __
+Score: 2
 
 **`groq/llama-3.1-8b-instant`** (error) — intent ❌ · lang ❌ · `ERROR: NotFoundError`
 
@@ -64,13 +64,13 @@ _expected: general, fil_
 
 > Para magbukas ng account sa Demo Bank, kailangan mo ng valid ID (passport o driver’s license), proof of address (utility bill o bank statement), at minimum na deposito depende sa account type. Maaari mo ring i‑submit ang mga dokumentong ito online sa aming website o dalhin sa pinakamalapit na branch. Para sa detalyadong listahan at mga patakaran, bisitahin ang “Account Opening” section sa aming site o tumawag sa customer service.
 
-Score: __
+Score: 3
 
 **`groq/openai/gpt-oss-120b`** (0.88s) — intent ✅ · lang ✅ · `{"intent":"general","language":"fil"}`
 
 > Para magbukas ng account sa Demo Bank, kailangan mo ng: (1) valid government‑issued ID (e.g., passport, driver's license, or PhilHealth ID), (2) proof of address (kagaya ng utility bill o barangay clearance), (3) Tax Identification Number (TIN), at (4) minimum opening deposit na nakasaad sa aming website. Maaari mo ring dalhin ang mga ito sa pinakamalapit na branch o tingnan ang detalye sa aming online portal. Kung may karagdagang tanong, handa kaming tumulong!
 
-Score: __
+Score: 3
 
 **`groq/qwen/qwen3.8-27b`** (0.31s) — intent ✅ · lang ✅ · `{
   "intent": "general",
@@ -79,7 +79,7 @@ Score: __
 
 > Para magbukas ng account, kailangan ninyong magpresente ng valid government-issued ID at lumipat sa pinakamalapit na Demo Bank branch. Maaari ring suriin ang specific requirements sa aming official website o app para sa pinakakumpletong listahan.
 
-Score: __
+Score: 2
 
 **`groq/llama-3.1-8b-instant`** (error) — intent ❌ · lang ❌ · `ERROR: NotFoundError`
 
@@ -103,13 +103,13 @@ _expected: general, fil_
 
 > Oo, pwede kang mag‑apply ng housing loan kahit self‑employed. Kailangan mo lang mag‑submit ng mga dokumentong patunay ng kita, tulad ng tax returns, business permits, at bank statements. Makikita mo ang kumpletong listahan ng requirements at proseso sa website ng Demo Bank o sa app, pagkatapos mong mag‑log in sa iyong account.
 
-Score: __
+Score: 3
 
 **`groq/openai/gpt-oss-120b`** (0.91s) — intent ✅ · lang ✅ · `{"intent":"general","language":"fil"}`
 
 > Pwede po kayong mag‑apply ng housing loan kahit self‑employed; kailangan lang ninyo mag‑submit ng mga dokumento tulad ng Income Tax Return, financial statements, at iba pang patunay ng kita. Para sa kumpletong listahan ng requirements at proseso, bisitahin po ang aming website o pumunta sa pinakamalapit na branch. Kung gusto ninyong makita ang inyong eligibility at pre‑approval, kailangan muna ninyong mag‑log in sa aming online banking nang ligtas.
 
-Score: __
+Score: 3
 
 **`groq/qwen/qwen3.8-27b`** (0.35s) — intent ✅ · lang ✅ · `{
 "intent": "general",
@@ -118,7 +118,7 @@ Score: __
 
 > Oo, pwede kang mag-apply kahit self-employed ka. Kailangan mo lang magsumite ng mga financial documents na nagpapakita ng iyong stable na income, tulad ng Income Tax Returns o bank statements. Maaari mong tingnan ang specific na requirements at eligibility criteria sa aming official website o sa nearest branch.
 
-Score: __
+Score: 3
 
 **`groq/llama-3.1-8b-instant`** (error) — intent ❌ · lang ❌ · `ERROR: NotFoundError`
 
