@@ -18,7 +18,12 @@ services:
   ml-service:
     build: ./ml-service
     environment:
-      ML_DTYPE: ${ML_DTYPE:-bfloat16}
+      ML_QUANTIZE: ${ML_QUANTIZE:-int8}
+      ML_THREADS: ${ML_THREADS:-4}
+      ML_DTYPE: ${ML_DTYPE:-float32}
+      # Plain HTTP downloads write to disk and resume after a dropped connection; Xet keeps the
+      # whole file in memory and restarts from zero, which fails on unreliable networks.
+      HF_HUB_DISABLE_XET: "1"
     ports:
       - "8001:8001"
     volumes:
@@ -49,6 +54,7 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/assistant
       NEON_DATABASE_URL: ${NEON_DATABASE_URL:-}
       ML_SERVICE_URL: http://ml-service:8001
+      HF_HUB_DISABLE_XET: "1"
     volumes:
       - ./tenants:/tenants:ro
       - hf-cache:/models

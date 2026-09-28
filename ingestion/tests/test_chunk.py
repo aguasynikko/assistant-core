@@ -84,6 +84,13 @@ def test_docling_style_flat_headings_work():
     assert [c.section for c in chunks] == ["Eligibility", "Fees"]
 
 
+def test_clean_drops_page_header_headings_matching_the_bank_name():
+    md = "## Demo Bank\n\n## Housing Loan\n\ntext about Demo Bank loans\n"
+    out = clean_markdown(md, drop_headings={"Demo Bank"})
+    assert "## Demo Bank" not in out
+    assert "## Housing Loan" in out and "text about Demo Bank loans" in out
+
+
 def test_clean_removes_tenant_disclaimer_and_image_markers():
     disclaimer = "Sample content — not an official policy. Demo Bank is a fictional bank."
     md = f"# T\n\n> {disclaimer}\n\n<!-- image -->\n\nBody text\n\n\n\n\nMore"

@@ -10,6 +10,7 @@ Models load lazily on first use, so the reranker stays out of memory during inge
 
 from __future__ import annotations
 
+import gc
 import os
 import threading
 import time
@@ -21,7 +22,10 @@ from sentence_transformers import CrossEncoder, SentenceTransformer
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
-DTYPE = getattr(torch, os.getenv("ML_DTYPE", "bfloat16"))
+# int8: dynamic int8 quantization of Linear layers — ~4x less memory than float32 and fast on CPUs
+# with VNNI. none: keep ML_DTYPE weights (use on machines with enough RAM, or a GPU).
+QUANTIZE = os.getenv("ML_QUANTIZE", "int8")
+DTYPE = getattr(torch, os.getenv("ML_DTYPE", "float32"))
 EMBED_MAX_TOKENS = int(os.getenv("EMBED_MAX_TOKENS", "1024"))
 RERANK_MAX_TOKENS = int(os.getenv("RERANK_MAX_TOKENS", "512"))
 BATCH_SIZE = int(os.getenv("ML_BATCH_SIZE", "8"))
@@ -34,12 +38,23 @@ _embedder: SentenceTransformer | None = None
 _reranker: CrossEncoder | None = None
 
 
+def _quantize(module: torch.nn.Module) -> torch.nn.Module:
+    if QUANTIZE != "int8":
+        return module
+    # inplace: swap each Linear for its int8 version without copying the whole float32 model first
+    torch.ao.quantization.quantize_dynamic(module, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
+    gc.collect()  # release the float32 Linear weights
+    return module
+
+
 def embedder() -> SentenceTransformer:
     global _embedder
     with _lock:
         if _embedder is None:
-            model = SentenceTransformer(EMBED_MODEL, device="cpu", model_kwargs={"torch_dtype": DTYPE})
+            dtype = torch.float32 if QUANTIZE == "int8" else DTYPE
+            model = SentenceTransformer(EMBED_MODEL, device="cpu", model_kwargs={"torch_dtype": dtype})
             model.max_seq_length = EMBED_MAX_TOKENS
+            model[0].auto_model = _quantize(model[0].auto_model)
             _embedder = model
     return _embedder
 
@@ -48,9 +63,12 @@ def reranker() -> CrossEncoder:
     global _reranker
     with _lock:
         if _reranker is None:
-            _reranker = CrossEncoder(
-                RERANK_MODEL, device="cpu", max_length=RERANK_MAX_TOKENS, model_kwargs={"torch_dtype": DTYPE}
+            dtype = torch.float32 if QUANTIZE == "int8" else DTYPE
+            model = CrossEncoder(
+                RERANK_MODEL, device="cpu", max_length=RERANK_MAX_TOKENS, model_kwargs={"torch_dtype": dtype}
             )
+            model.model = _quantize(model.model)
+            _reranker = model
     return _reranker
 
 
@@ -80,6 +98,7 @@ def health() -> dict:
         "status": "ok",
         "embed_model": EMBED_MODEL,
         "rerank_model": RERANK_MODEL,
+        "quantize": QUANTIZE,
         "embed_loaded": _embedder is not None,
         "rerank_loaded": _reranker is not None,
     }

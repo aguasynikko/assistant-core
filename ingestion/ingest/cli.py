@@ -10,9 +10,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import multiprocessing
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -23,11 +25,16 @@ from ingest.sources import SourceDocument
 from ingest.sources.files import FilesSource
 
 
-def content_hash(doc: SourceDocument, min_tokens: int, max_tokens: int) -> str:
-    """Changes when the file, its metadata or the chunking settings change."""
+# Bump when parsing, cleaning or chunking logic changes, so every document is re-processed.
+PIPELINE_VERSION = "2"
+
+
+def content_hash(doc: SourceDocument, min_tokens: int, max_tokens: int, embedder: dict | None = None) -> str:
+    """Changes when the file, its metadata, the pipeline, chunk settings or the embedding model change."""
     h = hashlib.sha256(doc.path.read_bytes())
     meta = {k: str(v) for k, v in vars(doc).items() if k != "path"}
-    h.update(json.dumps({"meta": meta, "chunking": [min_tokens, max_tokens]}, sort_keys=True).encode())
+    h.update(json.dumps({"meta": meta, "pipeline": PIPELINE_VERSION, "chunking": [min_tokens, max_tokens],
+                         "embedder": embedder}, sort_keys=True).encode())
     return h.hexdigest()
 
 
@@ -44,12 +51,13 @@ def main() -> int:
     tenant_dir = Path(args.tenants_dir) / args.tenant
     config = yaml.safe_load((tenant_dir / "config.yaml").read_text(encoding="utf-8"))
     disclaimer = config.get("disclaimer")
+    drop_headings = {config.get("name", ""), config.get("short_name", "")} - {""}
     docs = list(FilesSource(tenant_dir).documents())
     print(f"{len(docs)} documents in {tenant_dir}")
 
     if args.dry_run:
         for doc in docs:
-            chunks = chunk_markdown(clean_markdown(to_markdown(doc.path), disclaimer), doc.title,
+            chunks = chunk_markdown(clean_markdown(to_markdown(doc.path), disclaimer, drop_headings), doc.title,
                                     args.min_tokens, args.max_tokens)
             sizes = [estimate_tokens(c.content) for c in chunks]
             print(f"  {doc.source_uri:<44} {len(chunks):>2} chunks  tokens {min(sizes)}–{max(sizes)}")
@@ -57,8 +65,10 @@ def main() -> int:
                 print(f"      [{c.index}] {c.section}")
         return 0
 
-    from ingest.embed import embed_texts
+    import httpx
+
     from ingest import store
+    from ingest.embed import embed_texts
 
     url_var = "NEON_DATABASE_URL" if args.target == "neon" else "DATABASE_URL"
     database_url = os.getenv(url_var)
@@ -66,20 +76,36 @@ def main() -> int:
         print(f"{url_var} is not set", file=sys.stderr)
         return 2
     ml_url = os.getenv("ML_SERVICE_URL", "http://ml-service:8001")
+    health = httpx.get(f"{ml_url}/health", timeout=30).json()
+    embedder = {"model": health.get("embed_model"), "quantize": health.get("quantize")}
+    print(f"embedder: {embedder}")
 
     with store.connect(database_url) as conn:
         active = store.active_documents(conn, args.tenant)
         seen, stats = set(), {"unchanged": 0, "new": 0, "updated": 0, "chunks": 0}
+        todo: list[tuple[SourceDocument, str]] = []
         for doc in docs:
             seen.add(doc.source_uri)
-            digest = content_hash(doc, args.min_tokens, args.max_tokens)
-            previous = active.get(doc.source_uri)
-            if previous and previous.content_hash == digest:
+            digest = content_hash(doc, args.min_tokens, args.max_tokens, embedder)
+            if (previous := active.get(doc.source_uri)) and previous.content_hash == digest:
                 stats["unchanged"] += 1
                 print(f"  skip     {doc.source_uri}")
-                continue
+            else:
+                todo.append((doc, digest))
+
+        # Phase 1: parse everything first, in a child process that exits afterwards, so Docling's
+        # models are out of memory before the embedding model is needed (both don't fit on small machines).
+        start = time.perf_counter()
+        with ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn")) as pool:
+            markdown = list(pool.map(to_markdown, [doc.path for doc, _ in todo]))
+        if todo:
+            print(f"  parsed {len(todo)} documents in {time.perf_counter() - start:.1f}s")
+
+        # Phase 2: chunk, embed, store.
+        for (doc, digest), raw in zip(todo, markdown):
+            previous = active.get(doc.source_uri)
             start = time.perf_counter()
-            md = clean_markdown(to_markdown(doc.path), disclaimer)
+            md = clean_markdown(raw, disclaimer, drop_headings)
             chunks = chunk_markdown(md, doc.title, args.min_tokens, args.max_tokens)
             vectors = embed_texts(ml_url, [c.content for c in chunks])
             store.replace_document(conn, args.tenant, doc, digest, chunks, vectors, previous)

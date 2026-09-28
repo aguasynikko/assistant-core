@@ -24,7 +24,9 @@ class ActiveDoc:
 
 
 def connect(database_url: str) -> psycopg.Connection:
-    conn = psycopg.connect(database_url)
+    # autocommit: each `with conn.transaction()` below is a real, independently committed transaction
+    # (without it they'd be savepoints inside one run-long transaction, and a crash would undo the whole run).
+    conn = psycopg.connect(database_url, autocommit=True)
     register_vector(conn)
     return conn
 

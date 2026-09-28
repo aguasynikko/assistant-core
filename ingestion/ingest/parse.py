@@ -7,12 +7,16 @@ from functools import lru_cache
 from pathlib import Path
 
 
-def clean_markdown(md: str, disclaimer: str | None = None) -> str:
-    """Removes boilerplate that would only add noise to every chunk."""
+def clean_markdown(md: str, disclaimer: str | None = None, drop_headings: set[str] | None = None) -> str:
+    """Removes boilerplate that would only add noise to every chunk: the tenant disclaimer, image
+    markers, and headings in `drop_headings` (e.g. the bank name that Docling reads from PDF page headers)."""
+    drop = {h.strip().lower() for h in (drop_headings or set())}
     lines = []
     for line in md.splitlines():
         stripped = line.strip().lstrip(">").strip()
         if disclaimer and stripped == disclaimer.strip():
+            continue
+        if stripped.startswith("#") and stripped.lstrip("#").strip().lower() in drop:
             continue
         if stripped == "<!-- image -->":
             continue

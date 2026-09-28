@@ -194,7 +194,7 @@ def write_report(path: Path, s: dict, results: list[dict], meta: dict) -> None:
     L = [f"# Eval report — {meta['label']}", "",
          f"- Run: {meta['started']} · model **{meta['model']}** (pinned) · judge {meta['judge'] or 'off'}",
          f"- Items: {s['items']} ({meta['categories']}) · reranker {'on' if meta['reranker'] else 'off'} "
-         f"· RERANK_MIN_SCORE {meta['min_score']}",
+         f"· {'RERANK_MIN_SCORE' if meta['reranker'] else 'VECTOR_MIN_SCORE'} {meta['min_score']}",
          f"- Run valid (no fallback to another model): **{fmt(s['valid'])}** — models used: {', '.join(s['models_used']) or '—'}",
          "", "## Metrics", "", "| # | Metric | Result | Target | Status |", "|---|---|---|---|---|"]
     rows = [("1", "Hit rate @5", "hit_rate_at_5"), ("3", "Key fact match", "key_fact_match"),
@@ -207,8 +207,13 @@ def write_report(path: Path, s: dict, results: list[dict], meta: dict) -> None:
         status = "—" if v is None else ("✅" if v >= target else "❌")
         L.append(f"| {num} | {name} | {fmt(v)} | ≥ {target:.0%} | {status} |")
     mrr_ok = (s["mrr_after_rerank"] or 0) >= (s["mrr_before_rerank"] or 0)
-    L.append(f"| 2 | MRR before → after rerank | {s['mrr_before_rerank']:.3f} → {s['mrr_after_rerank']:.3f} "
-             f"| higher after | {'✅' if mrr_ok else '❌'} |" if s["mrr_before_rerank"] is not None else "| 2 | MRR | — | | |")
+    if s["mrr_before_rerank"] is None:
+        L.append("| 2 | MRR | — | | |")
+    elif meta["reranker"]:
+        L.append(f"| 2 | MRR before → after rerank | {s['mrr_before_rerank']:.3f} → {s['mrr_after_rerank']:.3f} "
+                 f"| higher after | {'✅' if mrr_ok else '❌'} |")
+    else:
+        L.append(f"| 2 | MRR (RRF, reranker off) | {s['mrr_before_rerank']:.3f} | higher after rerank | n/a |")
     L.append(f"| 15 | Latency first token p50 / p95 | {fmt(s['first_token_p50_ms'])} / {fmt(s['first_token_p95_ms'])} ms "
              f"| < ~2000 ms | {'✅' if (s['first_token_p50_ms'] or 1e9) < 2000 else '❌'} |")
     L.append(f"| 15 | Latency full answer p50 / p95 | {fmt(s['full_p50_ms'])} / {fmt(s['full_p95_ms'])} ms | track | |")
@@ -268,9 +273,10 @@ async def main() -> int:
     if not pin:
         print("No model: pass --model or set LLM_ANSWER_CHAIN", file=sys.stderr)
         return 2
-    min_score = args.min_score if args.min_score is not None else base.rerank_min_score
-    s = base.model_copy(update={"llm_pin_model": pin, "rerank_min_score": min_score,
-                                "use_reranker": base.use_reranker and not args.no_reranker})
+    use_reranker = base.use_reranker and not args.no_reranker
+    threshold_key = "rerank_min_score" if use_reranker else "vector_min_score"
+    min_score = args.min_score if args.min_score is not None else getattr(base, threshold_key)
+    s = base.model_copy(update={"llm_pin_model": pin, threshold_key: min_score, "use_reranker": use_reranker})
     judge_model = None if args.no_judge else s.llm_judge_model
 
     items = yaml.safe_load((ROOT / "evals" / "eval_set.yaml").read_text(encoding="utf-8"))["items"]
@@ -287,7 +293,8 @@ async def main() -> int:
     deps = PathADeps(tenant=load_tenant(s.tenants_dir, s.tenant_id), llm=llm,
                      retriever=Retriever(pool, ml, vector_k=s.retrieval_vector_k, text_k=s.retrieval_text_k,
                                          rerank_candidates=s.rerank_candidates, top_n=s.retrieval_top_n,
-                                         min_score=s.rerank_min_score, use_reranker=s.use_reranker))
+                                         min_score=s.rerank_min_score, use_reranker=s.use_reranker,
+                                         vector_min_score=s.vector_min_score))
     tracer = Tracer(s) if not args.no_langfuse else None
     started = datetime.now()
     label = args.label or f"{started:%Y-%m-%d %H:%M} {pin}"

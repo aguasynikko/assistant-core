@@ -22,7 +22,8 @@ class Settings(BaseSettings):
     rerank_candidates: int = 20
     retrieval_top_n: int = 5
     use_reranker: bool = True
-    rerank_min_score: float = 0.3
+    rerank_min_score: float = 0.3       # confidence threshold on rerank scores
+    vector_min_score: float = 0.5       # confidence threshold on vector similarity when the reranker is off
 
     # LLM (model lists live here, never in code)
     llm_router_model: str = ""

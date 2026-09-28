@@ -40,14 +40,31 @@ def vector_search(conn: psycopg.Connection, tenant: str, embedding, k: int = 20)
     return _rows_to_passages(rows)
 
 
-def _or_query(question: str) -> str | None:
-    """Builds an OR tsquery from the question's words, so partial matches still rank."""
-    terms = {t.lower() for t in re.findall(r"\w+", question) if len(t) >= 3}
+# Words that carry no topic in questions (English + Filipino). Without this, an OR query matches
+# every chunk containing "the" or "ang" and full-text ranking becomes noise.
+STOPWORDS = {
+    "the", "and", "for", "are", "is", "was", "what", "which", "who", "whom", "how", "when", "where", "why",
+    "can", "could", "would", "should", "will", "does", "did", "have", "has", "had", "with", "from", "this",
+    "that", "these", "those", "there", "their", "they", "you", "your", "yours", "our", "not", "but", "about",
+    "into", "any", "all", "much", "many", "some", "also", "then", "than", "just", "only", "get", "got",
+    "please", "need", "want", "know", "tell", "may", "been", "being", "its", "his", "her", "him", "she",
+    "ano", "anong", "ang", "mga", "para", "sa", "ng", "nang", "kung", "yung", "iyong", "ako", "ikaw", "kayo",
+    "niyo", "ninyo", "natin", "namin", "tayo", "kami", "siya", "sila", "akin", "lang", "din", "rin", "naman",
+    "kasi", "dahil", "ito", "iyan", "yan", "dito", "diyan", "doon", "nga", "kahit", "po", "opo", "pwede",
+    "puwede", "paano", "pano", "magkano", "saan", "kailan", "bakit", "gaano", "ilan", "sino", "hindi",
+    "wala", "meron", "mayroon", "may", "kapag", "pag", "bang", "naba", "nung", "noong", "yun", "iyon",
+}
+
+
+def keyword_query(question: str) -> str | None:
+    """OR tsquery of the question's topic words, so chunks matching any of them can rank."""
+    terms = {t.lower() for t in re.findall(r"\w+", question)}
+    terms = {t for t in terms if len(t) >= 3 and t not in STOPWORDS}
     return " | ".join(sorted(terms)) or None
 
 
 def text_search(conn: psycopg.Connection, tenant: str, question: str, k: int = 20) -> list[Passage]:
-    query = _or_query(question)
+    query = keyword_query(question)
     if not query:
         return []
     rows = conn.execute(

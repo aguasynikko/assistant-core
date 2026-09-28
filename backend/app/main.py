@@ -40,7 +40,8 @@ async def lifespan(app: FastAPI):
         tenant=app.state.tenant,
         retriever=Retriever(pool, ml, vector_k=s.retrieval_vector_k, text_k=s.retrieval_text_k,
                             rerank_candidates=s.rerank_candidates, top_n=s.retrieval_top_n,
-                            min_score=s.rerank_min_score, use_reranker=s.use_reranker),
+                            min_score=s.rerank_min_score, use_reranker=s.use_reranker,
+                            vector_min_score=s.vector_min_score),
         llm=LLM(s),
     )
     yield
