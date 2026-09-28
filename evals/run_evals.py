@@ -8,7 +8,7 @@ Runs in-process with the backend code (same functions /chat uses), against local
 ml-service by default. Needs: docker compose up -d postgres ml-service, and docs ingested.
 
     python evals/run_evals.py                                   # pin the first model of LLM_ANSWER_CHAIN
-    python evals/run_evals.py --model cerebras/gpt-oss-120b     # pin another candidate
+    python evals/run_evals.py --model groq/openai/gpt-oss-20b   # pin another candidate
     python evals/run_evals.py --ids gen-001,gen-020             # quick subset
     python evals/run_evals.py --judge                           # milestone run: add the LLM judge
 
@@ -71,7 +71,7 @@ FAMILIES = (("gpt-oss", "openai"), ("gpt-", "openai"), ("qwen", "qwen"), ("llama
 
 
 def model_family(model: str) -> str:
-    """Model family regardless of host: groq/openai/gpt-oss-120b and cerebras/gpt-oss-120b are both 'openai'."""
+    """Model family regardless of host: groq/openai/gpt-oss-120b and ollama/gpt-oss:120b are both 'openai'."""
     name = model.lower()
     return next((fam for key, fam in FAMILIES if key in name), name.split("/")[-1])
 

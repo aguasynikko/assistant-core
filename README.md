@@ -78,7 +78,7 @@ Needs `postgres` and `ml-service` running and the docs ingested:
 
 ```powershell
 python evals/run_evals.py                                   # pins the first model in LLM_ANSWER_CHAIN
-python evals/run_evals.py --model cerebras/gpt-oss-120b     # pin another model/provider
+python evals/run_evals.py --model groq/openai/gpt-oss-20b   # pin another model
 python evals/run_evals.py --ids gen-004,gen-019             # re-test only some items
 python evals/run_evals.py --judge                           # milestone run: add the LLM judge
 ```
@@ -86,7 +86,6 @@ python evals/run_evals.py --judge                           # milestone run: add
 To save free-tier quota: the judge is **off** unless you pass `--judge` (use it for checkpoint and
 final runs only), and LLM responses are cached in `evals/.cache/`, so re-running unchanged items
 costs nothing. Cached items are left out of latency; use `--no-cache` for a fresh latency run.
-Run evals on the Cerebras key and keep Groq for day-to-day testing, so the two don't share a quota.
 
 Reports are written to `evals/reports/<date>-<model>.md` and uploaded to Langfuse.
 
