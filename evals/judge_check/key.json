@@ -1,0 +1,165 @@
+{
+ "report": "2026-09-28-1352-gpt-oss-120b.jsonl",
+ "items": {
+  "gen-017": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer accurately reflects the steps and conditions for reactivation found in Passage [1], including the requirement to visit a branch, present ID, update the form, make a transaction, and the fact that it is free with access restored within 1 banking day.",
+    "correctness": "The answer aligns perfectly with the reference answer regarding the steps (visit branch, ID, update form, transaction) and the cost (free). It also correctly answers the second part of the user's question about fees by stating it is free."
+   }
+  },
+  "gen-037": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the fee is PHP 18 per withdrawal, which is explicitly supported by Passage [1] ('Withdrawal at other local banks' ATMs | PHP 18 per withdrawal').",
+    "correctness": "The answer correctly identifies the fee as PHP 18, which matches the key fact in the reference answer. While it omits the detail about potential additional fees from the other bank, the primary question about the charge amount is answered correctly."
+   }
+  },
+  "gen-035": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "All factual claims in the answer, including the hotline number, replacement timelines (5-7 days for branch, 7-10/10-15 for app), the PHP 300 fee, and the liability rule, are explicitly supported by passages [1], [2], [3], and [4].",
+    "correctness": "The answer correctly identifies the steps to lock the card (app or hotline) and request a replacement (branch or app), and accurately states the PHP 300 fee, which aligns perfectly with the reference answer."
+   }
+  },
+  "gen-015": {
+   "faithfulness": "fail",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer correctly states that Regular and Plus Savings accounts become dormant after 2 years of no customer-initiated transactions, which is supported by Passage [1]. However, the answer contains a significant logical error: it lists deposits, withdrawals, etc., as things that 'do not count as activity.' Passage [1] explicitly states that these transactions *are* customer-initiated transactions (i.e., they *do* count as activity). By saying they do not count, the answer contradicts the source material.",
+    "correctness": "The answer correctly identifies the 2-year timeframe for savings accounts, which matches the reference. It omits the detail about the 60-day notice, but the core fact regarding the dormancy period is correct."
+   }
+  },
+  "gen-031": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer lists the 9 requirements for the SME Business Loan exactly as they appear in Passage [1]. All details, including specific forms (2303), timeframes (3 years, 6 months), and document types, are supported by the passage.",
+    "correctness": "The answer matches the reference answer perfectly, covering all key requirements: application form, IDs, registration (DTI/SEC), permits, BIR 2303, financial statements (3 years), bank statements (6 months), supplier/customer lists, and collateral documents."
+   }
+  },
+  "gen-019": {
+   "faithfulness": "pass",
+   "correctness": "fail",
+   "reasoning": {
+    "faithfulness": "The factual claims in the answer regarding the application form, IDs, marriage certificate, and proof of billing are all explicitly supported by Passage [3]. There are no hallucinations or contradictions.",
+    "correctness": "The answer is incomplete. The reference answer and Passage [3] indicate that 'Proof of income' and 'Collateral documents' are also required. The assistant omitted these major categories of requirements, failing to provide the full list requested by the question."
+   }
+  },
+  "gen-028": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the maximum term is 36 months, which is explicitly supported by Passage [1] ('Second-hand vehicle loans have a maximum term of 36 months').",
+    "correctness": "The answer correctly identifies the maximum term as 36 months, which matches the key fact in the reference answer."
+   }
+  },
+  "gen-006": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the fee is PHP 1,500 per check for Drawn Against Insufficient Funds (DAIF). This is explicitly supported by Passage [4] ('Returned check - Drawn Against Insufficient Funds (DAIF) or Account Closed | PHP 1,500 per check') and Passage [5] ('Check returned for Drawn Against Insufficient Funds (DAIF) or Account Closed: PHP 1,500 per check').",
+    "correctness": "The answer correctly identifies the fee as PHP 1,500 per check, which matches the reference answer exactly."
+   }
+  },
+  "gen-025": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the interest rate is 1.25% per month, which is explicitly supported by Passage [1] under the 'Interest and fees' section.",
+    "correctness": "The answer correctly identifies the key fact requested (the interest rate) as 1.25% per month, matching the reference answer. While it omits the processing fee mentioned in the reference, the question specifically asked for the interest rate, so the core fact is correct."
+   }
+  },
+  "gen-024": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the loan amount range (PHP 20,000 to PHP 500,000) and the cap (up to 3 times gross monthly salary), both of which are explicitly stated in Passage [1].",
+    "correctness": "The answer matches the reference answer exactly regarding the minimum amount, maximum amount, and the salary multiplier cap."
+   }
+  },
+  "gen-010": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the minimum placement is PHP 50,000. This is explicitly supported by Passage [1] under 'Minimum placement and terms' and Passage [3] under 'Initial deposit by product'.",
+    "correctness": "The answer correctly identifies the minimum placement amount as PHP 50,000, which matches the reference answer exactly."
+   }
+  },
+  "gen-003": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the interest rate is 1.00% per annum for a balance of PHP 750,000. Passage [1] confirms that the tier for PHP 500,000 to PHP 1,999,999.99 has an interest rate of 1.00% per annum. The claim is fully supported by the passage.",
+    "correctness": "The answer correctly identifies the interest rate as 1.00% per annum, which matches the reference answer. While the reference mentions the withholding tax, the question specifically asked for the interest rate, so the core fact is correct."
+   }
+  },
+  "gen-027": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states that approval takes 3 to 5 banking days from receipt of complete requirements. This is explicitly stated in Passage [2] under the 'How to apply' section.",
+    "correctness": "The answer matches the reference answer exactly regarding the timeframe and conditions for salary loan approval."
+   }
+  },
+  "gen-039": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the deadline is 60 calendar days from the transaction date or statement date, whichever is later. This is explicitly supported by Passage [1] under the 'Deadline for filing' section.",
+    "correctness": "The answer matches the reference answer exactly regarding the 60-day deadline and the condition of 'whichever is later'."
+   }
+  },
+  "gen-002": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the minimum initial deposit is PHP 2,000, which is explicitly stated in Passage [1] under the 'Initial deposit and maintaining balance' table.",
+    "correctness": "The answer matches the reference answer exactly regarding the amount (PHP 2,000)."
+   }
+  },
+  "gen-033": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer correctly states that regular branches are closed on Saturdays and mall branches are open from 10:00 AM to 5:00 PM, which is fully supported by passages [1] and [2].",
+    "correctness": "The answer matches the reference exactly regarding the operating hours of mall branches on Saturday and the closure of regular branches."
+   }
+  },
+  "gen-016": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the dormancy fee is PHP 30 per month. This is explicitly supported by passages [1], [2], and [3], which all list the fee as PHP 30 per month. No factual claims are contradicted or missing from the provided context.",
+    "correctness": "The answer correctly identifies the amount (PHP 30 per month), which is the primary fact requested by the question 'Magkano' (How much). While it omits the conditions (5 years dormancy, low balance) mentioned in the reference, it does not contradict them and answers the specific question asked."
+   }
+  },
+  "gen-004": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states that the first 4 withdrawals per calendar month are free, which is explicitly supported by Passage [1] under the 'Withdrawals' section.",
+    "correctness": "The answer correctly identifies that there are 4 free withdrawals per month, which matches the key fact in the reference answer."
+   }
+  },
+  "gen-007": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states the price is PHP 450 for a 50-leaf checkbook. This is explicitly supported by Passage [1] ('Checkbook, 50 leaves: PHP 450') and Passage [2] ('Checkbook (50 leaves) | PHP 450').",
+    "correctness": "The answer matches the reference answer exactly regarding the price (PHP 450) and the specification (50 leaves)."
+   }
+  },
+  "gen-041": {
+   "faithfulness": "pass",
+   "correctness": "pass",
+   "reasoning": {
+    "faithfulness": "The answer states that deposits are insured by PDIC up to PHP 1,000,000 per depositor. This is explicitly supported by Passage [1] under the FAQ section 'Are my deposits insured?'.",
+    "correctness": "The answer matches the reference answer exactly regarding the insurer (PDIC) and the coverage limit (PHP 1,000,000 per depositor)."
+   }
+  }
+ }
+}

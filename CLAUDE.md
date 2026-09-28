@@ -380,18 +380,18 @@ Rules: judge model must be a different model family from the answering model, te
 ### Phase 2 — Ingestion and Path A (Sep 30 – Oct 2)
 **Goal:** a cited, grounded answer to a general question, in English and Filipino, from the terminal.
 
-- [ ] `ml-service`: `POST /embed` (bge-m3, batch) and `POST /rerank` (bge-reranker-v2-m3, returns scores); Dockerfile; add to compose
-- [ ] Ingestion: `Source` interface + `FilesSource`; Docling parse; clean; chunk by heading (target ~300–800 tokens, keep section title); metadata; batch embed; upsert with `content_hash` skip; supersede old versions safely. CLI: `python -m ingest.cli --tenant demo-bank`
-- [ ] Retrieval: vector top 20 + full-text top 20 → RRF → rerank → top 5 (+ scores)
-- [ ] `llm.py`: LiteLLM Router per Section 8 (answer chain can have one model for now)
-- [ ] Path A answer prompt: grounded only, cite sources, reply in the user's language, templated with tenant name
-- [ ] Low-confidence fallback using `RERANK_MIN_SCORE`
-- [ ] FastAPI `POST /chat` (SSE) wired to Path A only (router not yet built — assume `general`)
-- [ ] Unit tests: chunking, RRF merge, tenant filtering, fallback threshold
-- [ ] `evals/run_evals.py`: runs metrics 1–8, 10, 18 and latency baseline; writes `evals/reports/<date>.md`; uploads the run to Langfuse
-- [ ] Run each candidate answer model on the eval set (pinned, no fallback) → rank them → set `LLM_ANSWER_CHAIN` order
+- [x] `ml-service`: `POST /embed` (bge-m3, batch) and `POST /rerank` (bge-reranker-v2-m3, returns scores); Dockerfile; add to compose
+- [x] Ingestion: `Source` interface + `FilesSource`; Docling parse; clean; chunk by heading (target ~300–800 tokens, keep section title); metadata; batch embed; upsert with `content_hash` skip; supersede old versions safely. CLI: `python -m ingest.cli --tenant demo-bank`
+- [x] Retrieval: vector top 20 + full-text top 20 → RRF → rerank → top 5 (+ scores) — reranker off on the dev laptop (see Progress log)
+- [x] `llm.py`: LiteLLM Router per Section 8 (answer chain can have one model for now)
+- [x] Path A answer prompt: grounded only, cite sources, reply in the user's language, templated with tenant name
+- [x] Low-confidence fallback using `RERANK_MIN_SCORE` (`VECTOR_MIN_SCORE` while the reranker is off; also hands off when the answer cites nothing)
+- [x] FastAPI `POST /chat` (SSE) wired to Path A only (router not yet built — assume `general`)
+- [x] Unit tests: chunking, RRF merge, tenant filtering, fallback threshold
+- [x] `evals/run_evals.py`: runs metrics 1–8, 10, 18 and latency baseline; writes `evals/reports/<date>.md`; uploads the run to Langfuse
+- [x] Run each candidate answer model on the eval set (pinned, no fallback) → rank them → set `LLM_ANSWER_CHAIN` order — 120b full + judged, 20b full, qwen smoke; chain 120b → 20b
 - [ ] Judge check: user hand-grades ~20 answers; compute agreement (metric 17); adjust rubric if < 85%
-- [ ] Langfuse tracing on every `/chat` call
+- [x] Langfuse tracing on every `/chat` call
 
 **Checkpoint 2:** ✅ first update to the boss
 - "What are the requirements for a housing loan?" and the Filipino equivalent return correct, cited answers via `curl`
@@ -549,3 +549,4 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - 2026-09-28 — **Decision (user): only one more judged run — the final run before the demo (Phase 7), for the metrics slide.** Supersedes "judge at Checkpoint 2, after Phase 5, final". Reason: this is a proof of concept; on-prem will re-run all evals with its own model and docs. Checkpoint 2 uses the judged 13:52 report (faithfulness 97.6%); the Phase 5 "full run" covers metrics 4–7 with that report's numbers + the final judged run. Judge-agreement check (metric 17) can use the 13:52 answers already judged — no new judge calls.
 - 2026-09-28 — **Decision (user): router `groq/qwen/qwen3.8-27b`** (was gpt-oss-20b; Phase 0: qwen 10/10 intent, 0.41 s vs 20b 9/10, 0.75 s). Accepted risk: qwen is a Groq *preview* model on the critical path; swap via `.env` if retired. Phase 3 intent accuracy (metric 9) confirms or reverses it. **Planned answer chain: `groq/openai/gpt-oss-120b,groq/openai/gpt-oss-20b`** — 20b joins after its pinned run (no judge) passes. qwen now shares its quota between routing and judging; judging is rare (one run before the demo). Grading qwen-routed items is not an issue: the judge only grades answers.
 - 2026-09-28 — gpt-oss-20b qualification run (pinned, no judge, new prompt): hit@5 100%, key facts 97.2%, fallback 100%, language 95.7%, first token p50 1.0 s, ~2.0k input / ~100 output tokens per answer. Weak spots: 2 long list answers (gen-011 IDs, gen-020 housing requirements) came without citations → false handoff (4.9%); gen-020 answered an English question in Filipino; gen-009 still omits the 0.10% interest recomputation. Passes the deterministic targets → **`LLM_ANSWER_CHAIN=groq/openai/gpt-oss-120b,groq/openai/gpt-oss-20b`** (fallback order recorded for Checkpoint 2).
+- 2026-09-28 — Phase 2 tasks ticked (all but the judge check). Backend container rebuilt with the new prompt and chain. Judge check tooling: `evals/judge_agreement.py make|score` — blind sheet `evals/judge_check/sheet.md` (20 judged answers from the 13:52 run, incl. the judge's 2 fails; faithfulness + correctness; passages re-retrieved locally, 0 LLM calls), answer key in `key.json`, result in `result.md`. Waiting for the user's grades.
