@@ -96,4 +96,4 @@ async def answer_general(deps: PathADeps, question: str, language: str, trace) -
     trace.update(output=full, metadata={"model_used": stats.model_used, "timings_ms": timings,
                                         **({"handoff": "not_in_passages"} if declined else {})})
     yield "done", {"intent": "general", "language": language, "model_used": stats.model_used,
-                   "handoff": declined, "timings_ms": timings}
+                   "handoff": declined, "timings_ms": timings, "usage": stats.usage}

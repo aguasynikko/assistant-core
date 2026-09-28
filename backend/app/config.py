@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str = "low"   # for reasoning models (gpt-oss); lower = faster first token
     llm_cooldown_seconds: int = 60
     llm_temperature: float = 0.2
+    llm_max_tokens: int = 0             # cap on answer tokens incl. reasoning (0 = provider default)
 
     # Observability
     langfuse_public_key: str = ""

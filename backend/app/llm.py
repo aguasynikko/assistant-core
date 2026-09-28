@@ -56,7 +56,8 @@ class LLM:
     def _params(self) -> dict:
         return {"temperature": self.settings.llm_temperature,
                 "reasoning_effort": self.settings.llm_reasoning_effort,
-                "stream_options": {"include_usage": True}}
+                "stream_options": {"include_usage": True},
+                **({"max_tokens": self.settings.llm_max_tokens} if self.settings.llm_max_tokens else {})}
 
     async def stream_answer(self, messages: list[dict], stats: StreamStats) -> AsyncIterator[str]:
         """Yields answer text deltas. Fills `stats` (model used, timings, token usage) as it goes."""

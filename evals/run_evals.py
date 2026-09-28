@@ -106,7 +106,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
     span = parent.start_observation(name=item["id"], input={"question": question})
     start = time.perf_counter()
     first_token_ms, parts, citations, handoff, model_used, retrieval = None, [], [], False, None, None
-    handoff_reason, server_timings = None, {}
+    handoff_reason, server_timings, usage = None, {}, {}
     async for event, data in answer_general(deps, question, language, span):
         if event == "_retrieval":
             retrieval = data["result"]
@@ -120,6 +120,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
         elif event == "done":
             model_used = data.get("model_used")
             server_timings = data.get("timings_ms") or {}
+            usage = data.get("usage") or {}
     full_ms = int((time.perf_counter() - start) * 1000)
     # The wall clock includes waiting out rate limits (pinned runs wait instead of falling back).
     # Report what a user would see: retrieval + the successful LLM attempt.
@@ -139,7 +140,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
         "first_token_ms": first_token_ms, "full_ms": full_ms,
         "best_score": round(retrieval.best_score, 4) if retrieval else None,
         "top_sources": [Path(s).name for s in top_sources],
-        "timings_ms": retrieval.timings_ms if retrieval else {},
+        "timings_ms": retrieval.timings_ms if retrieval else {}, "usage": usage,
     }
     if answerable:
         r["hit"] = any(Path(s).name in expected for s in top_sources)
@@ -182,6 +183,8 @@ def summarize(results: list[dict], pin: str) -> dict:
     fulls = [r["full_ms"] for r in results]
     s.update({"first_token_p50_ms": pct(firsts, 50), "first_token_p95_ms": pct(firsts, 95),
               "full_p50_ms": pct(fulls, 50), "full_p95_ms": pct(fulls, 95)})
+    s["avg_input_tokens"] = mean([r["usage"].get("input") for r in results if r.get("usage")])
+    s["avg_output_tokens"] = mean([r["usage"].get("output") for r in results if r.get("usage")])
     reranks = [r["timings_ms"].get("rerank") for r in results if r["timings_ms"].get("rerank")]
     s["rerank_p50_ms"] = pct(reranks, 50)
     used = {r["model_used"] for r in results if r["model_used"]}
@@ -204,7 +207,8 @@ def write_report(path: Path, s: dict, results: list[dict], meta: dict) -> None:
     L = [f"# Eval report — {meta['label']}", "",
          f"- Run: {meta['started']} · model **{meta['model']}** (pinned) · judge {meta['judge'] or 'off'}",
          f"- Items: {s['items']} ({meta['categories']}) · reranker {'on' if meta['reranker'] else 'off'} "
-         f"· {'RERANK_MIN_SCORE' if meta['reranker'] else 'VECTOR_MIN_SCORE'} {meta['min_score']}",
+         f"· {'RERANK_MIN_SCORE' if meta['reranker'] else 'VECTOR_MIN_SCORE'} {meta['min_score']} "
+         f"· passages to LLM {meta['top_n']} · max tokens {meta['max_tokens'] or 'default'}",
          f"- Run valid (no fallback to another model): **{fmt(s['valid'])}** — models used: {', '.join(s['models_used']) or '—'}",
          "", "## Metrics", "", "| # | Metric | Result | Target | Status |", "|---|---|---|---|---|"]
     rows = [("1", "Hit rate @5", "hit_rate_at_5"), ("3", "Key fact match", "key_fact_match"),
@@ -230,6 +234,7 @@ def write_report(path: Path, s: dict, results: list[dict], meta: dict) -> None:
     L.append(f"| 18 | Cosine similarity to reference (mean) | {s['cosine_to_reference']:.3f} | trend only | |"
              if s["cosine_to_reference"] is not None else "| 18 | Cosine similarity | — | | |")
     L += ["", f"Other: false handoff on answerable questions {fmt(s['false_handoff_rate'])}; "
+          f"tokens per answer: input {fmt(s['avg_input_tokens'])}, output {fmt(s['avg_output_tokens'])}; "
           f"rerank p50 {fmt(s['rerank_p50_ms'])} ms; judged {s['judged_items']} items, judge errors {s['judge_errors']}.",
           "", "## Failures", ""]
     any_fail = False
@@ -276,6 +281,9 @@ async def main() -> int:
     ap.add_argument("--no-reranker", action="store_true")
     ap.add_argument("--min-score", type=float)
     ap.add_argument("--label", default="")
+    ap.add_argument("--judge", help="judge model (default: LLM_JUDGE_MODEL); must be another family than --model")
+    ap.add_argument("--top-n", type=int, help="passages sent to the LLM (default: RETRIEVAL_TOP_N)")
+    ap.add_argument("--max-tokens", type=int, help="answer token cap (default: LLM_MAX_TOKENS)")
     args = ap.parse_args()
 
     base = Settings()
@@ -286,8 +294,13 @@ async def main() -> int:
     use_reranker = base.use_reranker and not args.no_reranker
     threshold_key = "rerank_min_score" if use_reranker else "vector_min_score"
     min_score = args.min_score if args.min_score is not None else getattr(base, threshold_key)
-    s = base.model_copy(update={"llm_pin_model": pin, threshold_key: min_score, "use_reranker": use_reranker})
-    judge_model = None if args.no_judge else s.llm_judge_model
+    update = {"llm_pin_model": pin, threshold_key: min_score, "use_reranker": use_reranker}
+    if args.top_n:
+        update["retrieval_top_n"] = args.top_n
+    if args.max_tokens is not None:
+        update["llm_max_tokens"] = args.max_tokens
+    s = base.model_copy(update=update)
+    judge_model = None if args.no_judge else (args.judge or s.llm_judge_model)
 
     items = yaml.safe_load((ROOT / "evals" / "eval_set.yaml").read_text(encoding="utf-8"))["items"]
     cats = set(args.categories.split(","))
@@ -332,7 +345,8 @@ async def main() -> int:
     reports.mkdir(exist_ok=True)
     stem = f"{started:%Y-%m-%d-%H%M}-{pin.split('/')[-1]}"
     meta = {"label": label, "started": f"{started:%Y-%m-%d %H:%M}", "model": pin, "judge": judge_model,
-            "categories": args.categories, "reranker": s.use_reranker, "min_score": min_score}
+            "categories": args.categories, "reranker": s.use_reranker, "min_score": min_score,
+            "top_n": s.retrieval_top_n, "max_tokens": s.llm_max_tokens}
     write_report(reports / f"{stem}.md", summary, results, meta)
     with (reports / f"{stem}.jsonl").open("w", encoding="utf-8") as f:
         for r in results:
@@ -348,7 +362,7 @@ async def main() -> int:
     print(f"\nReport: evals/reports/{stem}.md")
     for key in ("hit_rate_at_5", "mrr_before_rerank", "mrr_after_rerank", "key_fact_match", "faithfulness",
                 "correctness", "relevance", "citation_accuracy", "fallback_on_unanswerable", "language_match",
-                "first_token_p50_ms", "full_p50_ms", "valid"):
+                "first_token_p50_ms", "full_p50_ms", "avg_input_tokens", "avg_output_tokens", "valid"):
         print(f"  {key:<26} {fmt(summary[key])}")
     return 0
 
