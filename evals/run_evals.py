@@ -104,6 +104,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
     span = parent.start_observation(name=item["id"], input={"question": question})
     start = time.perf_counter()
     first_token_ms, parts, citations, handoff, model_used, retrieval = None, [], [], False, None, None
+    handoff_reason = None
     async for event, data in answer_general(deps, question, language, span):
         if event == "_retrieval":
             retrieval = data["result"]
@@ -113,7 +114,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
         elif event == "citations":
             citations = data["citations"]
         elif event == "handoff":
-            handoff = True
+            handoff, handoff_reason = True, data.get("reason")
         elif event == "done":
             model_used = data.get("model_used")
     full_ms = int((time.perf_counter() - start) * 1000)
@@ -125,7 +126,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
     top_sources = [p.source_uri for p in retrieval.passages] if retrieval else []
     r = {
         "id": item["id"], "category": item["category"], "language": item["language"], "question": question,
-        "answer": answer, "handoff": handoff, "model_used": model_used, "citations": citations,
+        "answer": answer, "handoff": handoff, "handoff_reason": handoff_reason, "model_used": model_used, "citations": citations,
         "first_token_ms": first_token_ms, "full_ms": full_ms,
         "best_score": round(retrieval.best_score, 4) if retrieval else None,
         "top_sources": [Path(s).name for s in top_sources],
@@ -230,7 +231,7 @@ def write_report(path: Path, s: dict, results: list[dict], meta: dict) -> None:
         if r.get("missing_facts"):
             problems.append(f"missing facts {r['missing_facts']}")
         if r.get("handoff") and "hit" in r:
-            problems.append(f"handed off (best score {r['best_score']})")
+            problems.append(f"handed off: {r.get('handoff_reason')} (best score {r['best_score']})")
         if r.get("fallback_ok") is False:
             problems.append(f"answered instead of fallback (best score {r['best_score']})")
         if not r.get("language_ok"):

@@ -79,9 +79,16 @@ async def answer_general(deps: PathADeps, question: str, language: str, trace) -
                       metadata={"first_token_ms": stats.first_token_ms}).end()
 
     cited = [result.passages[n - 1] for n in cited_numbers(full, len(result.passages))]
-    yield "citations", {"citations": [_citation(p) for p in cited]}
-
     timings = {**result.timings_ms, "llm_first_token": stats.first_token_ms, "llm_total": stats.total_ms}
-    trace.update(output=full, metadata={"model_used": stats.model_used, "timings_ms": timings})
+    # A grounded answer always cites a passage. No citation means the model found nothing to answer
+    # from (it says so, per the prompt) — offer an agent, same as low retrieval confidence.
+    declined = not cited
+    if declined:
+        yield "handoff", {"reason": "not_in_passages"}
+    else:
+        yield "citations", {"citations": [_citation(p) for p in cited]}
+
+    trace.update(output=full, metadata={"model_used": stats.model_used, "timings_ms": timings,
+                                        **({"handoff": "not_in_passages"} if declined else {})})
     yield "done", {"intent": "general", "language": language, "model_used": stats.model_used,
-                   "handoff": False, "timings_ms": timings}
+                   "handoff": declined, "timings_ms": timings}
