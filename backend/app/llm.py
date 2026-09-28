@@ -1,0 +1,120 @@
+"""The ONLY module that talks to LLMs. Everything goes through LiteLLM.
+
+Answer role: a LiteLLM Router built from LLM_ANSWER_CHAIN (tier1 -> tier2 -> ... -> last resort).
+On a failure such as HTTP 429 the model is cooled down and the next tier is used; the higher tier
+is used again once its cooldown ends.
+
+Eval runs set LLM_PIN_MODEL: exactly that model is called, with no fallback, so results are
+attributable to one model.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from dataclasses import dataclass, field
+from typing import AsyncIterator
+
+import litellm
+from litellm import Router
+
+from app.config import Settings
+
+litellm.drop_params = True  # ignore params a provider doesn't support (e.g. reasoning_effort)
+
+
+@dataclass
+class StreamStats:
+    model_used: str | None = None
+    first_token_ms: int | None = None
+    total_ms: int | None = None
+    usage: dict = field(default_factory=dict)
+
+
+def build_router(settings: Settings) -> Router | None:
+    chain = settings.answer_chain
+    if not chain:
+        return None
+    model_list = [{"model_name": f"tier{i}", "litellm_params": {"model": m}} for i, m in enumerate(chain, 1)]
+    if settings.llm_last_resort:
+        model_list.append({"model_name": "last-resort", "litellm_params": {"model": settings.llm_last_resort}})
+    fallback_names = [m["model_name"] for m in model_list[1:]]
+    return Router(
+        model_list=model_list,
+        fallbacks=[{"tier1": fallback_names}] if fallback_names else [],
+        allowed_fails=1,
+        cooldown_time=settings.llm_cooldown_seconds,
+        num_retries=0,
+    )
+
+
+class LLM:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.router = build_router(settings)
+
+    def _params(self) -> dict:
+        return {"temperature": self.settings.llm_temperature,
+                "reasoning_effort": self.settings.llm_reasoning_effort,
+                "stream_options": {"include_usage": True}}
+
+    async def stream_answer(self, messages: list[dict], stats: StreamStats) -> AsyncIterator[str]:
+        """Yields answer text deltas. Fills `stats` (model used, timings, token usage) as it goes."""
+        start = time.perf_counter()
+        if self.settings.llm_pin_model:
+            # Pinned (evals): same model, wait out rate limits instead of falling back.
+            # Latency is timed from the start of the successful attempt, excluding the waits.
+            attempt_start = [start]
+
+            async def call():
+                attempt_start[0] = time.perf_counter()
+                return await litellm.acompletion(
+                    model=self.settings.llm_pin_model, messages=messages, stream=True, **self._params())
+
+            response = await _retry_rate_limited(call)
+            start = attempt_start[0]
+        elif self.router:
+            response = await self.router.acompletion(model="tier1", messages=messages, stream=True, **self._params())
+        else:
+            raise RuntimeError("No answer model configured: set LLM_ANSWER_CHAIN (or LLM_PIN_MODEL).")
+
+        async for chunk in response:
+            if getattr(chunk, "model", None):
+                stats.model_used = chunk.model
+            usage = getattr(chunk, "usage", None)
+            if usage:
+                stats.usage = {"input": usage.prompt_tokens or 0, "output": usage.completion_tokens or 0}
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content
+            if delta:
+                if stats.first_token_ms is None:
+                    stats.first_token_ms = int((time.perf_counter() - start) * 1000)
+                yield delta
+        stats.total_ms = int((time.perf_counter() - start) * 1000)
+
+    async def complete(self, model: str, messages: list[dict], **kwargs) -> str:
+        """Single non-streaming call to a specific model (router classification, eval judge)."""
+        async def call():
+            return await litellm.acompletion(model=model, messages=messages, **kwargs)
+
+        resp = await _retry_rate_limited(call)
+        return resp.choices[0].message.content or ""
+
+
+def _retry_after_seconds(exc: Exception, attempt: int) -> float:
+    headers = getattr(getattr(exc, "response", None), "headers", None) or {}
+    try:
+        return min(float(headers.get("retry-after")), 120.0)
+    except (TypeError, ValueError):
+        return min(5.0 * 2 ** attempt, 60.0)
+
+
+async def _retry_rate_limited(call, attempts: int = 6):
+    for attempt in range(attempts):
+        try:
+            return await call()
+        except litellm.RateLimitError as exc:
+            if attempt == attempts - 1:
+                raise
+            await asyncio.sleep(_retry_after_seconds(exc, attempt))

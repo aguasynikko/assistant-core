@@ -31,3 +31,17 @@ support:
   email: support@demobank.example
 
 disclaimer: Sample content — not an official policy. Demo Bank is a fictional bank.
+
+messages:
+  low_confidence_en: >-
+    I'm not sure about that one, and I don't want to give you wrong information.
+    Would you like me to connect you with a Demo Bank agent?
+  low_confidence_fil: >-
+    Pasensya na po, hindi ako sigurado sa sagot diyan at ayokong magbigay ng maling impormasyon.
+    Gusto niyo po bang ikonekta ko kayo sa isang Demo Bank agent?
+  error_en: >-
+    Sorry, I'm having trouble answering right now. Please try again in a moment, or I can
+    connect you with a Demo Bank agent.
+  error_fil: >-
+    Pasensya na po, nagkakaproblema ako sa pagsagot ngayon. Pakisubukan ulit mamaya, o
+    maaari ko kayong ikonekta sa isang Demo Bank agent.

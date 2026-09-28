@@ -1,0 +1,13 @@
+# Applies to images built with the repo root as context (backend)
+.git
+.venv
+.env
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+evals/reports
+scripts
+frontend
+ml-service
+ingestion
+tenants/*/pdf-src

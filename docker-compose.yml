@@ -15,6 +15,49 @@ services:
       timeout: 3s
       retries: 10
 
+  ml-service:
+    build: ./ml-service
+    environment:
+      ML_DTYPE: ${ML_DTYPE:-bfloat16}
+    ports:
+      - "8001:8001"
+    volumes:
+      - hf-cache:/models        # downloaded model weights, kept across rebuilds
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env             # GROQ_API_KEY, LLM_*, LANGFUSE_*, RERANK_MIN_SCORE, ...
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/assistant
+      ML_SERVICE_URL: http://ml-service:8001
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+
+  # One-shot ingestion job (not started by `docker compose up`).
+  #   docker compose run --rm ingestion --tenant demo-bank [--target neon] [--dry-run]
+  ingestion:
+    build: ./ingestion
+    profiles: ["tools"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/assistant
+      NEON_DATABASE_URL: ${NEON_DATABASE_URL:-}
+      ML_SERVICE_URL: http://ml-service:8001
+    volumes:
+      - ./tenants:/tenants:ro
+      - hf-cache:/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+
   # One-shot migration runners (not started by `docker compose up`).
   #   Local: docker compose run --rm migrate
   #   Neon:  docker compose run --rm migrate-neon   (uses NEON_DATABASE_URL from .env)
@@ -41,3 +84,4 @@ services:
 
 volumes:
   pgdata:
+  hf-cache:
