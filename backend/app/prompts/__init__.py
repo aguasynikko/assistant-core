@@ -37,8 +37,30 @@ def general_answer_messages(tenant: Tenant, question: str, passages: list[Passag
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
-# "[2]", "[1, 3]", and GPT-OSS's native "【2†L21-L24】" (it sometimes uses this despite the prompt)
-_CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]|【(\d+)†[^】]*】")
+# "[2]", "[1, 3]", and GPT-OSS's native "【2】" / "【2†L21-L24】" (it sometimes uses these despite the prompt)
+_CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]|【(\d+)(?:†[^】]*)?】")
+_NATIVE = re.compile(r"【(\d+)(?:†[^】]*)?】")
+
+
+class CitationNormalizer:
+    """Rewrites native 【n…】 markers to [n] in a token stream. Holds text back from an opening 【
+    until its closing 】, since a marker can be split across several tokens."""
+
+    def __init__(self):
+        self._pending = ""
+
+    def feed(self, delta: str) -> str:
+        text = self._pending + delta
+        start = text.rfind("【")
+        if start != -1 and "】" not in text[start:]:
+            text, self._pending = text[:start], text[start:]
+        else:
+            self._pending = ""
+        return _NATIVE.sub(r"[\1]", text)
+
+    def flush(self) -> str:
+        text, self._pending = self._pending, ""
+        return text
 
 
 def cited_numbers(answer: str, passage_count: int) -> list[int]:

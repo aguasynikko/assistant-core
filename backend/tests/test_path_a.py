@@ -85,3 +85,30 @@ def test_cited_numbers_accepts_square_brackets_and_gpt_oss_native_markers():
     assert cited_numbers("PHP 2,000【2†L21-L24】【3†L13-L15】.", 5) == [2, 3]
     assert cited_numbers("[1, 3]", 5) == [1, 3]
     assert cited_numbers("[9] 【7†x】", 5) == []
+
+
+def test_cited_numbers_accepts_bare_lenticular_markers():
+    from app.prompts import cited_numbers
+    assert cited_numbers("PHP 2,000【3】 and 【1】【2】", 5) == [3, 1, 2]
+
+
+def test_citation_normalizer_rewrites_native_markers_even_when_split_across_tokens():
+    from app.prompts import CitationNormalizer
+    norm = CitationNormalizer()
+    pieces = ["Fee is PHP 150", "【", "1†L2", "-L4】", "【3】", ". Done [2]."]
+    out = "".join(norm.feed(p) for p in pieces) + norm.flush()
+    assert out == "Fee is PHP 150[1][3]. Done [2]."
+
+
+def test_citation_normalizer_flushes_an_unclosed_marker_as_is():
+    from app.prompts import CitationNormalizer
+    norm = CitationNormalizer()
+    assert norm.feed("a 【2") == "a "
+    assert norm.flush() == "【2"
+
+
+def test_native_markers_are_streamed_to_the_client_as_plain_brackets():
+    result = run("Two IDs 【1†L3】.")
+    text = "".join(d["text"] for name, d in result if name == "token")
+    assert "【" not in text and "[1]" in text
+    assert "handoff" not in events(result)

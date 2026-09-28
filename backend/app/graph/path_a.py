@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import AsyncIterator
 
 from app.llm import LLM, StreamStats
-from app.prompts import cited_numbers, format_date, general_answer_messages
+from app.prompts import CitationNormalizer, cited_numbers, format_date, general_answer_messages
 from app.retrieval import Retriever
 from app.tenants import Tenant
 
@@ -61,10 +61,15 @@ async def answer_general(deps: PathADeps, question: str, language: str, trace) -
     stats = StreamStats()
     generation = trace.start_observation(name="answer", as_type="generation", input=messages)
     answer = []
+    markers = CitationNormalizer()
     try:
         async for delta in deps.llm.stream_answer(messages, stats):
-            answer.append(delta)
-            yield "token", {"text": delta}
+            if text := markers.feed(delta):
+                answer.append(text)
+                yield "token", {"text": text}
+        if text := markers.flush():
+            answer.append(text)
+            yield "token", {"text": text}
     except Exception as exc:  # every tier failed
         log.exception("answer generation failed")
         generation.update(level="ERROR", status_message=str(exc)).end()

@@ -59,8 +59,10 @@ JUDGE_KEYS = {"faithfulness": "faithfulness", "correctness": "correctness",
 
 
 def norm(text: str) -> str:
-    """Case-insensitive, and '1.00%' == '1%' == '1.0%'."""
-    text = text.lower()
+    """Case-insensitive, and '1.00%' == '1%' == '1.0%'. Unicode hyphens/spaces (GPT-OSS writes
+    '8888‑0000' with U+2011) count as plain ones."""
+    text = re.sub(r"[‐-―−]", "-", text.lower())
+    text = re.sub(r"[    ]", " ", text)
     return re.sub(r"(\d+)\.0+(?=\D|$)", r"\1", text)
 
 
@@ -104,7 +106,7 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
     span = parent.start_observation(name=item["id"], input={"question": question})
     start = time.perf_counter()
     first_token_ms, parts, citations, handoff, model_used, retrieval = None, [], [], False, None, None
-    handoff_reason = None
+    handoff_reason, server_timings = None, {}
     async for event, data in answer_general(deps, question, language, span):
         if event == "_retrieval":
             retrieval = data["result"]
@@ -117,7 +119,14 @@ async def run_item(item: dict, deps: PathADeps, llm: LLM, ml: MLClient, judge_mo
             handoff, handoff_reason = True, data.get("reason")
         elif event == "done":
             model_used = data.get("model_used")
+            server_timings = data.get("timings_ms") or {}
     full_ms = int((time.perf_counter() - start) * 1000)
+    # The wall clock includes waiting out rate limits (pinned runs wait instead of falling back).
+    # Report what a user would see: retrieval + the successful LLM attempt.
+    if server_timings.get("llm_first_token") is not None:
+        pre = server_timings.get("embed", 0) + server_timings.get("search", 0) + server_timings.get("rerank", 0)
+        first_token_ms = pre + server_timings["llm_first_token"]
+        full_ms = pre + server_timings["llm_total"]
     answer = "".join(parts)
     span.update(output=answer).end()
 
