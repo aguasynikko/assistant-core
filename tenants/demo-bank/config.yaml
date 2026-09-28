@@ -1,0 +1,33 @@
+# Tenant configuration. Everything bank-specific lives here, never in code.
+tenant_id: demo-bank
+name: Demo Bank                # placeholder until the final name is chosen (Phase 7)
+short_name: Demo Bank
+logo: logo.svg
+
+colors:
+  primary: "#1B3A6B"           # navy — header, buttons
+  primary_contrast: "#FFFFFF"
+  accent: "#C9A227"            # gold — highlights, links
+  surface: "#F5F7FA"
+  text: "#1F2937"
+
+greeting_en: >-
+  Hi! I'm the Demo Bank virtual assistant. Ask me about our savings, checking and
+  time deposit accounts, loans, fees and branch services. To check your own balance
+  or loans, I'll ask you to log in securely first.
+greeting_fil: >-
+  Kumusta! Ako ang virtual assistant ng Demo Bank. Magtanong tungkol sa aming savings,
+  checking at time deposit accounts, loans, fees at serbisyo sa branch. Para makita ang
+  sarili mong balance o loan, hihilingin kong mag-log in ka muna nang ligtas.
+
+languages: [en, fil]
+default_language: en
+products: [deposits, loans]
+enabled_tools: [balance, transactions, loan_status]
+
+support:
+  hotline: "(02) 8888-0000"
+  toll_free: "1-800-10-888-0000"
+  email: support@demobank.example
+
+disclaimer: Sample content — not an official policy. Demo Bank is a fictional bank.

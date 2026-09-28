@@ -64,6 +64,30 @@ python scripts/lang_test.py
 Sends 10 Filipino/Taglish banking questions to every model in `LANG_TEST_MODELS` (via LiteLLM)
 and writes `scripts/lang_test_results.md` for manual scoring.
 
+## Tenant content and eval set
+
+Each tenant lives in `tenants/<tenant_id>/`:
+
+| Path | Purpose |
+|---|---|
+| `config.yaml` | Name, logo, colours, greetings, languages, enabled tools |
+| `docs/` | Knowledge base documents (`.md` and `.pdf`) — what the assistant answers from |
+| `docs.yaml` | Metadata for every file in `docs/` (title, doc type, product, effective date) |
+| `pdf-src/` | HTML sources for the PDFs in `docs/` |
+
+Rebuild the PDFs after editing their HTML sources:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_pdfs.ps1
+```
+
+Validate the eval set after changing documents or questions (checks every expected source
+exists and every key fact appears in it):
+
+```powershell
+python evals/check_eval_set.py
+```
+
 ## Repository layout
 
 | Path | Purpose |
