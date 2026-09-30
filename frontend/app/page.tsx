@@ -7,17 +7,14 @@ import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-// What the assistant does — the same for every tenant.
 const QUICK_ICONS: Record<string, (p: { className?: string }) => React.ReactElement> = {
   card: CardIcon, loan: HomeIcon, lock: LockIcon, doc: DocIcon,
 };
 const QUICK_STYLES = ["bg-brand text-brand-contrast", "bg-accent text-ink", "bg-brand/10 text-brand", "bg-brand/10 text-brand"];
 
-const FEATURES = [
-  { icon: GlobeIcon, title: "English or Filipino", text: "Ask the way you normally talk — English, Filipino or Taglish." },
-  { icon: DocIcon, title: "Answers with sources", text: "Replies come from the bank's published documents, with the source shown." },
-  { icon: ShieldIcon, title: "Secure for your accounts", text: "Balances and loans only after you log in on the bank's own login page." },
-];
+const FEATURE_ICONS: Record<string, (p: { className?: string }) => React.ReactElement> = {
+  globe: GlobeIcon, doc: DocIcon, shield: ShieldIcon,
+};
 
 export default async function Home() {
   const tenant = await getTenant();
@@ -63,19 +60,24 @@ export default async function Home() {
         </section>
 
         {/* Why the assistant */}
-        <section className="border-y border-black/5 bg-white">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-3">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="flex gap-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15 text-ink"><f.icon className="h-5 w-5" /></span>
-                <div>
-                  <h3 className="font-semibold">{f.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink/65">{f.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        {tenant.features.length > 0 && (
+          <section className="border-y border-black/5 bg-white">
+            <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-3">
+              {tenant.features.map((f) => {
+                const Icon = FEATURE_ICONS[f.icon] ?? DocIcon;
+                return (
+                  <div key={f.title} className="flex gap-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15 text-ink"><Icon className="h-5 w-5" /></span>
+                    <div>
+                      <h3 className="font-semibold">{f.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-ink/65">{f.text}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Security */}
         {tenant.security?.title && (

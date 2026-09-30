@@ -38,5 +38,7 @@ class FilesSource:
                 product=meta.get("product"),
                 language=meta.get("language", "en"),
                 effective_date=effective,
-                metadata={"filename": path.name},
+                # chunk_min_tokens: per-document override (0 = one chunk per section, for FAQ-style docs)
+                metadata={"filename": path.name,
+                          **({"chunk_min_tokens": int(meta["chunk_min_tokens"])} if "chunk_min_tokens" in meta else {})},
             )

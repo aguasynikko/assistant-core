@@ -4,10 +4,11 @@ import { signIn, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "./AuthBar";
 import { CardIcon, LockIcon } from "./Icons";
+import type { LoginChannel } from "@/lib/tenant";
 
-// Login button with a choice of online-banking channels (a common bank-site pattern).
-// Personal online banking is live in the demo; business online banking is a placeholder.
-export default function LoginMenu() {
+// Login button with a choice of online-banking channels (a common bank-site pattern), from the
+// tenant config. Available channels sign in with Keycloak; the others are shown greyed out.
+export default function LoginMenu({ channels, note }: { channels: LoginChannel[]; note: string }) {
   const { data, status } = useSession();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -49,20 +50,26 @@ export default function LoginMenu() {
             </>
           ) : (
             <>
-              <button
-                onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-brand-contrast"><LockIcon className="h-5 w-5" /></span>
-                <span><span className="block font-semibold">Personal online banking</span><span className="text-xs text-ink/55">For individual depositors and borrowers</span></span>
-              </button>
-              <div className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 opacity-50" title="Not part of this demo">
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-black/5"><CardIcon className="h-5 w-5" /></span>
-                <span><span className="block font-semibold">Business online banking</span><span className="text-xs text-ink/55">Demo: not available</span></span>
-              </div>
-              <p className="border-t border-black/5 px-3 pb-1 pt-2.5 text-[11px] leading-snug text-ink/50">
-                You’ll sign in on our secure login page. We never ask for your password in chat, email or text.
-              </p>
+              {channels.map((ch) =>
+                ch.available === false ? (
+                  <div key={ch.title} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 opacity-50">
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-black/5"><CardIcon className="h-5 w-5" /></span>
+                    <span><span className="block font-semibold">{ch.title}</span><span className="text-xs text-ink/55">{ch.text}</span></span>
+                  </div>
+                ) : (
+                  <button
+                    key={ch.title}
+                    onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-brand-contrast"><LockIcon className="h-5 w-5" /></span>
+                    <span><span className="block font-semibold">{ch.title}</span><span className="text-xs text-ink/55">{ch.text}</span></span>
+                  </button>
+                ),
+              )}
+              {note && (
+                <p className="border-t border-black/5 px-3 pb-1 pt-2.5 text-[11px] leading-snug text-ink/50">{note}</p>
+              )}
             </>
           )}
         </div>

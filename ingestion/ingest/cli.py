@@ -58,7 +58,7 @@ def main() -> int:
     if args.dry_run:
         for doc in docs:
             chunks = chunk_markdown(clean_markdown(to_markdown(doc.path), disclaimer, drop_headings), doc.title,
-                                    args.min_tokens, args.max_tokens)
+                                    doc.metadata.get("chunk_min_tokens", args.min_tokens), args.max_tokens)
             sizes = [estimate_tokens(c.content) for c in chunks]
             print(f"  {doc.source_uri:<44} {len(chunks):>2} chunks  tokens {min(sizes)}–{max(sizes)}")
             for c in chunks:
@@ -106,7 +106,7 @@ def main() -> int:
             previous = active.get(doc.source_uri)
             start = time.perf_counter()
             md = clean_markdown(raw, disclaimer, drop_headings)
-            chunks = chunk_markdown(md, doc.title, args.min_tokens, args.max_tokens)
+            chunks = chunk_markdown(md, doc.title, doc.metadata.get("chunk_min_tokens", args.min_tokens), args.max_tokens)
             vectors = embed_texts(ml_url, [c.content for c in chunks])
             store.replace_document(conn, args.tenant, doc, digest, chunks, vectors, previous)
             stats["updated" if previous else "new"] += 1

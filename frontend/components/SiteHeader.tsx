@@ -36,7 +36,7 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
             Online banking
           </a>
         </nav>
-        <LoginMenu />
+        <LoginMenu channels={tenant.login_channels} note={tenant.login_note} />
       </div>
       {/* Tabs scroll sideways on small screens */}
       <nav className="no-scrollbar flex gap-1 overflow-x-auto border-t border-black/5 px-3 py-2 text-sm font-medium lg:hidden">

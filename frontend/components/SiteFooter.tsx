@@ -15,15 +15,17 @@ export default function SiteFooter({ tenant }: { tenant: Tenant }) {
           </div>
         </div>
         <div>
-          <div className="font-semibold text-white">24/7 customer care</div>
+          <div className="font-semibold text-white">Customer care{support.hours ? ` · ${support.hours}` : ""}</div>
           {support.hotline && <p className="mt-2">Hotline: {support.hotline}</p>}
           {support.toll_free && <p>Toll-free: {support.toll_free}</p>}
           {support.email && <p>{support.email}</p>}
         </div>
-        <div>
-          <div className="font-semibold text-white">Security</div>
-          <p className="mt-2 text-white/60">We will never ask for your password, OTP or card number by phone, text, email or chat.</p>
-        </div>
+        {tenant.security?.footer && (
+          <div>
+            <div className="font-semibold text-white">Security</div>
+            <p className="mt-2 text-white/60">{tenant.security.footer}</p>
+          </div>
+        )}
       </div>
     </footer>
   );

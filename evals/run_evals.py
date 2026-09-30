@@ -135,7 +135,13 @@ def norm(text: str) -> str:
     text = re.sub(r"[‐-―−]", "-", text.lower())
     text = re.sub(r"[    ]", " ", text)
     text = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", text)
+    text = re.sub(r"(?<=\d) +%", "%", text)                     # '1.25 %' == '1.25%'
+    text = re.sub(r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\b",   # 'six times' == '6 times'
+                  lambda m: str(_NUMBER_WORDS[m.group(1)]), text)
     return re.sub(r"(\d+)\.0+(?=\D|$)", r"\1", text)
+
+
+_NUMBER_WORDS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
 
 
 def reciprocal_rank(sources: list[str], expected: set[str]) -> float:

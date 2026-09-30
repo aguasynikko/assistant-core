@@ -493,7 +493,7 @@ items:
     question: "What are the products for small and growing businesses?"
     language: en
     expected_intent: general
-    expected_sources: [products-by-customer-group.md, sme-loan.md]
+    expected_sources: [site-guide.md, sme-loan.md]
     must_include: ["SME Business Loan", "Checking Account"]
     reference_answer: "Two products: the SME Business Loan (working capital line or term loan for sole proprietorships, partnerships and corporations) and the Checking Account (checkbook for paying bills, suppliers or rent by check)."
     answerable: true
@@ -503,7 +503,7 @@ items:
     question: "Ano ang mga produkto ninyo para sa maliit na negosyo?"
     language: fil
     expected_intent: general
-    expected_sources: [products-by-customer-group.md, sme-loan.md]
+    expected_sources: [site-guide.md, sme-loan.md]
     must_include: ["SME Business Loan", "Checking Account"]
     reference_answer: "SME Business Loan (working capital o term loan) at Checking Account (may checkbook para sa pagbabayad sa suppliers, bills o upa)."
     answerable: true
@@ -513,9 +513,40 @@ items:
     question: "What loans do you have for teachers and government employees?"
     language: en
     expected_intent: general
-    expected_sources: [products-by-customer-group.md, public-servant-salary-loan.md]
+    expected_sources: [site-guide.md, public-servant-salary-loan.md]
     must_include: ["Public Servant Salary Loan"]
     reference_answer: "The Public Servant Salary Loan: an unsecured salary-deduction loan for permanent government employees whose agency has a payroll arrangement with Demo Bank; it also offers a take-out of an existing salary loan from another lender."
+    answerable: true
+
+  # Website content (tenant config → docs/site-guide.md)
+  - id: gen-051
+    category: general
+    question: "Do you have online banking for businesses?"
+    language: en
+    expected_intent: general
+    expected_sources: [site-guide.md]
+    must_include: ["not available"]
+    reference_answer: "Business online banking is not available (not part of this demo); Personal online banking is available for individual depositors and borrowers, through the bank's secure login page."
+    answerable: true
+
+  - id: gen-052
+    category: general
+    question: "What languages can the chatbot understand?"
+    language: en
+    expected_intent: general
+    expected_sources: [site-guide.md]
+    must_include: ["Filipino", "Taglish"]
+    reference_answer: "English, Filipino or Taglish; replies come from the bank's published documents with the source shown."
+    answerable: true
+
+  - id: gen-053
+    category: general
+    question: "Paano ko kayo makokontak? Ano ang hotline ninyo?"
+    language: fil
+    expected_intent: general
+    expected_sources: [site-guide.md, branch-and-service-hours.md]
+    must_include: ["(02) 8888-0000"]
+    reference_answer: "Hotline (02) 8888-0000 (24/7), toll-free 1-800-10-888-0000, email support@demobank.example."
     answerable: true
 
   # ---------------------------------------------------------------- unanswerable (not in the docs -> fallback + handoff)

@@ -157,14 +157,56 @@ def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves():
             assert path in segment_pages | {"/", "/help", "/dashboard"}, href
 
 
-def test_product_guide_lists_every_card_under_its_customer_group():
-    """The assistant answers "what do you have for businesses?" from this doc, so it must match the site."""
+# ---------------------------------------------------------------- website content is in the knowledge base
+
+# Config values the website doesn't show as text, or that aren't facts: ids, links, icons,
+# colours, button labels, questions sent to the assistant, the Filipino greeting (the English
+# one carries the same content) and time zone settings.
+_NOT_CONTENT = {"tenant_id", "colors", "languages", "default_language", "suggestions", "app_suggestions",
+                "utc_offset_hours", "timezone_label", "greeting_fil",
+                "id", "href", "icon", "doc", "section", "ask", "cta", "available", "audience"}
+
+
+def _website_texts(value, key=None):
+    if key in _NOT_CONTENT:
+        return
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from _website_texts(v, k)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _website_texts(v, key)
+    elif isinstance(value, str) and value.strip():
+        yield key, value
+
+
+def test_site_guide_is_up_to_date():
+    """docs/site-guide.md is generated from config.yaml; regenerate after editing the config."""
+    from app.site_guide import FILE, render
     from app.tenants import load_tenant
     tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
-    guide = (REAL_TENANTS / "demo-bank" / "docs" / "products-by-customer-group.md").read_text(encoding="utf-8")
-    sections = {part.split("\n", 1)[0].split(":")[0].strip().lower(): part.lower() for part in guide.split("\n## ")[1:]}
+    on_disk = (REAL_TENANTS / "demo-bank" / "docs" / FILE).read_text(encoding="utf-8")
+    assert on_disk == render(tenant, ContentCatalog(str(REAL_TENANTS), "demo-bank")), \
+        "run: cd backend && python -m app.site_guide --tenant demo-bank (then re-run ingestion)"
+
+
+def test_every_text_the_website_shows_from_the_config_is_in_the_knowledge_base():
+    """A new config field shown on the site must be added to the site guide (or to _NOT_CONTENT)."""
+    from app.site_guide import FILE, render
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
+    guide = render(tenant, ContentCatalog(str(REAL_TENANTS), "demo-bank"))
+    missing = [(k, v) for k, v in _website_texts(tenant.public()) if v.strip() not in guide]
+    assert not missing, missing
+
+
+def test_site_guide_lists_every_card_under_its_customer_group():
+    from app.site_guide import FILE
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
+    guide = (REAL_TENANTS / "demo-bank" / "docs" / FILE).read_text(encoding="utf-8")
+    sections = {part.split("\n", 1)[0].split(":")[0].strip(): part for part in guide.split("\n## ")[1:]}
     for seg in tenant.segments:
-        section = sections.get(seg["label"].lower())
-        assert section, f"no '## {seg['label']}: ...' section in the product guide"
+        assert seg["label"] in sections, seg["label"]
         for card in seg["products"]:
-            assert card["title"].lower() in section, (seg["label"], card["title"])
+            assert f"**{card['title']}**" in sections[seg["label"]], (seg["label"], card["title"])

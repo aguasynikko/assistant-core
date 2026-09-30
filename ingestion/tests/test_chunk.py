@@ -99,3 +99,21 @@ def test_clean_removes_tenant_disclaimer_and_image_markers():
     assert "<!-- image -->" not in out
     assert "\n\n\n" not in out
     assert "Body text" in out and "More" in out
+
+
+def test_min_tokens_zero_keeps_every_small_section_as_its_own_chunk():
+    md = section("Fees", 20) + section("Interest", 20) + section("How to open", 20)
+    chunks = chunk_markdown(md, TITLE, min_tokens=0, max_tokens=800)
+    assert [c.section for c in chunks] == ["Fees", "Interest", "How to open"]
+
+
+def test_docs_yaml_can_override_chunk_min_tokens_per_document(tmp_path):
+    from ingest.sources.files import FilesSource
+    (tmp_path / "docs").mkdir()
+    for name in ("faq.md", "policy.md"):
+        (tmp_path / "docs" / name).write_text("# T\n\n## A\n\ntext\n", encoding="utf-8")
+    (tmp_path / "docs.yaml").write_text(
+        "documents:\n  faq.md: {title: FAQ, chunk_min_tokens: 0}\n  policy.md: {title: Policy}\n", encoding="utf-8")
+    docs = {d.metadata["filename"]: d for d in FilesSource(tmp_path).documents()}
+    assert docs["faq.md"].metadata["chunk_min_tokens"] == 0
+    assert "chunk_min_tokens" not in docs["policy.md"].metadata

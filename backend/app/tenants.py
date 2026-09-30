@@ -45,6 +45,9 @@ class Tenant(BaseModel):
     banners: list[dict[str, str]] = []
     quick_links: list[dict[str, str]] = []
     security: dict[str, Any] = {}
+    features: list[dict[str, str]] = []
+    login_channels: list[dict[str, Any]] = []
+    login_note: str = ""
     segments: list[dict[str, Any]] = []
     suggestions: list[str] = []
     app_suggestions: list[str] = []
@@ -61,6 +64,7 @@ class Tenant(BaseModel):
         return self.model_dump(include={"tenant_id", "name", "short_name", "colors", "greeting_en",
                                         "greeting_fil", "languages", "default_language", "disclaimer",
                                         "tagline", "utility_links", "banners", "quick_links", "security", "segments", "suggestions", "support",
+                                        "features", "login_channels", "login_note",
                                         "app_suggestions", "utc_offset_hours", "timezone_label"})
 
 

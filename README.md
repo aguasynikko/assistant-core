@@ -189,10 +189,24 @@ Each tenant lives in `tenants/<tenant_id>/`:
 
 | Path | Purpose |
 |---|---|
-| `config.yaml` | Name, logo, colours, greetings, languages, enabled tools |
+| `config.yaml` | Name, logo, colours, greetings, languages, enabled tools, and all website text (product cards, banners, login options, security notes, contacts) |
 | `docs/` | Knowledge base documents (`.md` and `.pdf`) — what the assistant answers from |
-| `docs.yaml` | Metadata for every file in `docs/` (title, doc type, product, effective date) |
+| `docs/site-guide.md` | **Generated** from `config.yaml` — everything the website shows, so the assistant knows it too. Don't edit by hand |
+| `docs.yaml` | Metadata for every file in `docs/` (title, doc type, product, effective date; optional `chunk_min_tokens`, 0 = one chunk per section) |
 | `pdf-src/` | HTML sources for the PDFs in `docs/` |
+
+**Everything the website shows must be in the knowledge base.** Facts (rates, fees, requirements)
+live only in the documents. Website text lives in `config.yaml`, never in the frontend code. After
+editing `config.yaml`, regenerate the site guide and re-ingest:
+
+```powershell
+cd backend; python -m app.site_guide --tenant demo-bank; cd ..
+docker compose run --rm ingestion --tenant demo-bank
+docker compose up -d --build backend frontend
+```
+
+A backend test fails if `site-guide.md` is out of date, or if a new text field in `config.yaml`
+is shown on the site but missing from the guide.
 
 Rebuild the PDFs after editing their HTML sources:
 
