@@ -1,4 +1,4 @@
-"""Pluggable document sources. FilesSource now; a WebsiteSource (Crawl4AI) can be added later."""
+"""Pluggable document sources. FilesSource only; a WebsiteSource (e.g. Crawl4AI) could be added after the demo."""
 
 from __future__ import annotations
 

@@ -136,7 +136,7 @@ python evals/check_eval_set.py
 
 | Path | Purpose |
 |---|---|
-| `backend/` | FastAPI + LangGraph orchestrator (Phase 2+) |
+| `backend/` | FastAPI + plain Python orchestrator (Phase 2+) |
 | `ml-service/` | Embeddings and reranker (Phase 2) |
 | `ingestion/` | Offline document ingestion CLI (Phase 2) |
 | `account-service/` | Mock accounts API with synthetic data (Phase 3) |

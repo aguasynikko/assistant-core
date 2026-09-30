@@ -2,7 +2,7 @@
 
 Emits (event, data) tuples: token, citations, handoff, done. Events starting with "_" are
 internal (used by the eval runner) and are never sent to the client.
-Becomes a LangGraph node in Phase 3.
+Called by the plain Python orchestrator (guard -> route -> path) from Phase 3.
 """
 
 from __future__ import annotations
