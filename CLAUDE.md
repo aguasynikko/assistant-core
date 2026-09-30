@@ -324,7 +324,7 @@ Session state (in-memory dict, keyed by `session_id`) holds: messages, detected 
 | 17 | Judge agreement vs human (~20 items) | manual | ≥ 85–90% | Phase 2 |
 | 18 | ~~Cosine similarity to reference~~ | dropped; still printed as a trend | — | — |
 
-Metrics 4–7 come from the judged 2026-09-28 13:52 report and **one final judged run before the demo** (Phase 7); all other runs skip the judge. Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
+Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 17); **no more judged runs are planned** — an extra one before the demo is optional if time allows. All runs skip the judge unless `--judge` is passed. Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
 
 ---
 
@@ -481,7 +481,7 @@ Metrics 4–7 come from the judged 2026-09-28 13:52 report and **one final judge
 - [ ] Final bank name/logo chosen and set in config
 - [ ] Rebrand test (light): change name/colours in a second tenant config, switch `TENANT_ID`, screenshot it (proves reusability)
 - [ ] Demo script (`docs/demo-script.md`): EN FAQ → FIL FAQ → balance with login → transactions → unanswerable → injection attempt blocked
-- [ ] Final full eval run **with the judge** (the only judged run after Phase 2); one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency
+- [ ] Final full eval run (no judge; judge scores from 2026-09-28, labelled with that date; an extra judged run is optional); one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency
 - [ ] Record a backup demo video
 
 **Checkpoint 7:**
@@ -552,3 +552,4 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - 2026-09-28 — Prompt-fix check (120b, 2 items, no judge): gen-019 now lists all four requirement groups ✅; gen-009 still gives only the PHP 500 fee (omits the 0.10% interest recomputation although the passage has it) → **accepted as a known limitation** (key facts ≈ 97%, target 90%); revisit with the on-prem model.
 - 2026-09-28 — **Checkpoint 2 checks (all pass):** `curl` "What are the requirements for a housing loan?" (EN) and the Filipino equivalent → complete, cited answers (Housing Loan, effective Aug 1, 2026) from gpt-oss-120b; "What is the annual fee of your credit card?" → fallback + `handoff` event. The third answer came from gpt-oss-20b: 120b had hit its daily limit, so the live fallback chain worked. Eval report 13:52: hit@5 100%, faithfulness 97.6%. Chain: router qwen3.8-27b; answers gpt-oss-120b → gpt-oss-20b. Waiting for the user's go-ahead for Phase 3.
 - 2026-09-30 — **Decision (user): simplify for a proof of concept, free tiers only.** New rule 12 (free only, no card). Kept: Docker, Keycloak login + token-scoped read-only tools, metrics 11/12, frontend, Railway. Changed: LangGraph → plain Python orchestrator with in-memory session state; Presidio → never log Path B figures; Railway → no-card free trial ($5 one-time, 30 days from ~Sep 28), run only for rehearsal/demo; Phase 5 slimmed to ~1 day; rebrand test → config screenshot; judge only in the final run. Dropped: MFA, Ragas/DeepEval, metrics 2/16/18, token refresh, forced-429 test, Groq paid-tier decision, Crawl4AI stretch. Open: Docker Desktop licence (free only if MTC < 250 employees and < $10M revenue; else Rancher/Podman Desktop).
+- 2026-09-30 — **Decision (user): no more judged eval runs.** Metrics 4–7 on the demo slide use the 2026-09-28 13:52 judge scores (faithfulness 97.6%, correctness 97.6%, relevance 100%, citations 100%), labelled with that date; judge agreement (metric 17) already verified. A final judged run is optional. Still running (no judge): 1, 3, 8, 10, 15 every run; 9, 11, 12, 14 from Phase 3 (11/12 after any auth/tool/router change); 13 in Phase 5.
