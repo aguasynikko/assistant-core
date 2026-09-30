@@ -1,7 +1,7 @@
-import AuthBar from "@/components/AuthBar";
 import ChatWidget from "@/components/ChatWidget";
 import { ChatIcon, DocIcon, GlobeIcon, HIGHLIGHT_ICONS, ShieldIcon } from "@/components/Icons";
 import OpenChatButton from "@/components/OpenChatButton";
+import SiteHeader from "@/components/SiteHeader";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -20,19 +20,7 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-black/5 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo" alt={tenant.name} className="h-10 w-auto" />
-          <nav className="hidden items-center gap-7 text-sm font-medium text-ink/70 md:flex">
-            {tenant.highlights.map((h) => (
-              <a key={h.title} href="#products" className="hover:text-brand">{h.title}</a>
-            ))}
-            <a href="#contact" className="hover:text-brand">Contact</a>
-          </nav>
-          <AuthBar />
-        </div>
-      </header>
+      <SiteHeader tenant={tenant} active="home" />
 
       <main className="flex-1">
         <section className="relative overflow-hidden bg-brand text-brand-contrast">

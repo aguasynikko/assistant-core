@@ -36,6 +36,12 @@ suggestions:
   - What are the requirements for a housing loan?
   - Magkano ang maintaining balance ng Regular Savings?
   - What's my savings balance?
+# Suggested questions inside online banking (customer already logged in)
+app_suggestions:
+  - Magkano ang balance ko?
+  - Show my last 5 transactions
+  - When is my next loan payment?
+  - What are the fees for a returned check?
 
 languages: [en, fil]
 default_language: en

@@ -1,5 +1,6 @@
 // Server-side settings (never sent to the browser).
 export const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
+export const ACCOUNT_SERVICE_URL = process.env.ACCOUNT_SERVICE_URL ?? "http://localhost:8002";
 
 // Keycloak: the browser uses the public URL; the Next.js server reaches Keycloak on the internal
 // one (inside Docker: http://keycloak:8080). Tokens carry the public issuer either way.

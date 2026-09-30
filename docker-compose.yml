@@ -51,6 +51,7 @@ services:
     build: ./frontend
     environment:
       BACKEND_URL: http://backend:8000
+      ACCOUNT_SERVICE_URL: http://account-service:8002
       NEXTAUTH_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in .env}
       KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}

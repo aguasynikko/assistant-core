@@ -14,6 +14,9 @@ export type Tenant = {
   tagline: string;
   highlights: { title: string; text: string }[];
   suggestions: string[];
+  app_suggestions: string[];
+  utc_offset_hours: number;
+  timezone_label: string;
   support: { hotline?: string; toll_free?: string; email?: string };
 };
 

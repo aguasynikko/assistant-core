@@ -61,7 +61,11 @@ function RichText({ text }: { text: string }) {
   return <>{out}</>;
 }
 
-export default function ChatWidget({ tenant }: { tenant: Tenant }) {
+export default function ChatWidget({ tenant, suggestions, inApp = false }: {
+  tenant: Tenant;
+  suggestions?: string[];
+  inApp?: boolean; // embedded in online banking, where the customer is normally logged in
+}) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
   const [state, setState] = useState<Stored | null>(null);
@@ -228,13 +232,17 @@ export default function ChatWidget({ tenant }: { tenant: Tenant }) {
       {/* Messages */}
       <div className="flex-1 space-y-4 overflow-y-auto bg-surface/60 px-4 py-5 text-sm">
         <AssistantRow>
-          <div className="rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 leading-relaxed shadow-sm ring-1 ring-black/5">{tenant.greeting_en}</div>
+          <div className="rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 leading-relaxed shadow-sm ring-1 ring-black/5">
+            {inApp && loggedIn
+              ? `Hi ${auth?.user?.name}! I can check your balances, transactions and loans, or answer questions about ${tenant.short_name}'s products. English or Filipino is fine.`
+              : tenant.greeting_en}
+          </div>
         </AssistantRow>
         {state.messages.length === 0 && (
           <div className="pl-10">
             <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-ink/45">Try asking</div>
             <div className="flex flex-col items-start gap-2">
-              {tenant.suggestions.map((q) => (
+              {(suggestions ?? tenant.suggestions).map((q) => (
                 <button key={q} onClick={() => void send(q, state.sessionId)} className="rounded-xl bg-white px-3 py-2 text-left text-[13px] text-brand shadow-sm ring-1 ring-brand/15 transition hover:bg-brand hover:text-brand-contrast">
                   {q}
                 </button>
