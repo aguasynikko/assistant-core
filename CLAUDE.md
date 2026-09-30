@@ -433,7 +433,7 @@ Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 1
 - [x] Mock "Talk to an agent" handoff panel on `handoff` event
 - [x] "Sample content" disclaimer in the widget footer
 - [x] Add frontend and keycloak to `docker-compose.yml`; the full stack starts with one command
-- [ ] Re-run all evals (no regressions)
+- [x] Re-run all evals (no regressions)
 
 **Checkpoint 4:**
 - In the browser: English FAQ, Filipino FAQ, balance check with login, transactions, loan status, out-of-scope question, fallback to agent — all work
@@ -571,3 +571,4 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - 2026-09-30 — Phase 4 regression, security/routing (`evals/reports/2026-09-30-1020-security.md`): identical to Phase 3 — intent 96.9%, auth 100% (40/40), isolation 100% (32/32), out-of-scope 100%.
 - 2026-09-30 — Phase 4 regression, Path A (`evals/reports/2026-09-30-1031-gpt-oss-120b.md`, pinned, no judge): hit@5 100%, key facts 94.4%, fallback 100%, language 97.8%, first token p50 1.08 s — all targets met, no regression. Misses: gen-009 (known), gen-021 (omitted "3 years in business" this run — variance), gen-011 (English answer listing Philippine ID names read as Filipino by the checker — checker false alarm).
 - 2026-09-30 — **Scope addition (user): mock online banking page `/dashboard`** to show the assistant inside the bank's app as well as on the public site. After login: total deposits, account cards (masked), last 10 transactions (tenant local dates), loans with status badge; chat widget embedded in "in-app" mode (logged-in greeting, tenant `app_suggestions`), so personal questions are answered with no login step. Data via new server route `frontend/app/api/me/[resource]` (balances|transactions|loans only) → account-service with the token attached server-side (browser JS still never sees the token). Shared `SiteHeader` with an "Online banking" link; header login lands on `/dashboard`. Tenant public fields now include `app_suggestions`, `utc_offset_hours`, `timezone_label`. Browser test: /dashboard logged out → login card → Keycloak (maria) → dashboard with Maria's data; widget "Magkano ang balance ko?" → answered directly in Filipino, figures match; fixed horizontal overflow on narrow screens (grid cards `min-w-0`).
+- 2026-09-30 — **Checkpoint 4 checks pass:** in the browser — EN FAQ, FIL FAQ, balance with login (round-trip + auto-resend), transactions, loan status, out-of-scope, fallback to agent, logout; plus the in-app dashboard. `docker compose down && docker compose up -d` → all services healthy and working. Evals: no regressions. Waiting for the user's go-ahead for Phase 5.
