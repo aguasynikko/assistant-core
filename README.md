@@ -67,6 +67,31 @@ curl.exe -N -X POST http://localhost:8000/chat -H "Content-Type: application/jso
 Useful ingestion options: `--dry-run` (parse and chunk only, prints chunk sections),
 `--target neon` (writes to `NEON_DATABASE_URL`). Unchanged documents are skipped.
 
+## Login and account data (Phase 3)
+
+```powershell
+docker compose run --rm migrate                      # adds the accounts schema + synthetic data
+docker compose up -d keycloak account-service        # Keycloak takes ~30 s to become healthy
+```
+
+Keycloak (stand-in for the bank's login) imports `keycloak/realm-export.json` on start: realm
+`demo-bank`, browser client `chat-widget` (Auth Code + PKCE), a **dev-only** client
+`assistant-dev-cli` (password grant, for terminal tests; disable before deploying) and four test
+users with synthetic accounts:
+
+| User | Customer | Has |
+|---|---|---|
+| `maria` | cust-001 | savings, checking, housing loan |
+| `jose` | cust-002 | savings, time deposit, salary loan |
+| `ana` | cust-003 | savings, auto loan (past due) |
+| `carlo` | cust-004 | checking, SME loan |
+
+Test password for all four: see `keycloak/realm-export.json` (demo accounts only).
+Admin console: http://localhost:8080 (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`).
+
+account-service (http://localhost:8002) only answers with a valid token and takes the customer
+from the token's `customer_id` claim.
+
 ### Tests
 
 ```powershell
