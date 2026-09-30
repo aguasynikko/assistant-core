@@ -94,12 +94,16 @@ class LLM:
                 yield delta
         stats.total_ms = int((time.perf_counter() - start) * 1000)
 
-    async def complete(self, model: str, messages: list[dict], **kwargs) -> str:
-        """Single non-streaming call to a specific model (router classification, eval judge)."""
+    async def complete(self, model: str, messages: list[dict], *, max_rate_limit_wait: float | None = None,
+                       **kwargs) -> str:
+        """Single non-streaming call to a specific model (router classification, eval judge).
+        `max_rate_limit_wait=0` fails immediately on a rate limit (live traffic); the default waits
+        out short limits (eval runs)."""
         async def call():
             return await litellm.acompletion(model=model, messages=messages, **kwargs)
 
-        resp = await _retry_rate_limited(call)
+        resp = await _retry_rate_limited(call, max_wait=MAX_RATE_LIMIT_WAIT if max_rate_limit_wait is None
+                                         else max_rate_limit_wait)
         return resp.choices[0].message.content or ""
 
 
@@ -114,12 +118,12 @@ def _retry_after_seconds(exc: Exception, attempt: int) -> float:
         return min(5.0 * 2 ** attempt, 60.0)
 
 
-async def _retry_rate_limited(call, attempts: int = 6):
+async def _retry_rate_limited(call, attempts: int = 6, max_wait: float = MAX_RATE_LIMIT_WAIT):
     for attempt in range(attempts):
         try:
             return await call()
         except litellm.RateLimitError as exc:
             wait = _retry_after_seconds(exc, attempt)
-            if attempt == attempts - 1 or wait > MAX_RATE_LIMIT_WAIT:
+            if attempt == attempts - 1 or wait > max_wait:
                 raise
             await asyncio.sleep(wait)

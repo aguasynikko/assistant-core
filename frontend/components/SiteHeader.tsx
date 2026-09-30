@@ -1,24 +1,47 @@
-import AuthBar from "./AuthBar";
+import LoginMenu from "./LoginMenu";
 import type { Tenant } from "@/lib/tenant";
 
-// Shared header: logo, section links, online-banking link, login/logout.
-export default function SiteHeader({ tenant, active }: { tenant: Tenant; active: "home" | "banking" }) {
-  const link = (on: boolean) => `transition hover:text-brand ${on ? "text-brand" : ""}`;
+// Shared header: utility links, logo, one tab per customer group (from the tenant config), login menu.
+export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?: string }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-black/5 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <a href="/" aria-label={`${tenant.name} home`}>
+    <header className="sticky top-0 z-30 bg-white/95 shadow-[0_1px_0_rgba(0,0,0,0.06)] backdrop-blur">
+      {tenant.utility_links.length > 0 && (
+        <div className="hidden bg-ink text-[12px] text-white/70 sm:block">
+          <div className="mx-auto flex max-w-6xl items-center justify-end gap-6 px-4 py-1.5">
+            {tenant.utility_links.map((l) => (
+              <a key={l.label} href={l.href} className="transition hover:text-white">{l.label}</a>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
+        <a href="/" aria-label={`${tenant.name} home`} className="min-w-0 shrink">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo" alt={tenant.name} className="h-10 w-auto" />
+          <img src="/logo" alt={tenant.name} className="h-8 w-auto max-w-full sm:h-10" />
         </a>
-        <nav className="hidden items-center gap-7 text-sm font-medium text-ink/70 md:flex">
-          <a href="/" className={link(active === "home")}>Home</a>
-          <a href="/#products" className={link(false)}>Products</a>
-          <a href="/dashboard" className={link(active === "banking")}>Online banking</a>
-          <a href="/#contact" className={link(false)}>Contact</a>
+        <nav className="hidden items-center gap-1 text-sm font-medium lg:flex">
+          {tenant.segments.map((s) => (
+            <a
+              key={s.id}
+              href={`/${s.id}`}
+              className={`rounded-lg px-3.5 py-2 transition ${active === s.id ? "bg-brand/10 text-brand" : "text-ink/70 hover:bg-black/5 hover:text-ink"}`}
+            >
+              {s.label}
+            </a>
+          ))}
+          <a href="/dashboard" className={`rounded-lg px-3.5 py-2 transition ${active === "banking" ? "bg-brand/10 text-brand" : "text-ink/70 hover:bg-black/5 hover:text-ink"}`}>
+            Online banking
+          </a>
         </nav>
-        <AuthBar />
+        <LoginMenu />
       </div>
+      {/* Tabs scroll sideways on small screens */}
+      <nav className="no-scrollbar flex gap-1 overflow-x-auto border-t border-black/5 px-3 py-2 text-sm font-medium lg:hidden">
+        {tenant.segments.map((s) => (
+          <a key={s.id} href={`/${s.id}`} className={`shrink-0 rounded-lg px-3 py-1.5 ${active === s.id ? "bg-brand/10 text-brand" : "text-ink/70"}`}>{s.label}</a>
+        ))}
+        <a href="/dashboard" className={`shrink-0 rounded-lg px-3 py-1.5 ${active === "banking" ? "bg-brand/10 text-brand" : "text-ink/70"}`}>Online banking</a>
+      </nav>
     </header>
   );
 }

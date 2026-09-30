@@ -21,6 +21,17 @@ Starting point for the Phase 7 demo script (`docs/demo-script.md`).
 | Pwede ba mag-apply ng housing loan kahit self-employed ako? | Yes, business operating at least **3 years** |
 | Nawala ang ATM card ko, ano ang gagawin ko? | Steps to report/replace (general — **not** a login request) |
 
+### New products (Agri, Government, Security) — also reachable via the "Ask the assistant" buttons on /agri, /government and the home page
+
+| Ask | Expect |
+|---|---|
+| What is the interest rate of the AgriGrow farm loan? | **6.5% per year**, fixed; source "AgriGrow Production Loan" |
+| Kailangan ba ng collateral sa farm loan na PHP 200,000? | No collateral up to **PHP 300,000** with crop insurance (Filipino) |
+| I'm a public school teacher. How much can I borrow with a salary loan? | Public Servant Salary Loan: up to **6 times** basic salary, max **PHP 1,000,000**, 12–60 months |
+| Pwede bang bayaran ng Demo Bank ang salary loan ko sa ibang lending company? | Yes — loan take-out into one salary deduction |
+| Someone texted me asking for my OTP to cancel a transaction. Is that Demo Bank? | No — it's a scam; call **(02) 8888-0000** if you shared it |
+| Paano i-lock ang card ko sa app? | Menu → **Security** → Lock card, or call the hotline |
+
 ## 2. Fallback to agent (not in the docs)
 
 | Ask | Expect |

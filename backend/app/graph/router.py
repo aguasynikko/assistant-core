@@ -7,6 +7,7 @@ The router never decides whose data is read — that comes only from the access 
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -76,9 +77,13 @@ def parse_route(raw: str) -> Route:
 
 
 class IntentRouter:
-    def __init__(self, llm: LLM, model: str, tenant: Tenant):
+    def __init__(self, llm: LLM, model: str, tenant: Tenant, timeout_seconds: float = 8.0,
+                 wait_on_rate_limit: bool = False):
         self.llm = llm
         self.model = model
+        # Live chat: a slow or rate-limited router must not stall the reply. Evals may wait instead.
+        self.timeout = timeout_seconds
+        self.max_rate_limit_wait = None if wait_on_rate_limit else 0
         self.system = _template("router").format(bank_name=tenant.name)
 
     def messages(self, message: str, previous: list[str]) -> list[dict]:
@@ -93,9 +98,11 @@ class IntentRouter:
         if not self.model:
             return Route(fallback=True)
         try:
-            raw = await self.llm.complete(self.model, self.messages(message, previous or []), temperature=0,
-                                          max_tokens=1024, response_format={"type": "json_object"})
-        except Exception as exc:    # rate limit, network, provider error → safe default
+            raw = await asyncio.wait_for(
+                self.llm.complete(self.model, self.messages(message, previous or []), temperature=0, max_tokens=1024,
+                                  response_format={"type": "json_object"}, max_rate_limit_wait=self.max_rate_limit_wait),
+                timeout=self.timeout)
+        except Exception as exc:    # timeout, rate limit, network, provider error → safe default
             log.warning("router failed (%s); routing to general", type(exc).__name__)
             return Route(fallback=True)
         route = parse_route(raw)

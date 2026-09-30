@@ -89,3 +89,18 @@ documents:
     product: general
     language: fil
     effective_date: 2026-07-01
+  agri-production-loan.md:
+    title: AgriGrow Production Loan
+    doc_type: product
+    product: agri_loan
+    effective_date: 2026-09-01
+  public-servant-salary-loan.md:
+    title: Public Servant Salary Loan
+    doc_type: product
+    product: salary_loan
+    effective_date: 2026-09-01
+  account-security-faq.md:
+    title: Account Security and Scam Prevention FAQ
+    doc_type: faq
+    product: general
+    effective_date: 2026-09-01

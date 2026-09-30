@@ -157,9 +157,16 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     void send(pending, state.sessionId);
   }, [state, status, loggedIn, send, update]);
 
-  // "Ask our assistant" buttons elsewhere on the page open the widget.
+  // "Ask" buttons elsewhere on the page open the widget, optionally with a question to send.
+  const latest = useRef({ state, send, busy });
+  latest.current = { state, send, busy };
   useEffect(() => {
-    const open = () => update((s) => ({ ...s, open: true }));
+    const open = (e: Event) => {
+      const question = (e as CustomEvent<{ question?: string }>).detail?.question;
+      update((s) => ({ ...s, open: true }));
+      const { state: s, send: go, busy: waiting } = latest.current;
+      if (question && s && !waiting) void go(question, s.sessionId);
+    };
     window.addEventListener(OPEN_CHAT_EVENT, open);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);

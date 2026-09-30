@@ -22,15 +22,64 @@ greeting_fil: >-
 
 # Landing page of the demo site
 tagline: Banking made simple, in English or Filipino.
-highlights:
-  - title: Savings
-    text: Regular and Plus Savings with low maintaining balances.
-  - title: Checking
-    text: Checkbooks, online banking and bills payment.
-  - title: Time deposit
-    text: Fixed terms from 30 days to 5 years.
-  - title: Loans
-    text: Housing, salary, auto and SME loans.
+# Small links above the main navigation
+utility_links:
+  - {label: Find a branch, href: "/#contact"}
+  - {label: Book a branch visit, href: "/#contact"}
+  - {label: Security tips, href: "/#security"}
+
+# Rotating banners on the home page. `ask` opens the assistant with that question.
+banners:
+  - title: Ask us anything, anytime
+    text: Our virtual assistant answers in English or Filipino, day or night, and shows you where each answer comes from.
+    cta: Ask the assistant
+    ask: What are the requirements for opening a savings account?
+  - title: Farm loans that follow your harvest
+    text: AgriGrow Production Loans for farmers, fisherfolk and cooperatives, with payment after harvest.
+    cta: Learn about AgriGrow
+    ask: Paano mag-apply ng AgriGrow farm loan?
+  - title: We will never ask for your OTP
+    text: Not by phone, text, email or chat. Learn how to spot scams and lock your card in seconds.
+    cta: How to stay safe
+    ask: How do I lock my card in the app?
+
+# Customer groups: each gets a tab in the navigation and its own page (/personal, /business, ...).
+# Products carry a question for the "Ask the assistant" button.
+segments:
+  - id: personal
+    label: Personal
+    title: Banking for you and your family
+    blurb: Save, grow your money and borrow for the things that matter.
+    products:
+      - {title: Regular Savings, text: "Everyday savings with a PHP 2,000 maintaining balance.", ask: "What is the maintaining balance of Regular Savings?"}
+      - {title: Plus Savings, text: "Higher interest for bigger balances.", ask: "What is the interest rate of Plus Savings?"}
+      - {title: Time Deposit, text: "Fixed terms from 30 to 360 days.", ask: "What are the time deposit rates?"}
+      - {title: Housing Loan, text: "Buy, build or renovate a home, with terms up to 25 years.", ask: "What are the requirements for a housing loan?"}
+      - {title: Auto Loan, text: "Brand-new or second-hand cars.", ask: "How much is the down payment for an auto loan?"}
+      - {title: Salary Loan, text: "For employees of accredited companies.", ask: "Who can apply for a salary loan?"}
+  - id: business
+    label: Business
+    title: Banking for small and growing businesses
+    blurb: Accounts and loans for sole proprietors, partnerships and MSMEs.
+    products:
+      - {title: Checking Account, text: "Checkbooks and payments for your business.", ask: "How do I open a checking account?"}
+      - {title: SME Business Loan, text: "Working capital and expansion loans.", ask: "Do I need collateral for an SME loan?"}
+  - id: agri
+    label: Agri
+    title: Banking for farmers and fisherfolk
+    blurb: Credit that follows the planting and harvest cycle, with crop insurance.
+    products:
+      - {title: AgriGrow Production Loan, text: "Seeds, fertilizer, feeds and farm labor, paid after harvest.", ask: "What is the interest rate of the AgriGrow farm loan?"}
+      - {title: Farm Equipment Financing, text: "Pumps and hand tractors with up to 5 years to pay.", ask: "Can I get a loan for a hand tractor?"}
+      - {title: Cooperative Relending, text: "For registered cooperatives lending to their members.", ask: "Can our farmers' cooperative borrow for relending?"}
+  - id: government
+    label: Government
+    title: Banking for public servants
+    blurb: Salary loans with payroll deduction for teachers and government employees.
+    products:
+      - {title: Public Servant Salary Loan, text: "Up to 6 times your basic salary, up to 60 months.", ask: "I'm a public school teacher. How much can I borrow with a salary loan?"}
+      - {title: Salary Loan Take-out, text: "Move a loan from another lender into one deduction.", ask: "Can Demo Bank pay off my salary loan with another lender?"}
+
 # Suggested questions shown in the chat widget
 suggestions:
   - What are the requirements for a housing loan?

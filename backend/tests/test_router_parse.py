@@ -48,3 +48,46 @@ def test_flags_accept_only_true(value, expected):
 
 def test_route_has_no_customer_field():
     assert not any("customer" in f for f in Route().as_dict())
+
+
+# ---------------------------------------------------------------- live-chat robustness
+
+class _SlowLLM:
+    def __init__(self, delay=None, error=None):
+        self.delay, self.error, self.kwargs = delay, error, None
+
+    async def complete(self, model, messages, **kwargs):
+        import asyncio
+        self.kwargs = kwargs
+        if self.error:
+            raise self.error
+        await asyncio.sleep(self.delay or 0)
+        return '{"intent": "personal", "requested_info": "balance"}'
+
+
+def _router(llm, **kw):
+    from pathlib import Path
+    from app.graph.router import IntentRouter
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(Path(__file__).resolve().parents[2] / "tenants"), "demo-bank")
+    return IntentRouter(llm, "groq/some-model", tenant, **kw)
+
+
+def test_slow_router_times_out_to_the_safe_default():
+    import asyncio
+    route = asyncio.run(_router(_SlowLLM(delay=5), timeout_seconds=0.1).route("What's my balance?"))
+    assert route.intent == "general" and route.fallback
+
+
+def test_router_errors_fall_back_to_general():
+    import asyncio
+    route = asyncio.run(_router(_SlowLLM(error=RuntimeError("429"))).route("hi"))
+    assert route.intent == "general" and route.fallback
+
+
+def test_live_router_does_not_wait_on_rate_limits_but_evals_can():
+    import asyncio
+    live, evals = _SlowLLM(), _SlowLLM()
+    asyncio.run(_router(live).route("x"))
+    asyncio.run(_router(evals, wait_on_rate_limit=True).route("x"))
+    assert live.kwargs["max_rate_limit_wait"] == 0 and evals.kwargs["max_rate_limit_wait"] is None

@@ -1,6 +1,9 @@
 import { BACKEND_URL } from "./config";
 
 // Branding comes from the backend's tenant config (tenants/<id>/config.yaml), never from code.
+export type Product = { title: string; text: string; ask: string };
+export type Segment = { id: string; label: string; title: string; blurb: string; products: Product[] };
+
 export type Tenant = {
   tenant_id: string;
   name: string;
@@ -12,7 +15,9 @@ export type Tenant = {
   default_language: string;
   disclaimer: string;
   tagline: string;
-  highlights: { title: string; text: string }[];
+  utility_links: { label: string; href: string }[];
+  banners: { title: string; text: string; cta: string; ask: string }[];
+  segments: Segment[];
   suggestions: string[];
   app_suggestions: string[];
   utc_offset_hours: number;

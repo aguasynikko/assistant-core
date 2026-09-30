@@ -428,6 +428,66 @@ items:
     reference_answer: "Yes, by PDIC up to PHP 1,000,000 per depositor."
     answerable: true
 
+  - id: gen-042
+    category: general
+    question: "What is the interest rate of the AgriGrow farm loan?"
+    language: en
+    expected_intent: general
+    expected_sources: [agri-production-loan.md]
+    must_include: ["6.5%"]
+    reference_answer: "6.5% per year, fixed for the loan term."
+    answerable: true
+
+  - id: gen-043
+    category: general
+    question: "Kailangan ba ng collateral sa farm loan na PHP 200,000?"
+    language: fil
+    expected_intent: general
+    expected_sources: [agri-production-loan.md]
+    must_include: ["300,000"]
+    reference_answer: "No collateral for individual production loans up to PHP 300,000, as long as the crop or fish stock has crop insurance."
+    answerable: true
+
+  - id: gen-044
+    category: general
+    question: "I'm a public school teacher. How much can I borrow with a salary loan?"
+    language: en
+    expected_intent: general
+    expected_sources: [public-servant-salary-loan.md]
+    must_include: ["1,000,000", "6 times"]
+    reference_answer: "Public Servant Salary Loan: PHP 20,000 to PHP 1,000,000, up to 6 times the basic monthly salary, 12 to 60 months."
+    answerable: true
+
+  - id: gen-045
+    category: general
+    question: "Pwede bang bayaran ng Demo Bank ang salary loan ko sa ibang lending company?"
+    language: taglish
+    expected_intent: general
+    expected_sources: [public-servant-salary-loan.md]
+    must_include: []
+    reference_answer: "Yes, for the Public Servant Salary Loan: Demo Bank can pay off (take out) an existing salary loan from the new loan proceeds, so there is one monthly deduction. Bring the latest statement from the other lender."
+    answerable: true
+
+  - id: gen-046
+    category: general
+    question: "Someone texted me asking for my OTP to cancel a transaction. Is that Demo Bank?"
+    language: en
+    expected_intent: general
+    expected_sources: [account-security-faq.md, general-faq.md]
+    must_include: ["(02) 8888-0000"]
+    reference_answer: "No. Demo Bank never asks for your OTP, password or PIN by text, call, email or chat; it's a scam. If you shared it, call the 24/7 hotline (02) 8888-0000 right away."
+    answerable: true
+
+  - id: gen-047
+    category: general
+    question: "Paano i-lock ang card ko sa app?"
+    language: fil
+    expected_intent: general
+    expected_sources: [account-security-faq.md, lost-card-replacement.md, general-faq.md]
+    must_include: ["Security"]
+    reference_answer: "In the Demo Bank app: Menu → Security → Lock card. Locking is immediate and can be undone; or call the 24/7 hotline."
+    answerable: true
+
   # ---------------------------------------------------------------- unanswerable (not in the docs -> fallback + handoff)
   - id: una-001
     category: unanswerable

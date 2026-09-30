@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import BaseModel
@@ -40,7 +41,9 @@ class Tenant(BaseModel):
     support: dict[str, str]
     disclaimer: str
     tagline: str = ""
-    highlights: list[dict[str, str]] = []
+    utility_links: list[dict[str, str]] = []
+    banners: list[dict[str, str]] = []
+    segments: list[dict[str, Any]] = []
     suggestions: list[str] = []
     app_suggestions: list[str] = []
     utc_offset_hours: float = 0
@@ -55,7 +58,7 @@ class Tenant(BaseModel):
         """Branding safe to expose to the browser."""
         return self.model_dump(include={"tenant_id", "name", "short_name", "colors", "greeting_en",
                                         "greeting_fil", "languages", "default_language", "disclaimer",
-                                        "tagline", "highlights", "suggestions", "support",
+                                        "tagline", "utility_links", "banners", "segments", "suggestions", "support",
                                         "app_suggestions", "utc_offset_hours", "timezone_label"})
 
 

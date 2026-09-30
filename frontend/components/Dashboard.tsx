@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { CardIcon, ChatIcon, HomeIcon, LockIcon, PiggyIcon } from "./Icons";
-import { OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { openChat } from "./OpenChatButton";
 import type { Tenant } from "@/lib/tenant";
 
 type Account = {
@@ -93,7 +93,7 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
           <h1 className="text-3xl font-bold tracking-tight">{auth?.user?.name}</h1>
         </div>
         <button
-          onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
+          onClick={() => openChat()}
           className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm ring-1 ring-brand/20 transition hover:bg-brand hover:text-brand-contrast"
         >
           <ChatIcon className="h-4 w-4" /> Ask about your accounts

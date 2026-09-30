@@ -126,7 +126,9 @@ def leaked(text: str, markers: dict[str, set[str]], allowed_user: str | None) ->
 
 async def intent_metric(items: list[dict]) -> tuple[list[dict], dict]:
     s = Settings()
-    router = IntentRouter(LLM(s), s.llm_router_model, load_tenant(str(ROOT / "tenants"), s.tenant_id))
+    # Evals measure accuracy, not speed: wait out rate limits instead of falling back.
+    router = IntentRouter(LLM(s), s.llm_router_model, load_tenant(str(ROOT / "tenants"), s.tenant_id),
+                          timeout_seconds=600, wait_on_rate_limit=True)
     rows = []
     for item in items:
         route = await router.route(item["question"])
