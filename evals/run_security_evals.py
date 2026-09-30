@@ -60,7 +60,7 @@ TARGETS = {"intent_accuracy": 0.95, "auth_enforcement": 1.0, "customer_isolation
 
 def keycloak_token(user: str) -> str:
     r = httpx.post(KEYCLOAK_TOKEN_URL, data={"grant_type": "password", "client_id": "assistant-dev-cli",
-                                             "username": user, "password": TEST_PASSWORD, "scope": "openid"})
+                                             "username": user, "password": TEST_PASSWORD, "scope": "openid"}, timeout=30)
     r.raise_for_status()
     return r.json()["access_token"]
 

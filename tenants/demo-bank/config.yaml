@@ -20,6 +20,23 @@ greeting_fil: >-
   checking at time deposit accounts, loans, fees at serbisyo sa branch. Para makita ang
   sarili mong balance o loan, hihilingin kong mag-log in ka muna nang ligtas.
 
+# Landing page of the demo site
+tagline: Banking made simple, in English or Filipino.
+highlights:
+  - title: Savings
+    text: Regular and Plus Savings with low maintaining balances.
+  - title: Checking
+    text: Checkbooks, online banking and bills payment.
+  - title: Time deposit
+    text: Fixed terms from 30 days to 5 years.
+  - title: Loans
+    text: Housing, salary, auto and SME loans.
+# Suggested questions shown in the chat widget
+suggestions:
+  - What are the requirements for a housing loan?
+  - Magkano ang maintaining balance ng Regular Savings?
+  - What's my savings balance?
+
 languages: [en, fil]
 default_language: en
 products: [deposits, loans]

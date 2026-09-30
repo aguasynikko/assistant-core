@@ -18,6 +18,7 @@ node_modules/
 .next/
 out/
 next-env.d.ts
+*.tsbuildinfo
 
 # Pre-downloaded wheels for Docker builds on slow networks
 */wheels/*.whl

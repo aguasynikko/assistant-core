@@ -66,3 +66,9 @@ def test_empty_results_say_so():
 def test_full_numbers_never_appear():
     text = format_balances(ACCOUNTS, Route(intent="personal"), "en", TENANT)
     assert "1001" not in text and "2001" not in text
+
+
+def test_transaction_dates_use_local_time_not_utc():
+    # 00:05 on Sep 30 in Manila is still Sep 29 in UTC
+    tx = [{**TXS[0], "posted_at": "2026-09-29T16:05:00+00:00"}]
+    assert "Sep 30, 2026" in format_transactions(tx, Route(intent="personal"), "en", TENANT)

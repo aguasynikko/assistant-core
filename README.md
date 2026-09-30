@@ -67,6 +67,22 @@ curl.exe -N -X POST http://localhost:8000/chat -H "Content-Type: application/jso
 Useful ingestion options: `--dry-run` (parse and chunk only, prints chunk sections),
 `--target neon` (writes to `NEON_DATABASE_URL`). Unchanged documents are skipped.
 
+## Demo website and chat widget (Phase 4)
+
+The whole stack starts with one command (first build takes a while):
+
+```powershell
+docker compose up -d          # returns when every service is healthy (backend waits for the model warm-up)
+```
+
+Open http://localhost:3000: the demo bank page (name, colours, logo, greeting and highlights come
+from `tenants/<id>/config.yaml` via the backend) with the chat widget. Personal questions show
+**Log in securely** → Keycloak sign-in (e.g. user `maria`) → back to the page, and the pending
+question is answered automatically. The access token stays on the Next.js server (encrypted
+httpOnly cookie); `/api/chat` there relays each turn to the backend and adds the token.
+
+`AUTH_SECRET` must be set in `.env` (any long random string).
+
 ## Login and account data (Phase 3)
 
 ```powershell

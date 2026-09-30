@@ -39,6 +39,9 @@ class Tenant(BaseModel):
     enabled_tools: list[str]
     support: dict[str, str]
     disclaimer: str
+    tagline: str = ""
+    highlights: list[dict[str, str]] = []
+    suggestions: list[str] = []
     utc_offset_hours: float = 0
     timezone_label: str = "UTC"
     messages: TenantMessages
@@ -50,7 +53,8 @@ class Tenant(BaseModel):
     def public(self) -> dict:
         """Branding safe to expose to the browser."""
         return self.model_dump(include={"tenant_id", "name", "short_name", "colors", "greeting_en",
-                                        "greeting_fil", "languages", "default_language", "disclaimer"})
+                                        "greeting_fil", "languages", "default_language", "disclaimer",
+                                        "tagline", "highlights", "suggestions", "support"})
 
 
 def load_tenant(tenants_dir: str, tenant_id: str) -> Tenant:

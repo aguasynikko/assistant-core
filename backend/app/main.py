@@ -1,4 +1,4 @@
-"""FastAPI app: GET /health, GET /tenant, POST /chat (SSE)."""
+"""FastAPI app: GET /health, GET /tenant, GET /tenant/logo, POST /chat (SSE)."""
 
 from __future__ import annotations
 
@@ -6,12 +6,13 @@ import asyncio
 import json
 import logging
 import time
+from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pgvector.psycopg import register_vector
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
@@ -34,12 +35,14 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("assistant")
 
 
-async def _warm_up(ml: MLClient) -> None:
+async def _warm_up(app: FastAPI, ml: MLClient) -> None:
     try:
         await ml.embed(["warm up"])
         log.info("ml-service warmed up")
     except Exception as exc:  # not fatal: the first real question will just be slower
         log.warning("ml-service warm-up failed: %s", type(exc).__name__)
+    finally:
+        app.state.ready = True
 
 
 @asynccontextmanager
@@ -69,7 +72,8 @@ async def lifespan(app: FastAPI):
     )
     # ml-service loads its model on first use (~30 s on a laptop CPU); do that now, in the
     # background, so the first customer question isn't slow.
-    warmup = asyncio.create_task(_warm_up(ml))
+    app.state.ready = False
+    warmup = asyncio.create_task(_warm_up(app, ml))
     yield
     warmup.cancel()
     app.state.tracer.flush()
@@ -96,13 +100,26 @@ def sse(event: str, data: dict) -> str:
 
 
 @app.get("/health")
-def health(request: Request) -> dict:
-    return {"status": "ok", "tenant": request.app.state.tenant.tenant_id}
+def health(request: Request) -> JSONResponse:
+    # 503 until the embedding model is warm, so "healthy" means the first question is fast.
+    if not getattr(request.app.state, "ready", False):
+        return JSONResponse({"status": "starting"}, status_code=503)
+    return JSONResponse({"status": "ok", "tenant": request.app.state.tenant.tenant_id})
 
 
 @app.get("/tenant")
 def tenant(request: Request) -> dict:
     return request.app.state.tenant.public()
+
+
+@app.get("/tenant/logo")
+def tenant_logo(request: Request) -> FileResponse:
+    s, t = request.app.state.settings, request.app.state.tenant
+    base = (Path(s.tenants_dir) / t.tenant_id).resolve()
+    path = (base / t.logo).resolve()
+    if base not in path.parents or not path.is_file():   # the logo must live inside the tenant folder
+        raise HTTPException(404, "No logo")
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=3600"})
 
 
 @app.post("/chat")

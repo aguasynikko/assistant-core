@@ -40,8 +40,11 @@ def _local(iso: str, tenant: Tenant) -> datetime:
     return datetime.fromisoformat(iso).astimezone(timezone(timedelta(hours=tenant.utc_offset_hours)))
 
 
-def fmt_date(iso: str) -> str:
+def fmt_date(iso: str, tenant: Tenant | None = None) -> str:
+    """A calendar date ("2026-10-15") as is; a timestamp in the tenant's local time zone."""
     d = datetime.fromisoformat(iso)
+    if tenant is not None and d.tzinfo is not None:
+        d = _local(iso, tenant)
     return f"{MONTHS[d.month - 1]} {d.day}, {d.year}"
 
 
@@ -74,7 +77,7 @@ def format_transactions(transactions: list[dict], route: Route, language: str, t
     if not transactions:
         return ("Wala po akong nakitang transaksyon para diyan." if _fil(language)
                 else "I couldn't find any transactions for that.")
-    lines = [f"- {fmt_date(t['posted_at'])}: {t['description']} — {signed_php(t['amount'])} "
+    lines = [f"- {fmt_date(t['posted_at'], tenant)}: {t['description']} — {signed_php(t['amount'])} "
              f"({masked(t['number_last4'])})" for t in transactions]
     n = len(transactions)
     head = (f"Narito po ang huling {n} transaksyon ninyo:" if _fil(language)
