@@ -10,4 +10,4 @@ scripts
 frontend
 ml-service
 ingestion
-tenants/*/pdf-src
+# tenants/*/pdf-src is needed: the website renders PDF documents from their HTML sources

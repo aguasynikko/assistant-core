@@ -133,3 +133,25 @@ def test_real_pdf_download():
     app.state.content = ContentCatalog(str(REAL_TENANTS), "demo-bank")
     r = TestClient(app).get("/content/fee-schedule/pdf")
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:4] == b"%PDF"
+
+
+def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves():
+    """No dead links: cards point at listed docs (and existing sections), links at real pages."""
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
+    catalog = ContentCatalog(str(REAL_TENANTS), "demo-bank")
+    for seg in tenant.segments:
+        for card in seg["products"]:
+            slug = Path(card["doc"]).stem
+            assert slug in catalog.docs, card
+            if card.get("section"):
+                assert card["section"] in [b["id"] for b in catalog.blocks(slug) if b["type"] == "heading"], card
+    segment_pages = {f"/{s['id']}" for s in tenant.segments}
+    links = [b["href"] for b in tenant.banners if b.get("href")] + [l["href"] for l in tenant.utility_links]
+    links += [q["href"] for q in tenant.quick_links] + [l["href"] for l in tenant.security.get("links", [])]
+    for href in links:
+        path = href.split("#")[0]
+        if path.startswith(("/products/", "/help/")):
+            assert path.rsplit("/", 1)[1] in catalog.docs, href
+        else:
+            assert path in segment_pages | {"/", "/help", "/dashboard"}, href

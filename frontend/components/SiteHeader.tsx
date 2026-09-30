@@ -29,6 +29,9 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
               {s.label}
             </a>
           ))}
+          <a href="/help" className={`rounded-lg px-3.5 py-2 transition ${active === "help" ? "bg-brand/10 text-brand" : "text-ink/70 hover:bg-black/5 hover:text-ink"}`}>
+            Help
+          </a>
           <a href="/dashboard" className={`rounded-lg px-3.5 py-2 transition ${active === "banking" ? "bg-brand/10 text-brand" : "text-ink/70 hover:bg-black/5 hover:text-ink"}`}>
             Online banking
           </a>
@@ -40,6 +43,7 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
         {tenant.segments.map((s) => (
           <a key={s.id} href={`/${s.id}`} className={`shrink-0 rounded-lg px-3 py-1.5 ${active === s.id ? "bg-brand/10 text-brand" : "text-ink/70"}`}>{s.label}</a>
         ))}
+        <a href="/help" className={`shrink-0 rounded-lg px-3 py-1.5 ${active === "help" ? "bg-brand/10 text-brand" : "text-ink/70"}`}>Help</a>
         <a href="/dashboard" className={`shrink-0 rounded-lg px-3 py-1.5 ${active === "banking" ? "bg-brand/10 text-brand" : "text-ink/70"}`}>Online banking</a>
       </nav>
     </header>

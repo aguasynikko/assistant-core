@@ -31,12 +31,18 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span>
           <h1 className="mt-3 text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">{b.title}</h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">{b.text}</p>
-          <button
-            onClick={() => openChat(b.ask)}
-            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-ink shadow-lg shadow-black/20 transition hover:brightness-105"
-          >
-            {b.cta} <span aria-hidden>→</span>
-          </button>
+          {b.href ? (
+            <a href={b.href} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-ink shadow-lg shadow-black/20 transition hover:brightness-105">
+              {b.cta} <span aria-hidden>→</span>
+            </a>
+          ) : (
+            <button
+              onClick={() => openChat(b.ask)}
+              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-ink shadow-lg shadow-black/20 transition hover:brightness-105"
+            >
+              {b.cta} <span aria-hidden>→</span>
+            </button>
+          )}
         </div>
         <div className="mt-10 flex gap-2">
           {banners.map((_, j) => (

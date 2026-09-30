@@ -25,8 +25,8 @@ export default async function SegmentPage({ params }: { params: Promise<{ segmen
             <nav className="text-xs text-white/60"><a href="/" className="hover:text-white">Home</a> / {s.label}</nav>
             <h1 className="mt-3 max-w-2xl text-4xl font-bold leading-tight tracking-tight">{s.title}</h1>
             <p className="mt-3 max-w-xl text-white/80">{s.blurb}</p>
-            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-ink">
-              Ask about {s.label.toLowerCase()} banking
+            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/10">
+              Questions? Ask the assistant
             </OpenChatButton>
           </div>
         </section>

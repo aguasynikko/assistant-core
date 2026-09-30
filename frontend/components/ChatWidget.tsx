@@ -25,7 +25,12 @@ function newSessionId() {
 function load(): Stored {
   try {
     const raw = sessionStorage.getItem(CHAT_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      // Keep the conversation across pages, but start closed so the page's content comes first.
+      // It only reopens by itself to finish a question that was waiting for login.
+      const saved: Stored = JSON.parse(raw);
+      return { ...saved, open: Boolean(saved.pending) };
+    }
   } catch {}
   return { sessionId: newSessionId(), messages: [], pending: null, open: false };
 }
