@@ -118,6 +118,13 @@ python evals/run_evals.py --ids gen-004,gen-019             # re-test only some 
 python evals/run_evals.py --judge                           # milestone run: add the LLM judge
 ```
 
+Routing and security (metrics 9, 11, 12, 14) run against the live stack (backend, Keycloak,
+account-service up); ~15 min because of Groq's per-minute limit, router model only:
+
+```powershell
+python evals/run_security_evals.py
+```
+
 To save free-tier quota: the judge is **off** unless you pass `--judge` (use it for checkpoint and
 final runs only), and LLM responses are cached in `evals/.cache/`, so re-running unchanged items
 costs nothing. Cached items are left out of latency; use `--no-cache` for a fresh latency run.
