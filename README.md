@@ -83,6 +83,25 @@ httpOnly cookie); `/api/chat` there relays each turn to the backend and adds the
 
 `AUTH_SECRET` must be set in `.env` (any long random string).
 
+### Website pages (content-first)
+
+The site is a normal bank website; the assistant is a shortcut, not the centre. Pages:
+
+| Page | Content |
+|---|---|
+| `/` | Banners, quick actions, customer groups, security section |
+| `/personal`, `/business`, `/agri`, `/government` | One page per customer group (`segments` in the tenant config); cards link to product pages |
+| `/products/<slug>` | A product document, rendered from `tenants/<id>/docs/<slug>.*` |
+| `/help`, `/help/<slug>` | Help centre (search over titles and headings) and FAQ / fee / policy documents |
+| `/dashboard` | Mock online banking (logged in) |
+
+**Single source of truth:** the pages render the same documents the assistant answers from, via
+the backend (`GET /content`, `/content/{slug}`, `/content/{slug}/pdf`). Markdown docs are parsed
+directly; PDF docs are rendered from their HTML sources in `pdf-src/` and offered as a download.
+Facts (rates, fees, requirements) live only in the documents. The tenant config maps cards to
+documents by file name (`doc`, optional `section`), plus banners, quick links and the security
+section; a backend test fails if any of those links point to a missing document or section.
+
 ## Login and account data (Phase 3)
 
 ```powershell
