@@ -69,7 +69,21 @@ LLM_ANSWER_CHAIN=groq/openai/gpt-oss-120b,groq/openai/gpt-oss-20b
 LLM_JUDGE_MODEL=groq/qwen/qwen3.8-27b,groq/openai/gpt-oss-120b
 ```
 
+And the login/website secrets (local values, not shared with anyone):
+
+```
+AUTH_SECRET=<any long random string>
+KEYCLOAK_ADMIN_PASSWORD=<any password for the Keycloak admin console>
+```
+
+Make a random `AUTH_SECRET` with:
+
+```powershell
+py -3.12 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
 Everything else can stay as in `.env.example` (reranker off, `VECTOR_MIN_SCORE=0.5`, int8 models).
+If you copied `.env` from the work laptop, all of this is already in it.
 
 > The Groq quota is per account, not per laptop: both laptops share the same daily limits
 > (gpt-oss-120b: 200k tokens/day, refilling ~8k tokens/hour).
@@ -80,22 +94,16 @@ Everything else can stay as in `.env.example` (reranker off, `VECTOR_MIN_SCORE=0
 
 ```powershell
 docker compose up -d postgres
-docker compose run --rm migrate
-docker compose up -d --build ml-service backend
+docker compose run --rm migrate                         # knowledge index + synthetic accounts
+docker compose up -d --build                            # everything: ml-service, backend, keycloak, account-service, frontend
+docker compose run --rm ingestion --tenant demo-bank    # load the 20 knowledge documents
 ```
 
-The first build downloads PyTorch and the first start downloads the models (~4.5 GB in total),
-so it can take a while. Watch progress with:
+The first build downloads PyTorch, Node packages and the models (~5 GB in total), so it can take
+a while; `docker compose up -d --build` returns when every service is healthy. Watch progress with
+`docker compose logs -f ml-service` (model download) or `docker compose ps`.
 
-```powershell
-docker compose logs -f ml-service
-```
-
-When `docker compose ps` shows `ml-service` and `backend` as **healthy**, ingest the docs:
-
-```powershell
-docker compose run --rm ingestion --tenant demo-bank
-```
+The full stack uses about 3 GB of RAM in Docker (ml-service ~1.5 GB, Keycloak ~0.6 GB).
 
 ---
 
@@ -112,6 +120,11 @@ If PowerShell blocks `Activate.ps1`, run once: `Set-ExecutionPolicy -Scope Curre
 ---
 
 ## 6. Check that everything works
+
+**In the browser:** open http://localhost:3000 — the demo bank site. Try a product page, the Help
+centre, and the chat. **Login → Personal online banking** and sign in as test user `maria`
+(the test password is in `keycloak/realm-export.json`) → the online-banking dashboard.
+Full test list: `docs/test-questions.md`.
 
 **Health:**
 
