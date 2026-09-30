@@ -1,5 +1,6 @@
 # Host-side venv: helper scripts, tests and the eval runner (which imports the backend code).
 # Services install their own dependencies in their Docker images.
 -e ./backend[dev]
+-e ./account-service[dev]
 python-dotenv
 

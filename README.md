@@ -72,6 +72,7 @@ Useful ingestion options: `--dry-run` (parse and chunk only, prints chunk sectio
 ```powershell
 cd backend;   python -m pytest     # tenant-filtering tests need local Postgres running
 cd ingestion; python -m pytest tests
+cd account-service; python -m pytest   # security tests; need local Postgres + migrations
 ```
 
 ### Evals

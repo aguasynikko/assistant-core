@@ -45,6 +45,21 @@ services:
       ml-service:
         condition: service_healthy
 
+  # Mock core-banking API (synthetic data, read-only). The customer comes only from the token.
+  account-service:
+    build: ./account-service
+    environment:
+      TENANT_ID: ${TENANT_ID:-demo-bank}
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/assistant
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/demo-bank}
+      KEYCLOAK_JWKS_URL: ${KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/demo-bank/protocol/openid-connect/certs}
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-assistant-api}
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # One-shot ingestion job (not started by `docker compose up`).
   #   docker compose run --rm ingestion --tenant demo-bank [--target neon] [--dry-run]
   ingestion:
