@@ -1,4 +1,4 @@
-"""FastAPI app: GET /health, GET /tenant, GET /tenant/logo, POST /chat (SSE)."""
+"""FastAPI app: GET /health, GET /tenant, GET /tenant/logo, GET /content..., POST /chat (SSE)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ from pydantic import BaseModel, Field
 
 from app.auth import jwks_verifier
 from app.config import get_settings
+from app.content import ContentCatalog
+from app.content_api import router as content_router
 from app.graph.orchestrator import OrchestratorDeps, handle_message, redact
 from app.graph.path_a import PathADeps
 from app.graph.router import IntentRouter
@@ -52,6 +54,7 @@ async def lifespan(app: FastAPI):
     ml = MLClient(s.ml_service_url)
     app.state.settings = s
     app.state.tenant = load_tenant(s.tenants_dir, s.tenant_id)
+    app.state.content = ContentCatalog(s.tenants_dir, s.tenant_id)
     app.state.tracer = Tracer(s)
     llm = LLM(s)
     path_a = PathADeps(
@@ -82,6 +85,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="assistant-core", lifespan=lifespan)
+app.include_router(content_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],

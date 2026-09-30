@@ -1,0 +1,135 @@
+"""Website content: parsing, catalog, endpoints (list, get by slug, 404, PDF, tenant scoping)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.content import ContentCatalog, html_blocks, markdown_blocks
+from app.content_api import router
+
+REAL_TENANTS = Path(__file__).resolve().parents[2] / "tenants"
+
+MD = """# Title
+
+Effective date: July 1, 2026
+
+> Sample content — not an official policy.
+
+## Rates
+
+Intro with **bold** text
+over two lines.
+
+| Term | Rate |
+|---|---|
+| 30 days | 2.00% |
+
+### Steps
+
+1. First
+2. Second:
+   - sub a
+   - sub b
+3. Third
+
+- Bullet
+
+> Tip: bring your ID.
+"""
+
+
+def test_markdown_blocks():
+    b = markdown_blocks(MD)
+    assert [x["type"] for x in b] == ["heading", "paragraph", "table", "heading", "list", "list", "note"]
+    assert b[0] == {"type": "heading", "level": 2, "text": "Rates", "id": "rates"}
+    assert b[1]["text"] == "Intro with **bold** text over two lines."
+    assert b[2] == {"type": "table", "header": ["Term", "Rate"], "rows": [["30 days", "2.00%"]]}
+    assert b[4]["ordered"] and b[4]["items"][1] == {"text": "Second:", "children": ["sub a", "sub b"]}
+    assert not b[5]["ordered"] and b[6]["text"] == "Tip: bring your ID."
+
+
+def test_title_effective_date_and_sample_note_are_not_in_the_body():
+    text = str(markdown_blocks(MD))
+    assert "Title" not in text and "July 1, 2026" not in text and "Sample content" not in text
+
+
+def test_html_blocks_from_pdf_source():
+    html = """<html><head><title>T</title><style>h1{}</style></head><body>
+    <header><span>Bank</span></header><h1>Fees</h1><p class="meta">Effective date: July 1, 2026</p>
+    <p class="disclaimer">Sample content — not an official policy.</p>
+    <h2>Deposits</h2><p>All fees in <b>PHP</b>.</p>
+    <table><tr><th>Service</th><th>Fee</th></tr><tr><td>Checkbook</td><td>PHP 450</td></tr></table>
+    <ul><li>One</li><li>Two<ul><li>nested</li></ul></li></ul></body></html>"""
+    b = html_blocks(html)
+    assert [x["type"] for x in b] == ["heading", "paragraph", "table", "list"]
+    assert b[1]["text"] == "All fees in **PHP**."
+    assert b[2] == {"type": "table", "header": ["Service", "Fee"], "rows": [["Checkbook", "PHP 450"]]}
+    assert b[3]["items"][1]["children"] == ["nested"]
+    assert "Bank" not in str(b) and "Sample content" not in str(b)
+
+
+def test_every_real_document_parses_to_content():
+    catalog = ContentCatalog(str(REAL_TENANTS), "demo-bank")
+    assert len(catalog.docs) >= 17
+    for slug in catalog.docs:
+        blocks = catalog.blocks(slug)
+        assert any(b["type"] == "heading" for b in blocks), slug
+        assert len(blocks) >= 3, slug
+
+
+# ---------------------------------------------------------------- endpoints + tenant scoping
+
+def _tenant(root: Path, tenant: str, docs: dict[str, str]):
+    d = root / tenant / "docs"
+    d.mkdir(parents=True)
+    lines = ["documents:"]
+    for name, body in docs.items():
+        (d / name).write_text(body, encoding="utf-8")
+        lines += [f"  {name}:", f"    title: {tenant} {name}", "    doc_type: product", "    product: savings",
+                  "    effective_date: 2026-07-01"]
+    (root / tenant / "docs.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+@pytest.fixture
+def client(tmp_path):
+    _tenant(tmp_path, "bank-a", {"savings.md": "# S\n\n## Rates\n\nA text.\n", "loans.md": "# L\n\n## Terms\n\nB.\n"})
+    _tenant(tmp_path, "bank-b", {"secret.md": "# Other bank\n\n## X\n\nNot yours.\n"})
+    (tmp_path / "bank-a" / "docs" / "unlisted.md").write_text("# Hidden\n", encoding="utf-8")
+    app = FastAPI()
+    app.include_router(router)
+    app.state.content = ContentCatalog(str(tmp_path), "bank-a")
+    return TestClient(app)
+
+
+def test_list_returns_only_this_tenants_listed_documents(client):
+    docs = client.get("/content").json()["documents"]
+    assert {d["slug"] for d in docs} == {"savings", "loans"}
+    assert docs[0]["headings"]
+
+
+def test_get_by_slug(client):
+    page = client.get("/content/savings").json()
+    assert page["doc"]["title"] == "bank-a savings.md" and page["doc"]["effective_date"] == "2026-07-01"
+    assert page["blocks"][0]["text"] == "Rates" and page["toc"] == [{"id": "rates", "text": "Rates"}]
+    assert [r["slug"] for r in page["related"]] == ["loans"]
+
+
+@pytest.mark.parametrize("slug", ["nope", "secret", "unlisted", "..", "..%2Fbank-b%2Fdocs%2Fsecret"])
+def test_unknown_other_tenant_unlisted_or_traversal_slugs_are_404(client, slug):
+    assert client.get(f"/content/{slug}").status_code == 404
+
+
+def test_pdf_only_for_pdf_documents(client):
+    assert client.get("/content/savings/pdf").status_code == 404
+
+
+def test_real_pdf_download():
+    app = FastAPI()
+    app.include_router(router)
+    app.state.content = ContentCatalog(str(REAL_TENANTS), "demo-bank")
+    r = TestClient(app).get("/content/fee-schedule/pdf")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:4] == b"%PDF"
