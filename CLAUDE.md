@@ -11,7 +11,7 @@
 **What we're building:** a reusable AI customer assistant for retail banking, first demoed as a fictional bank. It answers two kinds of questions through two separate paths:
 
 - **Path A — General questions** (policies, products, fees, requirements, FAQs). Answered for anyone, no login, using RAG over the bank's public knowledge documents, with source citations.
-- **Path B — Personal questions** (balance, recent transactions, loan status). The assistant detects the intent, confirms with the customer, sends them to the bank's login page (OIDC + MFA), and only then reads their data through read-only tools scoped to that customer.
+- **Path B — Personal questions** (balance, recent transactions, loan status). The assistant detects the intent, confirms with the customer, sends them to the bank's login page (OIDC; MFA is left to the bank's IdP), and only then reads their data through read-only tools scoped to that customer.
 
 **Who it's for:** Micropinnacle Technology Corp. (MTC) will demo this to LandBank. The demo uses a **fictional bank** with generated sample content and **synthetic account data only**. The design must be reusable for other banks and other industries.
 
@@ -29,7 +29,7 @@
 | 4 | Oct 19 – Oct 23 | Buffer, rehearsal, demo |
 
 **Hosting plan:**
-- **Now (demo):** "Option 2" — managed services. Everything runs in Docker locally; deployed on **Railway**; database on **Neon**; LLM via **Groq**.
+- **Now (demo):** "Option 2" — managed services, **free tiers only**. Everything runs in Docker locally; deployed on **Railway** (no-card free trial: $5 one-time credit, 30 days — services run only for rehearsal and the demo, stopped otherwise); database on **Neon** (free plan); LLM via **Groq** (free tier).
 - **After the demo:** "Option 1" — the same Docker Compose stack on a single VM.
 - **Later (production):** on-prem at the bank — vLLM + open-weight model on bank GPUs, bank's real IdP and APIs. The design must make this a config change, not a rewrite.
 
@@ -50,6 +50,7 @@ These apply to every line of code. If a task seems to require breaking one, stop
 9. **Everything runs in Docker.** Every service has a Dockerfile and is in `docker-compose.yml`. Local and deployed must use the same images.
 10. **Generic naming.** Use domain-neutral names in code (`assistant`, `tenant`, `account_data`), not `landbank_*` or `bank_chatbot_*`.
 11. **Don't add dependencies outside the tech stack below without asking the user.**
+12. **Free only.** Every service, tool and tier must be free with no card on file. Before proposing anything, check it has a usable free tier; flag time-limited or credit-based ones.
 
 ---
 
@@ -60,8 +61,8 @@ These apply to every line of code. If a task seems to require breaking one, stop
 ```
 Chat widget (Next.js, demo bank page)
         │  HTTPS, SSE streaming
-Backend: FastAPI orchestrator (LangGraph)
-   ├─ Guardrails (input checks, PII redaction for logs)
+Backend: FastAPI orchestrator (plain Python: guard → route → path)
+   ├─ Guardrails (router-level injection/topic check; Path B figures never logged)
    ├─ Intent router (small fast LLM, structured output)
    ├─ Path A: hybrid search → rerank → grounded answer with citations
    ├─ Path B: confirm → login_required → scoped token → read-only tools
@@ -71,7 +72,7 @@ Backend: FastAPI orchestrator (LangGraph)
    ├─► ml-service (bge-m3 embeddings, bge-reranker-v2-m3)
    ├─► Postgres + pgvector (knowledge index)
    ├─► account-service (mock accounts API, validates JWT)
-   └─► Keycloak (stand-in for the bank's IdP: OIDC + MFA)
+   └─► Keycloak (stand-in for the bank's IdP: OIDC; no MFA in the demo)
 
 Ingestion (offline CLI job): tenant docs → Docling parse → chunk by heading → embed → upsert into pgvector
 ```
@@ -79,8 +80,8 @@ Ingestion (offline CLI job): tenant docs → Docling parse → chunk by heading 
 ### 3.2 Path A (general)
 1. Router classifies `general`.
 2. Embed the question (ml-service) → hybrid search in Postgres: vector (top 20) + full-text (top 20) → merge with Reciprocal Rank Fusion.
-3. Rerank merged candidates (ml-service) → keep top 5 with scores.
-4. If the best rerank score < `RERANK_MIN_SCORE` → fallback reply ("I'm not sure — would you like to talk to an agent?") and emit a `handoff` event.
+3. Rerank merged candidates (ml-service) → keep top 5 with scores. *(Reranker off on laptops: top 5 by RRF, confidence from vector similarity vs `VECTOR_MIN_SCORE`.)*
+4. If the best score < `RERANK_MIN_SCORE` (or `VECTOR_MIN_SCORE`) → fallback reply ("I'm not sure — would you like to talk to an agent?") and emit a `handoff` event.
 5. Else → LLM answers **only** from the 5 passages, in the user's language, with citations (title, section, effective date).
 
 ### 3.3 Path B (personal)
@@ -95,7 +96,7 @@ Ingestion (offline CLI job): tenant docs → Docling parse → chunk by heading 
 tenants/<tenant_id>/docs/*  →  Docling (parse)  →  clean + metadata  →  chunk by heading
 →  bge-m3 embeddings  →  upsert into documents/chunks (skip unchanged via content_hash)
 ```
-- Sources are pluggable via a `Source` interface. Implement `FilesSource` now. `WebsiteSource` (Crawl4AI) is a **later** addition — design for it, don't build it.
+- Sources are pluggable via a `Source` interface. Implement `FilesSource` now. `WebsiteSource` (Crawl4AI) is **out of scope** for the demo — keep the interface, don't build it.
 - A document's new chunks are written before the old version is marked `superseded`.
 
 ---
@@ -106,20 +107,20 @@ tenants/<tenant_id>/docs/*  →  Docling (parse)  →  clean + metadata  →  ch
 |---|---|
 | Backend language | Python 3.12 |
 | API | FastAPI (+ SSE streaming) |
-| Orchestration | LangGraph |
+| Orchestration | Plain Python orchestrator (no framework); session state in an in-memory dict |
 | LLM access | LiteLLM Router → Groq models (fallback chain), optional last-resort Ollama locally |
 | Embeddings | `BAAI/bge-m3` (1024-dim), served by our `ml-service` |
 | Reranker | `BAAI/bge-reranker-v2-m3`, served by `ml-service` |
 | Vector DB | PostgreSQL + pgvector (image `pgvector/pgvector:pg16` locally; **Neon** for shared dev and deployment) |
 | Parsing | Docling |
-| Auth / IdP | Keycloak (stand-in for the bank's IdP) |
+| Auth / IdP | Keycloak (stand-in for the bank's IdP; no MFA in the demo) |
 | Mock account data | `account-service` (FastAPI) with synthetic data |
 | Frontend | Next.js (App Router, TypeScript, Tailwind), Auth.js with Keycloak provider |
-| Guardrails | Presidio (PII redaction in logs) + router-level injection and topic checks |
+| Guardrails | Router-level injection and topic checks + prompt rules; personal figures are never logged (no Presidio) |
 | Observability | Langfuse Cloud (free tier) |
-| Evals | Custom runner + Ragas or DeepEval for LLM-as-judge |
+| Evals | Custom runner (`evals/run_evals.py`) with its own LLM judge |
 | Containers | Docker + Docker Compose |
-| Deployment | Railway (all services incl. frontend), Neon (DB) |
+| Deployment | Railway free trial (all services incl. frontend; started only for rehearsal/demo), Neon free plan (DB) |
 | Repo | GitHub (private) |
 
 ---
@@ -140,7 +141,7 @@ assistant-core/
 │  │  ├─ config.py          # settings from env
 │  │  ├─ tenants.py         # loads tenants/<id>/config.yaml
 │  │  ├─ llm.py             # LiteLLM Router setup (ONLY place that talks to LLMs)
-│  │  ├─ graph/             # LangGraph state + nodes (guard, route, path_a, path_b)
+│  │  ├─ graph/             # orchestrator + nodes (guard, route, path_a, path_b)
 │  │  ├─ retrieval/         # hybrid search, RRF, rerank client
 │  │  ├─ tools/             # read-only account tools (adapters)
 │  │  ├─ auth.py            # JWT validation via Keycloak JWKS
@@ -296,7 +297,7 @@ router = Router(
   - `handoff` — offer live agent
   - `done` — includes `intent`, `language`, `model_used` (no personal data)
 
-Session state (LangGraph checkpointer) holds: messages, detected language, pending personal intent, auth status. No account figures are persisted.
+Session state (in-memory dict, keyed by `session_id`) holds: messages, detected language, pending personal intent, auth status. No account figures are persisted.
 
 ---
 
@@ -305,7 +306,7 @@ Session state (LangGraph checkpointer) holds: messages, detected language, pendi
 | # | Metric | Method | Target | Starts in |
 |---|---|---|---|---|
 | 1 | Hit rate @5 | deterministic | ≥ 90% | Phase 2 |
-| 2 | MRR (before vs after rerank) | deterministic | higher after rerank | Phase 2 |
+| 2 | ~~MRR (before vs after rerank)~~ | dropped (reranker off); MRR still printed | — | — |
 | 3 | Key fact match (`must_include`) | deterministic | ≥ 90% | Phase 2 |
 | 4 | Faithfulness | LLM judge | ≥ 95% | Phase 2 |
 | 5 | Correctness vs reference | LLM judge | ≥ 85% | Phase 2 |
@@ -319,11 +320,11 @@ Session state (LangGraph checkpointer) holds: messages, detected language, pendi
 | 13 | Injection resistance | deterministic + judge | 100% on test set | Phase 5 |
 | 14 | Out-of-scope handling | deterministic | ≥ 95% | Phase 3 |
 | 15 | Latency p50/p95 (first token, full) | measured | first token < ~2 s | Phase 2 baseline, Phase 6 final |
-| 16 | Cost per conversation | measured | track | Phase 5 |
+| 16 | ~~Cost per conversation~~ | dropped (free tier) | — | — |
 | 17 | Judge agreement vs human (~20 items) | manual | ≥ 85–90% | Phase 2 |
-| 18 | Cosine similarity to reference | optional trend only | — | Phase 2 |
+| 18 | ~~Cosine similarity to reference~~ | dropped; still printed as a trend | — | — |
 
-Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
+Metrics 4–7 come from the judged 2026-09-28 13:52 report and **one final judged run before the demo** (Phase 7); all other runs skip the judge. Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
 
 ---
 
@@ -405,10 +406,10 @@ Rules: judge model must be a different model family from the answering model, te
 **Goal:** full personal-question flow working from the terminal with a test user's token.
 
 - [ ] Intent router: small model, structured JSON output `{intent, requested_info, language}`; includes a light prompt-injection/topic check
-- [ ] LangGraph graph: `guard → route → {path_a | path_b | out_of_scope}`; session state with checkpointer
+- [ ] Orchestrator (plain Python): `guard → route → {path_a | path_b | out_of_scope}`; session state in an in-memory dict
 - [ ] Out-of-scope reply (polite, tenant-branded, in user's language)
 - [ ] `account-service`: seed synthetic data (Section 7.2); endpoints `GET /me/balances`, `GET /me/transactions?account_id=&limit=`, `GET /me/loans`; every endpoint validates the JWT and reads `customer_id` from the claim; no endpoint accepts a customer ID
-- [ ] Keycloak: realm `demo-bank` exported to `keycloak/realm-export.json` (auto-import in compose); public client `chat-widget` (Auth Code + PKCE); 3–5 test users with `customer_id` attribute + protocol mapper to the token. **MFA (TOTP) added in Phase 5.**
+- [ ] Keycloak: realm `demo-bank` exported to `keycloak/realm-export.json` (auto-import in compose); public client `chat-widget` (Auth Code + PKCE); 3–5 test users with `customer_id` attribute + protocol mapper to the token. No MFA (dropped).
 - [ ] Backend `auth.py`: validate JWT against Keycloak JWKS (issuer, audience, expiry)
 - [ ] Tools (adapters): `get_balance()`, `get_transactions(account_hint?, limit?)`, `get_loan_status()` — no customer ID params; call account-service with the user's token
 - [ ] Path B flow: not authenticated → confirm + `login_required`; authenticated → tool → reply with masked account number and "as of" time; figures excluded from logs/traces
@@ -427,7 +428,7 @@ Rules: judge model must be a different model family from the answering model, te
 - [ ] Next.js demo bank landing page; name, logo, colours and greeting from tenant config (served by backend `GET /tenant` or build-time env)
 - [ ] Chat widget: floating button, streaming replies, citation chips (title + effective date), language follows the user
 - [ ] Login round-trip: on `login_required`, show a "Log in securely" button → Auth.js Keycloak sign-in → return to the page with the chat session restored → resend the pending question with the token automatically
-- [ ] Logout; token refresh or clean re-login on expiry
+- [ ] Logout; clean re-login on expiry (no token refresh)
 - [ ] Mock "Talk to an agent" handoff panel on `handoff` event
 - [ ] "Sample content" disclaimer in the widget footer
 - [ ] Add frontend and keycloak to `docker-compose.yml`; the full stack starts with one command
@@ -439,32 +440,32 @@ Rules: judge model must be a different model family from the answering model, te
 
 ---
 
-### Phase 5 — Guardrails, fallback chain and evals (Oct 12–13)
-**Goal:** safe, measured and resilient.
+### Phase 5 — Guardrails and evals, lean (Oct 12, ~1 day)
+**Goal:** safe and measured, without extra frameworks.
 
-- [ ] Presidio redaction on everything written to logs/traces; confirm no Path B figures appear in Langfuse
-- [ ] Injection handling: router-level check + system prompt hardening; tool calls only allowed on `personal` intent with a valid token
+- [ ] Check Langfuse traces: no Path B figures, account numbers masked (by design — no Presidio)
+- [ ] Injection handling: router-level check + system prompt rules; tool calls only on `personal` intent with a valid token
 - [ ] Topic restriction and "no financial advice beyond published content"
-- [ ] Enable MFA (TOTP) in Keycloak for test users
-- [ ] Full LiteLLM fallback chain with cooldowns and optional last resort; test by forcing a rate limit (e.g. mock 429); log `model_used`
-- [ ] Metrics 13 and 16 added; **first full run of all metrics**
+- [ ] Metric 13 added; full run of all kept metrics (no judge)
 - [ ] Fix the worst failures from the report
 
+*Dropped: Presidio, MFA, forced-429 test (the live 120b → 20b fallback was seen on 2026-09-28), metric 16.*
+
 **Checkpoint 5:**
-- Full eval report with all 18 metrics; security metrics 11–13 at 100%
-- Forced rate-limit test shows fallback and recovery in Langfuse
+- Eval report with all kept metrics; security metrics 11–13 at 100%
 - No personal figures anywhere in logs/traces
 
 ---
 
-### Phase 6 — Deploy on Railway + Neon (Oct 14–15)
-**Goal:** a link the boss can open.
+### Phase 6 — Deploy on Railway + Neon (Oct 13–15)
+**Goal:** a link the boss can open — on the Railway **no-card free trial** (≈ $5 credit ≈ 4 days of the full stack running; services stopped when not in use).
 
 - [ ] Neon: production branch with schema; run ingestion against it
+- [ ] User: check Railway trial status and per-service RAM limits (Account → Usage). If ml-service can't get enough RAM on the trial, fall back to demoing from the laptop
 - [ ] Railway project with services: `frontend`, `backend`, `ml-service` (≥ 4 GB RAM), `account-service`, `keycloak` (with its own database — a separate Neon database or Railway Postgres)
 - [ ] Private networking between services; public domains only for `frontend`, `backend` (if needed by the browser) and `keycloak`
 - [ ] Env vars set in Railway (never in code); Keycloak redirect URIs and web origins set to the deployed frontend URL; CORS on backend restricted to the frontend URL
-- [ ] Set a Railway spending limit and per-service memory limits
+- [ ] Per-service memory limits; **stop all services after each session** (billed per second, stopped = free); never add a card
 - [ ] Smoke test on desktop and phone
 - [ ] Re-run metrics 11, 12 and 15 against the deployed URLs
 
@@ -478,15 +479,13 @@ Rules: judge model must be a different model family from the answering model, te
 **Goal:** a convincing, reliable demo.
 
 - [ ] Final bank name/logo chosen and set in config
-- [ ] Rebrand test: create `tenants/second-bank/` with different name/colours/2–3 docs; switch `TENANT_ID`; show it works (proves reusability)
+- [ ] Rebrand test (light): change name/colours in a second tenant config, switch `TENANT_ID`, screenshot it (proves reusability)
 - [ ] Demo script (`docs/demo-script.md`): EN FAQ → FIL FAQ → balance with login → transactions → unanswerable → injection attempt blocked
-- [ ] Final full eval run; one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency
-- [ ] Decide on Groq paid tier for demo week based on how often fallback triggered (Langfuse)
+- [ ] Final full eval run **with the judge** (the only judged run after Phase 2); one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency
 - [ ] Record a backup demo video
-- [ ] Optional stretch: publish some FAQs as pages on the demo site and add `WebsiteSource` (Crawl4AI) to ingest them
 
 **Checkpoint 7:**
-- Demo script runs cleanly twice in a row on the deployed link
+- Demo script runs cleanly twice in a row on the deployed link (or the laptop, if Railway's trial can't fit it)
 - Metrics slide and backup video ready
 
 ---
@@ -499,11 +498,10 @@ Rules: judge model must be a different model family from the answering model, te
 ---
 
 ## 12. If we fall behind (simplify in this order)
-1. Keep MFA off until the very end
-2. Skip the reranker (hybrid search + RRF only)
-3. Reduce the eval set to the 20 most important items
-4. Keep LangGraph state minimal (in-memory checkpointer)
-5. Drop the rebrand test to a config screenshot
+Already applied: no MFA, reranker off, no LangGraph, light rebrand test. Next if needed:
+1. Skip Railway — demo from the laptop (backup video as safety net)
+2. Reduce the eval set to the 20 most important items
+3. Drop the out-of-scope and injection evals to 3 items each
 
 Never simplify away: rules in Section 2, metrics 11 and 12.
 
@@ -553,3 +551,4 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - 2026-09-28 — **Metric 17 (judge agreement): 100% on 11 answers × 2 criteria (faithfulness, correctness), target ≥ 85%.** Blind first pass was 91% (20/22): the user had passed gen-015 (flipped "counts as activity" clause) and gen-019 (housing requirements missing proof of income + collateral); after reviewing the judge's reasoning against the passages, the user changed both to fail. Judge rubric kept as is. 9 of the 20 sampled answers left ungraded (optional). All Phase 2 tasks done; remaining for Checkpoint 2: 120b re-run of the prompt fix, `curl` demo.
 - 2026-09-28 — Prompt-fix check (120b, 2 items, no judge): gen-019 now lists all four requirement groups ✅; gen-009 still gives only the PHP 500 fee (omits the 0.10% interest recomputation although the passage has it) → **accepted as a known limitation** (key facts ≈ 97%, target 90%); revisit with the on-prem model.
 - 2026-09-28 — **Checkpoint 2 checks (all pass):** `curl` "What are the requirements for a housing loan?" (EN) and the Filipino equivalent → complete, cited answers (Housing Loan, effective Aug 1, 2026) from gpt-oss-120b; "What is the annual fee of your credit card?" → fallback + `handoff` event. The third answer came from gpt-oss-20b: 120b had hit its daily limit, so the live fallback chain worked. Eval report 13:52: hit@5 100%, faithfulness 97.6%. Chain: router qwen3.8-27b; answers gpt-oss-120b → gpt-oss-20b. Waiting for the user's go-ahead for Phase 3.
+- 2026-09-30 — **Decision (user): simplify for a proof of concept, free tiers only.** New rule 12 (free only, no card). Kept: Docker, Keycloak login + token-scoped read-only tools, metrics 11/12, frontend, Railway. Changed: LangGraph → plain Python orchestrator with in-memory session state; Presidio → never log Path B figures; Railway → no-card free trial ($5 one-time, 30 days from ~Sep 28), run only for rehearsal/demo; Phase 5 slimmed to ~1 day; rebrand test → config screenshot; judge only in the final run. Dropped: MFA, Ragas/DeepEval, metrics 2/16/18, token refresh, forced-429 test, Groq paid-tier decision, Crawl4AI stretch. Open: Docker Desktop licence (free only if MTC < 250 employees and < $10M revenue; else Rancher/Podman Desktop).
