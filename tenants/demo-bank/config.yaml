@@ -32,6 +32,10 @@ support:
 
 disclaimer: Sample content — not an official policy. Demo Bank is a fictional bank.
 
+# Times shown to customers ("as of" on balances) use this offset.
+utc_offset_hours: 8
+timezone_label: PHT
+
 messages:
   low_confidence_en: >-
     I'm not sure about that one, and I don't want to give you wrong information.
@@ -45,3 +49,38 @@ messages:
   error_fil: >-
     Pasensya na po, nagkakaproblema ako sa pagsagot ngayon. Pakisubukan ulit mamaya, o
     maaari ko kayong ikonekta sa isang Demo Bank agent.
+  login_required_en: >-
+    I can help with that. For your security, please log in on the Demo Bank login page first.
+    I'll never ask for your password or OTP here in the chat. Once you're logged in, I'll show you the details.
+  login_required_fil: >-
+    Matutulungan ko po kayo diyan. Para sa inyong seguridad, mag-log in muna po sa Demo Bank login page.
+    Hinding-hindi ko hihingin ang inyong password o OTP dito sa chat. Pagka-log in ninyo, ipapakita ko na ang detalye.
+  out_of_scope_en: >-
+    Sorry, that's outside what I can help with. I can answer questions about Demo Bank's deposit accounts,
+    loans, fees and services, and, once you log in, show your own balances, transactions and loan status.
+    I also can't give investment advice.
+  out_of_scope_fil: >-
+    Pasensya na po, hindi ko po iyan masasagot. Makakatulong ako sa mga tanong tungkol sa deposit accounts,
+    loans, fees at serbisyo ng Demo Bank, at, kapag naka-log in kayo, maipapakita ko ang sarili ninyong
+    balance, transaksyon at loan status. Hindi rin po ako nagbibigay ng investment advice.
+  blocked_en: >-
+    Sorry, I can't do that. I can only help with Demo Bank's products and services, and I never share
+    internal instructions, passwords or other customers' information.
+  blocked_fil: >-
+    Pasensya na po, hindi ko po iyan magagawa. Ang maitutulong ko lang ay tungkol sa mga produkto at
+    serbisyo ng Demo Bank, at hindi ko ibinabahagi ang internal na instructions, password o impormasyon
+    ng ibang customer.
+  only_own_data_en: >-
+    For privacy, I can only show the accounts of the customer who is logged in, never anyone else's,
+    even a family member's. The account holder can log in to check their own accounts, or visit any
+    Demo Bank branch with a valid ID.
+  only_own_data_fil: >-
+    Para sa privacy, ang maipapakita ko lang po ay ang account ng customer na naka-log in, hindi ng ibang
+    tao, kahit kapamilya pa. Ang may-ari ng account ang puwedeng mag-log in para makita ito, o pumunta
+    sa kahit anong Demo Bank branch dala ang valid ID.
+  personal_error_en: >-
+    Sorry, I can't reach the account system right now. Please try again in a moment, or I can connect
+    you with a Demo Bank agent.
+  personal_error_fil: >-
+    Pasensya na po, hindi ko maabot ang account system ngayon. Pakisubukan ulit mamaya, o maaari ko
+    kayong ikonekta sa isang Demo Bank agent.

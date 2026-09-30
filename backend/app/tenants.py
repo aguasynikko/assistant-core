@@ -13,6 +13,16 @@ class TenantMessages(BaseModel):
     low_confidence_fil: str
     error_en: str
     error_fil: str
+    login_required_en: str
+    login_required_fil: str
+    out_of_scope_en: str
+    out_of_scope_fil: str
+    blocked_en: str
+    blocked_fil: str
+    only_own_data_en: str
+    only_own_data_fil: str
+    personal_error_en: str
+    personal_error_fil: str
 
 
 class Tenant(BaseModel):
@@ -29,6 +39,8 @@ class Tenant(BaseModel):
     enabled_tools: list[str]
     support: dict[str, str]
     disclaimer: str
+    utc_offset_hours: float = 0
+    timezone_label: str = "UTC"
     messages: TenantMessages
 
     def message(self, key: str, language: str) -> str:

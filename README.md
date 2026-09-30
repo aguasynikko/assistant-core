@@ -92,6 +92,13 @@ Admin console: http://localhost:8080 (user `admin`, password `KEYCLOAK_ADMIN_PAS
 account-service (http://localhost:8002) only answers with a valid token and takes the customer
 from the token's `customer_id` claim.
 
+Try the full flow from the terminal (backend, Keycloak and account-service running):
+
+```powershell
+python scripts/chat_demo.py --session s1 "What's my savings balance?"   # not logged in -> login_required
+python scripts/chat_demo.py --session s1 --user maria "yes"             # logged in -> resumes, shows balance
+```
+
 ### Tests
 
 ```powershell

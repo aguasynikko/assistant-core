@@ -2,30 +2,44 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pgvector.psycopg import register_vector
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
+from app.auth import jwks_verifier
 from app.config import get_settings
-from app.graph.path_a import PathADeps, answer_general
+from app.graph.orchestrator import OrchestratorDeps, handle_message, redact
+from app.graph.path_a import PathADeps
+from app.graph.router import IntentRouter
+from app.graph.session import SessionStore
 from app.language import detect_language
 from app.llm import LLM
 from app.retrieval import Retriever
 from app.retrieval.ml_client import MLClient
 from app.tenants import load_tenant
+from app.tools.account_tools import AccountTools
 from app.tracing import Tracer
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("assistant")
+
+
+async def _warm_up(ml: MLClient) -> None:
+    try:
+        await ml.embed(["warm up"])
+        log.info("ml-service warmed up")
+    except Exception as exc:  # not fatal: the first real question will just be slower
+        log.warning("ml-service warm-up failed: %s", type(exc).__name__)
 
 
 @asynccontextmanager
@@ -36,15 +50,28 @@ async def lifespan(app: FastAPI):
     app.state.settings = s
     app.state.tenant = load_tenant(s.tenants_dir, s.tenant_id)
     app.state.tracer = Tracer(s)
-    app.state.path_a = PathADeps(
+    llm = LLM(s)
+    path_a = PathADeps(
         tenant=app.state.tenant,
         retriever=Retriever(pool, ml, vector_k=s.retrieval_vector_k, text_k=s.retrieval_text_k,
                             rerank_candidates=s.rerank_candidates, top_n=s.retrieval_top_n,
                             min_score=s.rerank_min_score, use_reranker=s.use_reranker,
                             vector_min_score=s.vector_min_score),
-        llm=LLM(s),
+        llm=llm,
     )
+    app.state.flow = OrchestratorDeps(
+        tenant=app.state.tenant,
+        router=IntentRouter(llm, s.llm_router_model, app.state.tenant),
+        path_a=path_a,
+        verifier=jwks_verifier(s.keycloak_issuer, s.keycloak_audience, s.keycloak_jwks_url),
+        tools_factory=lambda token: AccountTools(s.account_service_url, token),
+        sessions=SessionStore(ttl_seconds=s.session_ttl_seconds),
+    )
+    # ml-service loads its model on first use (~30 s on a laptop CPU); do that now, in the
+    # background, so the first customer question isn't slow.
+    warmup = asyncio.create_task(_warm_up(ml))
     yield
+    warmup.cancel()
     app.state.tracer.flush()
     await ml.aclose()
     pool.close()
@@ -79,17 +106,19 @@ def tenant(request: Request) -> dict:
 
 
 @app.post("/chat")
-async def chat(req: ChatRequest, request: Request) -> StreamingResponse:
+async def chat(req: ChatRequest, request: Request,
+               authorization: str | None = Header(default=None)) -> StreamingResponse:
     state = request.app.state
 
     async def stream() -> AsyncIterator[str]:
         start = time.perf_counter()
         language = detect_language(req.message)
-        trace = state.tracer.start_trace("chat", req.session_id, input={"message": req.message},
-                                         metadata={"tenant": state.tenant.tenant_id, "language": language})
+        # Never log the token; long digit runs in the message are masked.
+        trace = state.tracer.start_trace("chat", req.session_id, input={"message": redact(req.message)},
+                                         metadata={"tenant": state.tenant.tenant_id, "language": language,
+                                                   "has_token": authorization is not None})
         try:
-            # Phase 2: no intent router yet — every message goes to Path A (general).
-            async for event, data in answer_general(state.path_a, req.message, language, trace):
+            async for event, data in handle_message(state.flow, req.session_id, req.message, authorization, trace):
                 if event.startswith("_"):
                     continue  # internal events (eval runner only)
                 if event == "done":

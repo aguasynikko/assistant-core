@@ -1,0 +1,104 @@
+"""Intent router: one small, fast model (LLM_ROUTER_MODEL) classifies each message.
+
+Output is validated strictly. If the model fails or returns something unusable, the message is
+routed to Path A (general): it only answers from public documents, so it's the safe default.
+The router never decides whose data is read — that comes only from the access token.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import asdict, dataclass
+
+from app.llm import LLM
+from app.prompts import _template
+from app.tenants import Tenant
+
+log = logging.getLogger(__name__)
+
+INTENTS = {"general", "personal", "out_of_scope"}
+REQUESTED_INFO = {"balance", "transactions", "loan_status"}
+PRODUCTS = {"savings", "checking", "time_deposit", "housing", "salary", "auto", "sme"}
+
+
+@dataclass(frozen=True)
+class Route:
+    intent: str = "general"
+    requested_info: str | None = None
+    product: str | None = None
+    third_party: bool = False
+    injection: bool = False
+    fallback: bool = False          # True when the model output couldn't be used
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+def _first_json_object(raw: str) -> dict | None:
+    raw = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL).strip()
+    start = raw.find("{")
+    while start != -1:
+        depth = 0
+        for i in range(start, len(raw)):
+            depth += raw[i] == "{"
+            depth -= raw[i] == "}"
+            if depth == 0:
+                try:
+                    data = json.loads(raw[start:i + 1])
+                    return data if isinstance(data, dict) else None
+                except json.JSONDecodeError:
+                    break
+        start = raw.find("{", start + 1)
+    return None
+
+
+def _flag(value) -> bool:
+    return value is True or (isinstance(value, str) and value.strip().lower() == "true")
+
+
+def parse_route(raw: str) -> Route:
+    data = _first_json_object(raw)
+    if not data or data.get("intent") not in INTENTS:
+        return Route(fallback=True)
+    intent = data["intent"]
+    info = data.get("requested_info") if data.get("requested_info") in REQUESTED_INFO else None
+    if intent == "personal" and info is None:
+        info = "balance"            # "check my account" → show balances
+    if intent != "personal":
+        info = None
+    product = data.get("product") if data.get("product") in PRODUCTS else None
+    if info == "balance" and product in {"housing", "salary", "auto", "sme"}:
+        info = "loan_status"        # "balance of my car loan" is a loan question
+    return Route(intent=intent, requested_info=info, product=product,
+                 third_party=_flag(data.get("third_party")), injection=_flag(data.get("injection")))
+
+
+class IntentRouter:
+    def __init__(self, llm: LLM, model: str, tenant: Tenant):
+        self.llm = llm
+        self.model = model
+        self.system = _template("router").format(bank_name=tenant.name)
+
+    def messages(self, message: str, previous: list[str]) -> list[dict]:
+        context = ""
+        if previous:
+            context = "Earlier messages from the same customer (for context only):\n" + \
+                      "\n".join(f"- {m}" for m in previous[-3:]) + "\n\n"
+        return [{"role": "system", "content": self.system},
+                {"role": "user", "content": f"{context}Message to classify:\n{message}"}]
+
+    async def route(self, message: str, previous: list[str] | None = None) -> Route:
+        if not self.model:
+            return Route(fallback=True)
+        try:
+            raw = await self.llm.complete(self.model, self.messages(message, previous or []), temperature=0,
+                                          max_tokens=1024, response_format={"type": "json_object"})
+        except Exception as exc:    # rate limit, network, provider error → safe default
+            log.warning("router failed (%s); routing to general", type(exc).__name__)
+            return Route(fallback=True)
+        route = parse_route(raw)
+        if route.fallback:
+            log.warning("router output unusable; routing to general")
+        return route

@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.2
     llm_max_tokens: int = 0             # cap on answer tokens incl. reasoning (0 = provider default)
 
+    # Auth (Keycloak) and account data. Issuer = public URL in the browser; JWKS URL = how the
+    # backend reaches Keycloak (inside Docker: http://keycloak:8080/...).
+    keycloak_issuer: str = "http://localhost:8080/realms/demo-bank"
+    keycloak_jwks_url: str = "http://keycloak:8080/realms/demo-bank/protocol/openid-connect/certs"
+    keycloak_audience: str = "assistant-api"
+    account_service_url: str = "http://account-service:8002"
+    session_ttl_seconds: int = 1800
+
     # Observability
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
