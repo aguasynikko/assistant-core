@@ -12,6 +12,11 @@
 body {
   background: var(--brand-surface);
   color: var(--brand-text);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 @keyframes blink {

@@ -1,6 +1,7 @@
 "use client";
 
 import { signIn, signOut, useSession } from "next-auth/react";
+import { LockIcon } from "./Icons";
 
 export const CHAT_STORAGE_KEY = "assistant-chat";
 
@@ -15,12 +16,14 @@ export async function logout() {
 
 export default function AuthBar() {
   const { data, status } = useSession();
-  if (status === "loading") return <span className="text-sm opacity-70">…</span>;
+  if (status === "loading") return <span className="h-9 w-24 animate-pulse rounded-lg bg-black/5" />;
   if (data?.loggedIn) {
     return (
       <div className="flex items-center gap-3 text-sm">
-        <span>Hi, {data.user?.name}</span>
-        <button onClick={logout} className="rounded-md border border-white/40 px-3 py-1.5 hover:bg-white/10">
+        <span className="hidden items-center gap-1.5 text-ink/70 sm:inline-flex">
+          <LockIcon className="h-4 w-4 text-emerald-600" /> {data.user?.name}
+        </span>
+        <button onClick={logout} className="rounded-lg px-3 py-2 font-medium text-brand ring-1 ring-brand/25 transition hover:bg-brand/5">
           Log out
         </button>
       </div>
@@ -29,9 +32,9 @@ export default function AuthBar() {
   return (
     <button
       onClick={() => signIn("keycloak")}
-      className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink hover:brightness-105"
+      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-contrast transition hover:brightness-110"
     >
-      Log in
+      <LockIcon className="h-4 w-4" /> Log in
     </button>
   );
 }
