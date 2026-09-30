@@ -155,3 +155,16 @@ def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves():
             assert path.rsplit("/", 1)[1] in catalog.docs, href
         else:
             assert path in segment_pages | {"/", "/help", "/dashboard"}, href
+
+
+def test_product_guide_lists_every_card_under_its_customer_group():
+    """The assistant answers "what do you have for businesses?" from this doc, so it must match the site."""
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
+    guide = (REAL_TENANTS / "demo-bank" / "docs" / "products-by-customer-group.md").read_text(encoding="utf-8")
+    sections = {part.split("\n", 1)[0].split(":")[0].strip().lower(): part.lower() for part in guide.split("\n## ")[1:]}
+    for seg in tenant.segments:
+        section = sections.get(seg["label"].lower())
+        assert section, f"no '## {seg['label']}: ...' section in the product guide"
+        for card in seg["products"]:
+            assert card["title"].lower() in section, (seg["label"], card["title"])

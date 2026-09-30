@@ -104,3 +104,8 @@ documents:
     doc_type: faq
     product: general
     effective_date: 2026-09-01
+  products-by-customer-group.md:
+    title: Products by Customer Group
+    doc_type: general
+    product: general
+    effective_date: 2026-09-01

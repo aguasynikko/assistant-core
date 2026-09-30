@@ -8,7 +8,7 @@ Effective date: July 1, 2026
 
 ### What products does Demo Bank offer?
 
-Demo Bank offers peso **deposit accounts** (Regular Savings, Plus Savings, Checking Account and Time Deposit) and **loans** (Housing Loan, Salary Loan, Auto Loan and SME Business Loan).
+Demo Bank offers peso **deposit accounts** (Regular Savings, Plus Savings, Checking Account and Time Deposit) and **loans** (Housing Loan, Salary Loan, Auto Loan, SME Business Loan, AgriGrow Production Loan and Public Servant Salary Loan). See *Products by Customer Group* for the products for personal customers, businesses, farmers and fisherfolk, and government employees.
 
 ### Are my deposits insured?
 

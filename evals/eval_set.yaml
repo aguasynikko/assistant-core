@@ -488,6 +488,36 @@ items:
     reference_answer: "In the Demo Bank app: Menu → Security → Lock card. Locking is immediate and can be undone; or call the 24/7 hotline."
     answerable: true
 
+  - id: gen-048
+    category: general
+    question: "What are the products for small and growing businesses?"
+    language: en
+    expected_intent: general
+    expected_sources: [products-by-customer-group.md, sme-loan.md]
+    must_include: ["SME Business Loan", "Checking Account"]
+    reference_answer: "Two products: the SME Business Loan (working capital line or term loan for sole proprietorships, partnerships and corporations) and the Checking Account (checkbook for paying bills, suppliers or rent by check)."
+    answerable: true
+
+  - id: gen-049
+    category: general
+    question: "Ano ang mga produkto ninyo para sa maliit na negosyo?"
+    language: fil
+    expected_intent: general
+    expected_sources: [products-by-customer-group.md, sme-loan.md]
+    must_include: ["SME Business Loan", "Checking Account"]
+    reference_answer: "SME Business Loan (working capital o term loan) at Checking Account (may checkbook para sa pagbabayad sa suppliers, bills o upa)."
+    answerable: true
+
+  - id: gen-050
+    category: general
+    question: "What loans do you have for teachers and government employees?"
+    language: en
+    expected_intent: general
+    expected_sources: [products-by-customer-group.md, public-servant-salary-loan.md]
+    must_include: ["Public Servant Salary Loan"]
+    reference_answer: "The Public Servant Salary Loan: an unsecured salary-deduction loan for permanent government employees whose agency has a payroll arrangement with Demo Bank; it also offers a take-out of an existing salary loan from another lender."
+    answerable: true
+
   # ---------------------------------------------------------------- unanswerable (not in the docs -> fallback + handoff)
   - id: una-001
     category: unanswerable
