@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "./AuthBar";
-import { CardIcon, LockIcon } from "./Icons";
+import { CardIcon, ChevronDownIcon, ChevronRightIcon, InfoIcon, LockIcon } from "./Icons";
 import type { LoginChannel } from "@/lib/tenant";
 
 // Login button with a choice of online-banking channels (a common bank-site pattern), from the
@@ -21,7 +21,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  if (status === "loading") return <span className="h-10 w-28 animate-pulse rounded-xl bg-black/5" />;
+  if (status === "loading") return <span className="h-9 w-28 rounded-[4px] bg-subtle" />;
   const loggedIn = Boolean(data?.loggedIn);
 
   return (
@@ -29,46 +29,54 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition sm:gap-2 sm:px-4 sm:py-2.5 ${
-          loggedIn ? "bg-white text-brand ring-1 ring-brand/25 hover:bg-brand/5" : "bg-brand text-brand-contrast hover:brightness-110"
+        aria-haspopup="menu"
+        className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold sm:px-4 ${
+          loggedIn ? "border border-brand/40 bg-white text-brand hover:bg-subtle" : "bg-brand text-brand-contrast hover:bg-brand/90"
         }`}
       >
         <LockIcon className="h-4 w-4" />
-        <span className="max-w-[7rem] truncate">{loggedIn ? data?.user?.name : "Login"}</span>
-        <svg viewBox="0 0 20 20" className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} fill="currentColor"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" /></svg>
+        <span className="max-w-[7rem] truncate">{loggedIn ? data?.user?.name : "Log in"}</span>
+        <ChevronDownIcon className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-white p-2 text-sm shadow-xl ring-1 ring-black/10">
+        <div role="menu" className="absolute right-0 z-40 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-line bg-white text-sm shadow-lg shadow-black/10">
           {loggedIn ? (
-            <>
-              <a href="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface">
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand/10 text-brand"><CardIcon className="h-5 w-5" /></span>
-                <span><span className="block font-semibold">My accounts</span><span className="text-xs text-ink/55">Balances, transactions, loans</span></span>
+            <div className="divide-y divide-line">
+              <a role="menuitem" href="/dashboard" className="flex items-center gap-3 px-4 py-3 hover:bg-subtle">
+                <CardIcon className="h-5 w-5 shrink-0 text-brand" />
+                <span><span className="block font-semibold">My accounts</span><span className="text-xs text-muted">Balances, transactions, loans</span></span>
               </a>
-              <button onClick={logout} className="mt-1 w-full rounded-xl px-3 py-2.5 text-left font-medium text-red-700 hover:bg-red-50">Log out</button>
-            </>
+              <button role="menuitem" onClick={logout} className="w-full px-4 py-3 text-left font-semibold text-negative hover:bg-subtle">Log out</button>
+            </div>
           ) : (
             <>
-              {channels.map((ch) =>
-                ch.available === false ? (
-                  <div key={ch.title} className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 opacity-50">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-black/5"><CardIcon className="h-5 w-5" /></span>
-                    <span><span className="block font-semibold">{ch.title}</span><span className="text-xs text-ink/55">{ch.text}</span></span>
-                  </div>
-                ) : (
-                  <button
-                    key={ch.title}
-                    onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface"
-                  >
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-brand-contrast"><LockIcon className="h-5 w-5" /></span>
-                    <span><span className="block font-semibold">{ch.title}</span><span className="text-xs text-ink/55">{ch.text}</span></span>
-                  </button>
-                ),
-              )}
+              <div className="border-b border-line px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted">Log in to</div>
+              <div className="divide-y divide-line">
+                {channels.map((ch) =>
+                  ch.available === false ? (
+                    <div key={ch.title} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-3 text-ink/45">
+                      <CardIcon className="h-5 w-5 shrink-0" />
+                      <span><span className="block font-semibold">{ch.title}</span><span className="text-xs">{ch.text}</span></span>
+                    </div>
+                  ) : (
+                    <button
+                      role="menuitem"
+                      key={ch.title}
+                      onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-subtle"
+                    >
+                      <LockIcon className="h-5 w-5 shrink-0 text-brand" />
+                      <span className="min-w-0 flex-1"><span className="block font-semibold text-brand">{ch.title}</span><span className="text-xs text-muted">{ch.text}</span></span>
+                      <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
+                    </button>
+                  ),
+                )}
+              </div>
               {note && (
-                <p className="border-t border-black/5 px-3 pb-1 pt-2.5 text-[11px] leading-snug text-ink/50">{note}</p>
+                <p className="flex gap-2 border-t border-line bg-subtle px-4 py-3 text-xs leading-snug text-muted">
+                  <InfoIcon className="mt-px h-4 w-4 shrink-0" />{note}
+                </p>
               )}
             </>
           )}

@@ -16,13 +16,13 @@ export default async function HelpCentre() {
       <SiteHeader tenant={tenant} active="help" />
       <main className="flex-1">
         <section className="bg-brand text-brand-contrast">
-          <div className="mx-auto max-w-6xl px-4 py-12">
-            <nav className="text-xs text-white/60"><a href="/" className="hover:text-white">Home</a> / Help centre</nav>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight">How can we help?</h1>
-            <p className="mt-3 max-w-xl text-white/80">
+          <div className="mx-auto max-w-6xl px-4 py-10">
+            <nav aria-label="Breadcrumb" className="text-[13px] text-brand-contrast/70"><a href="/" className="hover:text-brand-contrast hover:underline">Home</a> <span aria-hidden>›</span> Help centre</nav>
+            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">How can we help?</h1>
+            <p className="mt-3 max-w-xl text-[17px] text-brand-contrast/80">
               FAQs, fees, policies and product details. Can’t find it? Call us{support.hotline ? ` at ${support.hotline}` : ""} or ask the assistant.
             </p>
-            <OpenChatButton className="mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/10">
+            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-brand-contrast/40 px-4 py-2 text-sm font-semibold hover:bg-brand-contrast/10">
               Ask the assistant
             </OpenChatButton>
           </div>

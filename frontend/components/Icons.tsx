@@ -1,6 +1,6 @@
 // Small inline icons (no icon library). Stroke icons follow currentColor.
 type P = { className?: string };
-const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 export const ChatIcon = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" strokeWidth={2.6} /></svg>
@@ -40,6 +40,33 @@ export const ClockIcon = ({ className }: P) => (
 );
 export const HomeIcon = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M4 11 12 4l8 7M6 10v10h12V10M10 20v-5h4v5" /></svg>
+);
+export const ChevronRightIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="m9 6 6 6-6 6" /></svg>
+);
+export const ChevronLeftIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="m15 6-6 6 6 6" /></svg>
+);
+export const ChevronDownIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="m6 9 6 6 6-6" /></svg>
+);
+export const SearchIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+);
+export const PhoneIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" /></svg>
+);
+export const MailIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3 7 9 6 9-6" /></svg>
+);
+export const PauseIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M9 6v12M15 6v12" /></svg>
+);
+export const PlayIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M8 5v14l11-7-11-7Z" /></svg>
+);
+export const InfoIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
 );
 
 export const HIGHLIGHT_ICONS = [PiggyIcon, CardIcon, ClockIcon, HomeIcon];

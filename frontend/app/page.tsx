@@ -1,6 +1,6 @@
 import ChatWidget from "@/components/ChatWidget";
 import HeroCarousel from "@/components/HeroCarousel";
-import { CardIcon, DocIcon, GlobeIcon, HomeIcon, LockIcon, ShieldIcon } from "@/components/Icons";
+import { CardIcon, ChevronRightIcon, DocIcon, GlobeIcon, HomeIcon, LockIcon, ShieldIcon } from "@/components/Icons";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { getTenant } from "@/lib/tenant";
@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 const QUICK_ICONS: Record<string, (p: { className?: string }) => React.ReactElement> = {
   card: CardIcon, loan: HomeIcon, lock: LockIcon, doc: DocIcon,
 };
-const QUICK_STYLES = ["bg-brand text-brand-contrast", "bg-accent text-ink", "bg-brand/10 text-brand", "bg-brand/10 text-brand"];
 
 const FEATURE_ICONS: Record<string, (p: { className?: string }) => React.ReactElement> = {
   globe: GlobeIcon, doc: DocIcon, shield: ShieldIcon,
@@ -26,15 +25,19 @@ export default async function Home() {
       <main className="flex-1">
         <HeroCarousel banners={tenant.banners} />
 
-        {/* Quick actions */}
-        <section className="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
-          <div className="grid grid-cols-2 gap-3 rounded-3xl bg-white p-3 shadow-xl shadow-black/5 ring-1 ring-black/5 md:grid-cols-4">
-            {tenant.quick_links.map((q, i) => {
+        {/* Quick actions: one bordered strip overlapping the hero's lower edge */}
+        <section aria-label="Quick links" className="relative z-10 mx-auto -mt-8 max-w-6xl px-4">
+          {/* gap-px over a border-coloured background draws the dividers */}
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line bg-line md:grid-cols-4">
+            {tenant.quick_links.map((q) => {
               const Icon = QUICK_ICONS[q.icon] ?? DocIcon;
               return (
-                <a key={q.href} href={q.href} className="flex items-center gap-3 rounded-2xl p-4 transition hover:bg-surface">
-                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${QUICK_STYLES[i % QUICK_STYLES.length]}`}><Icon className="h-5 w-5" /></span>
-                  <span><span className="block font-semibold">{q.label}</span><span className="text-xs text-ink/55">{q.sub}</span></span>
+                <a key={q.href} href={q.href} className="group flex min-w-0 items-center gap-3 bg-white px-4 py-4 hover:bg-subtle sm:px-5">
+                  <Icon className="h-6 w-6 shrink-0 text-brand" />
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-ink group-hover:text-brand">{q.label}</span>
+                    <span className="block text-[13px] text-muted">{q.sub}</span>
+                  </span>
                 </a>
               );
             })}
@@ -42,17 +45,16 @@ export default async function Home() {
         </section>
 
         {/* Customer groups */}
-        <section id="products" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16">
-          <p className="text-sm font-semibold uppercase tracking-wider text-accent">Banking for everyone</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight">Find what fits you</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section id="products" aria-labelledby="groups-h" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-14 pt-12">
+          <h2 id="groups-h" className="text-2xl font-bold">Products and services</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tenant.segments.map((s) => (
-              <a key={s.id} href={`/${s.id}`} className="group flex min-w-0 flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md">
-                <span className="text-xs font-semibold uppercase tracking-wider text-accent">{s.label}</span>
-                <h3 className="mt-2 font-semibold leading-snug">{s.title}</h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-ink/65">{s.blurb}</p>
-                <span className="mt-4 text-sm font-semibold text-brand group-hover:underline">
-                  {s.products.length} product{s.products.length === 1 ? "" : "s"} →
+              <a key={s.id} href={`/${s.id}`} className="group flex min-w-0 flex-col rounded-[var(--radius-panel)] border border-line border-t-[3px] border-t-brand bg-white p-5 hover:border-t-accent">
+                <span className="text-[13px] font-semibold uppercase tracking-wide text-muted">{s.label}</span>
+                <h3 className="mt-1.5 text-lg font-semibold leading-snug text-ink">{s.title}</h3>
+                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-muted">{s.blurb}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand group-hover:underline">
+                  View {s.products.length} product{s.products.length === 1 ? "" : "s"} <ChevronRightIcon className="h-4 w-4" />
                 </span>
               </a>
             ))}
@@ -61,16 +63,16 @@ export default async function Home() {
 
         {/* Why the assistant */}
         {tenant.features.length > 0 && (
-          <section className="border-y border-black/5 bg-white">
-            <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-3">
+          <section aria-label="About the virtual assistant" className="border-y border-line bg-white">
+            <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
               {tenant.features.map((f) => {
                 const Icon = FEATURE_ICONS[f.icon] ?? DocIcon;
                 return (
-                  <div key={f.title} className="flex gap-4">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15 text-ink"><Icon className="h-5 w-5" /></span>
-                    <div>
+                  <div key={f.title} className="flex min-w-0 gap-4">
+                    <Icon className="h-7 w-7 shrink-0 text-brand" />
+                    <div className="min-w-0">
                       <h3 className="font-semibold">{f.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-ink/65">{f.text}</p>
+                      <p className="mt-1 text-[15px] leading-relaxed text-muted">{f.text}</p>
                     </div>
                   </div>
                 );
@@ -81,19 +83,21 @@ export default async function Home() {
 
         {/* Security */}
         {tenant.security?.title && (
-          <section id="security" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16">
-            <div className="grid items-center gap-8 rounded-3xl bg-brand p-8 text-brand-contrast md:grid-cols-[1.4fr_1fr] md:p-12">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-wider text-accent">Stay safe</p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight">{tenant.security.title}</h2>
-                <p className="mt-3 max-w-xl text-white/75">{tenant.security.text}</p>
+          <section id="security" aria-labelledby="security-h" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
+            <div className="grid items-center gap-6 rounded-[var(--radius-panel)] bg-brand p-7 text-brand-contrast md:grid-cols-[1.5fr_1fr] md:p-10">
+              <div className="flex gap-4">
+                <ShieldIcon className="mt-1 h-8 w-8 shrink-0 text-accent" />
+                <div>
+                  <h2 id="security-h" className="text-2xl font-bold">{tenant.security.title}</h2>
+                  <p className="mt-2 max-w-xl leading-relaxed text-brand-contrast/80">{tenant.security.text}</p>
+                </div>
               </div>
               <div className="flex flex-wrap gap-3 md:justify-end">
                 {(tenant.security.links ?? []).map((l, i) => (
                   <a
                     key={l.href}
                     href={l.href}
-                    className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 font-semibold ${i === 0 ? "bg-accent text-ink" : "ring-1 ring-white/30 hover:bg-white/10"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-[4px] px-5 py-2.5 font-semibold ${i === 0 ? "bg-accent text-ink hover:brightness-95" : "border border-brand-contrast/40 hover:bg-brand-contrast/10"}`}
                   >
                     {l.label}
                   </a>

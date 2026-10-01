@@ -4,12 +4,12 @@ import type { Block } from "@/lib/content";
 // Renders a document's blocks (from the backend) as a readable page.
 export default function DocBlocks({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="space-y-4 text-[15px] leading-relaxed text-ink/85">
+    <div className="max-w-[72ch] space-y-4 text-base leading-relaxed text-ink">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "heading":
             return b.level <= 2 ? (
-              <h2 key={i} id={b.id} className="scroll-mt-28 pt-6 text-xl font-bold tracking-tight text-ink first:pt-0">{b.text}</h2>
+              <h2 key={i} id={b.id} className="scroll-mt-28 border-b border-line pb-1.5 pt-6 text-xl font-bold text-brand first:pt-0">{b.text}</h2>
             ) : (
               <h3 key={i} id={b.id} className="scroll-mt-28 pt-2 font-semibold text-ink">{b.text}</h3>
             );
@@ -17,12 +17,12 @@ export default function DocBlocks({ blocks }: { blocks: Block[] }) {
             return <p key={i}><Inline text={b.text} /></p>;
           case "note":
             return (
-              <p key={i} className="rounded-xl bg-accent/10 px-4 py-3 text-sm ring-1 ring-accent/30"><Inline text={b.text} /></p>
+              <p key={i} className="border-l-[3px] border-accent bg-subtle px-4 py-3 text-[15px]"><Inline text={b.text} /></p>
             );
           case "list": {
             const Tag = b.ordered ? "ol" : "ul";
             return (
-              <Tag key={i} className={`space-y-1.5 pl-6 ${b.ordered ? "list-decimal" : "list-disc"} marker:text-ink/40`}>
+              <Tag key={i} className={`space-y-1.5 pl-6 ${b.ordered ? "list-decimal" : "list-disc"} marker:text-muted`}>
                 {b.items.map((it, j) => (
                   <li key={j}>
                     <Inline text={it.text} />
@@ -38,14 +38,14 @@ export default function DocBlocks({ blocks }: { blocks: Block[] }) {
           }
           case "table":
             return (
-              <div key={i} className="overflow-x-auto rounded-xl ring-1 ring-black/10">
-                <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
-                  <thead className="bg-brand text-brand-contrast">
-                    <tr>{b.header.map((h, j) => <th key={j} className="px-4 py-2.5 font-semibold"><Inline text={h} /></th>)}</tr>
+              <div key={i} className="overflow-x-auto border border-line">
+                <table className="num w-full min-w-[28rem] border-collapse text-left text-[15px]">
+                  <thead className="border-b-2 border-brand bg-subtle">
+                    <tr>{b.header.map((h, j) => <th key={j} scope="col" className="px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-ink"><Inline text={h} /></th>)}</tr>
                   </thead>
-                  <tbody className="divide-y divide-black/5 bg-white">
+                  <tbody className="divide-y divide-line bg-white">
                     {b.rows.map((r, j) => (
-                      <tr key={j} className="even:bg-surface/60">
+                      <tr key={j}>
                         {r.map((c, k) => <td key={k} className="px-4 py-2.5 align-top"><Inline text={c} /></td>)}
                       </tr>
                     ))}

@@ -1,59 +1,72 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from "./Icons";
 import { openChat } from "./OpenChatButton";
 import type { Tenant } from "@/lib/tenant";
 
-// Rotating banners from the tenant config. Each banner's button opens the assistant with a question.
+// Rotating banners from the tenant config. A banner's button opens a page (`href`) or the assistant
+// with a question (`ask`). Auto-advance stops on hover/focus and can be paused (WCAG 2.2.2).
 export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }) {
   const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused || banners.length < 2) return;
-    const t = setInterval(() => setI((x) => (x + 1) % banners.length), 6000);
+    if (paused || hold || banners.length < 2) return;
+    const t = setInterval(() => setI((x) => (x + 1) % banners.length), 8000);
     return () => clearInterval(t);
-  }, [paused, banners.length]);
+  }, [paused, hold, banners.length]);
 
   if (!banners.length) return null;
   const b = banners[i];
+  const go = (d: number) => setI((x) => (x + d + banners.length) % banners.length);
+  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-accent px-5 py-2.5 font-semibold text-ink hover:brightness-95";
 
   return (
     <section
-      className="relative overflow-hidden bg-brand text-brand-contrast"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      aria-roledescription="carousel"
+      aria-label="Highlights"
+      className="bg-brand text-brand-contrast"
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={() => setHold(false)}
     >
-      <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-accent/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
-      <div className="relative mx-auto flex min-h-[340px] max-w-6xl flex-col justify-center px-4 py-14 md:min-h-[400px]">
-        <div key={i} className="max-w-2xl animate-[fade_0.6s_ease]">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span>
-          <h1 className="mt-3 text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">{b.title}</h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">{b.text}</p>
+      <div className="mx-auto flex min-h-[300px] max-w-6xl flex-col justify-center px-4 pb-16 pt-12 md:min-h-[340px]">
+        <div aria-live={paused ? "polite" : "off"} className="max-w-2xl">
+          <h1 className="text-3xl font-bold leading-tight sm:text-[2.6rem]">{b.title}</h1>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-brand-contrast/80">{b.text}</p>
           {b.href ? (
-            <a href={b.href} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-ink shadow-lg shadow-black/20 transition hover:brightness-105">
-              {b.cta} <span aria-hidden>→</span>
-            </a>
+            <a href={b.href} className={`mt-7 ${cta}`}>{b.cta} <ChevronRightIcon className="h-4 w-4" /></a>
           ) : (
-            <button
-              onClick={() => openChat(b.ask)}
-              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-ink shadow-lg shadow-black/20 transition hover:brightness-105"
-            >
-              {b.cta} <span aria-hidden>→</span>
-            </button>
+            <button onClick={() => openChat(b.ask)} className={`mt-7 ${cta}`}>{b.cta} <ChevronRightIcon className="h-4 w-4" /></button>
           )}
         </div>
-        <div className="mt-10 flex gap-2">
-          {banners.map((_, j) => (
-            <button
-              key={j}
-              onClick={() => setI(j)}
-              aria-label={`Banner ${j + 1}`}
-              className={`h-1.5 rounded-full transition-all ${j === i ? "w-8 bg-accent" : "w-4 bg-white/30 hover:bg-white/50"}`}
-            />
-          ))}
-        </div>
+        {banners.length > 1 && (
+          <div className="mt-10 flex items-center gap-3">
+            <button onClick={() => go(-1)} aria-label="Previous highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-brand-contrast/30 hover:bg-brand-contrast/10">
+              <ChevronLeftIcon className="h-4 w-4" />
+            </button>
+            <div className="flex gap-1.5">
+              {banners.map((_, j) => (
+                <button
+                  key={j}
+                  onClick={() => setI(j)}
+                  aria-label={`Highlight ${j + 1} of ${banners.length}`}
+                  aria-current={j === i}
+                  className={`h-1 w-7 ${j === i ? "bg-accent" : "bg-brand-contrast/30 hover:bg-brand-contrast/50"}`}
+                />
+              ))}
+            </div>
+            <button onClick={() => go(1)} aria-label="Next highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-brand-contrast/30 hover:bg-brand-contrast/10">
+              <ChevronRightIcon className="h-4 w-4" />
+            </button>
+            <button onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play highlights" : "Pause highlights"} className="grid h-8 w-8 place-items-center rounded-[4px] border border-brand-contrast/30 hover:bg-brand-contrast/10">
+              {paused ? <PlayIcon className="h-4 w-4" /> : <PauseIcon className="h-4 w-4" />}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

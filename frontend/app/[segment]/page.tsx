@@ -19,18 +19,17 @@ export default async function SegmentPage({ params }: { params: Promise<{ segmen
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active={s.id} />
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-brand text-brand-contrast">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-accent/25 blur-3xl" />
-          <div className="relative mx-auto max-w-6xl px-4 py-14">
-            <nav className="text-xs text-white/60"><a href="/" className="hover:text-white">Home</a> / {s.label}</nav>
-            <h1 className="mt-3 max-w-2xl text-4xl font-bold leading-tight tracking-tight">{s.title}</h1>
-            <p className="mt-3 max-w-xl text-white/80">{s.blurb}</p>
-            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/10">
+        <section className="bg-brand text-brand-contrast">
+          <div className="mx-auto max-w-6xl px-4 py-10">
+            <nav aria-label="Breadcrumb" className="text-[13px] text-brand-contrast/70"><a href="/" className="hover:text-brand-contrast hover:underline">Home</a> <span aria-hidden>›</span> {s.label}</nav>
+            <h1 className="mt-2 max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">{s.title}</h1>
+            <p className="mt-3 max-w-xl text-[17px] text-brand-contrast/80">{s.blurb}</p>
+            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-brand-contrast/40 px-4 py-2 text-sm font-semibold hover:bg-brand-contrast/10">
               Questions? Ask the assistant
             </OpenChatButton>
           </div>
         </section>
-        <section className="mx-auto max-w-6xl px-4 py-12">
+        <section aria-label={`${s.label} products`} className="mx-auto max-w-6xl px-4 py-10">
           <ProductGrid products={s.products} />
         </section>
       </main>

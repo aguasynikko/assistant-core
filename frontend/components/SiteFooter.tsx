@@ -1,31 +1,43 @@
+import { MailIcon, PhoneIcon } from "./Icons";
 import type { Tenant } from "@/lib/tenant";
 
+// Footer: bank, customer groups, customer care and security note — all from the tenant config.
 export default function SiteFooter({ tenant }: { tenant: Tenant }) {
   const support = tenant.support ?? {};
+  const heading = "text-[13px] font-semibold uppercase tracking-wide text-brand-contrast";
   return (
-    <footer id="contact" className="scroll-mt-24 bg-ink text-white/80">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div className="lg:col-span-2">
-          <div className="text-base font-semibold text-white">{tenant.name}</div>
-          <p className="mt-2 max-w-sm text-white/60">{tenant.disclaimer}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {tenant.segments.map((s) => (
-              <a key={s.id} href={`/${s.id}`} className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20">{s.label}</a>
-            ))}
-          </div>
+    <footer id="contact" className="scroll-mt-24 border-t-[3px] border-accent bg-brand text-[15px] text-brand-contrast/80">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="min-w-0">
+          <div className="text-lg font-semibold text-brand-contrast">{tenant.name}</div>
+          {tenant.tagline && <p className="mt-1.5 text-brand-contrast/70">{tenant.tagline}</p>}
         </div>
-        <div>
-          <div className="font-semibold text-white">Customer care{support.hours ? ` · ${support.hours}` : ""}</div>
-          {support.hotline && <p className="mt-2">Hotline: {support.hotline}</p>}
-          {support.toll_free && <p>Toll-free: {support.toll_free}</p>}
-          {support.email && <p>{support.email}</p>}
+        <nav aria-label="Customer groups" className="min-w-0">
+          <div className={heading}>Banking for</div>
+          <ul className="mt-3 space-y-1.5">
+            {tenant.segments.map((s) => (
+              <li key={s.id}><a href={`/${s.id}`} className="hover:text-brand-contrast hover:underline">{s.label}</a></li>
+            ))}
+            <li><a href="/help" className="hover:text-brand-contrast hover:underline">Help centre</a></li>
+          </ul>
+        </nav>
+        <div className="min-w-0">
+          <div className={heading}>Customer care{support.hours ? ` · ${support.hours}` : ""}</div>
+          <ul className="num mt-3 space-y-1.5">
+            {support.hotline && <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0" />Hotline {support.hotline}</li>}
+            {support.toll_free && <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0" />Toll-free {support.toll_free}</li>}
+            {support.email && <li className="flex min-w-0 items-center gap-2"><MailIcon className="h-4 w-4 shrink-0" /><span className="break-all">{support.email}</span></li>}
+          </ul>
         </div>
         {tenant.security?.footer && (
-          <div>
-            <div className="font-semibold text-white">Security</div>
-            <p className="mt-2 text-white/60">{tenant.security.footer}</p>
+          <div className="min-w-0">
+            <div className={heading}>Security</div>
+            <p className="mt-3 leading-relaxed">{tenant.security.footer}</p>
           </div>
         )}
+      </div>
+      <div className="border-t border-brand-contrast/15">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-[13px] text-brand-contrast/60">{tenant.disclaimer}</p>
       </div>
     </footer>
   );

@@ -1,7 +1,20 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import Providers from "@/components/Providers";
 import { getTenant } from "@/lib/tenant";
 import "./globals.css";
+
+// Source Sans 3 (SIL OFL, app/fonts/OFL.txt), self-hosted so the site needs no font CDN.
+const body = localFont({
+  src: [
+    { path: "./fonts/source-sans-3-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/source-sans-3-latin-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/source-sans-3-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/source-sans-3-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-body",
+  display: "swap",
+});
 
 // Branding is fetched from the backend per request (not at build time).
 export const dynamic = "force-dynamic";
@@ -21,8 +34,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "--brand-text": colors.text,
   } as React.CSSProperties;
   return (
-    <html lang="en">
-      <body style={style} className="min-h-screen antialiased">
+    <html lang="en" className={body.variable}>
+      <body style={style} className="min-h-screen">
         <Providers>{children}</Providers>
       </body>
     </html>

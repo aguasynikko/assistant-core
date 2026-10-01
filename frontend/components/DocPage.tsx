@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import ChatWidget from "./ChatWidget";
 import DocBlocks from "./DocBlocks";
-import { DocIcon } from "./Icons";
+import { ChevronRightIcon, DocIcon, InfoIcon } from "./Icons";
 import OpenChatButton from "./OpenChatButton";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
@@ -25,37 +25,40 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active={segment?.id ?? (area === "help" ? "help" : undefined)} />
       <main className="flex-1">
-        <section className="border-b border-black/5 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-10">
-            <nav className="text-xs text-ink/50">
-              <a href="/" className="hover:text-brand">Home</a>
-              {" / "}
-              {segment ? <a href={`/${segment.id}`} className="hover:text-brand">{segment.label}</a> : <a href="/help" className="hover:text-brand">Help centre</a>}
-              {" / "}<span className="text-ink/70">{doc.title}</span>
+        <section className="border-b border-line bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-8">
+            <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
+              <a href="/" className="hover:text-brand hover:underline">Home</a>
+              {" › "}
+              {segment ? <a href={`/${segment.id}`} className="hover:text-brand hover:underline">{segment.label}</a> : <a href="/help" className="hover:text-brand hover:underline">Help centre</a>}
+              {" › "}<span className="text-ink">{doc.title}</span>
             </nav>
-            <h1 className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{doc.title}</h1>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink/60">
-              {doc.effective_date && <span>Effective {formatDate(doc.effective_date)}</span>}
+            <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight sm:text-[2.1rem]">{doc.title}</h1>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              {doc.effective_date && <span className="num text-muted">Effective {formatDate(doc.effective_date)}</span>}
               {doc.is_pdf && (
-                <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline">
+                <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
                   <DocIcon className="h-4 w-4" /> Download PDF
                 </a>
               )}
               <OpenChatButton
                 ask={`Can you summarize the key points of the ${doc.title}?`}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-ink/60 ring-1 ring-black/10 hover:text-brand hover:ring-brand/30"
+                icon={false}
+                className="inline-flex items-center gap-1.5 rounded-[4px] border border-line px-3 py-1.5 text-[13px] font-semibold text-brand hover:border-brand"
               >
-                Ask about this page
+                Ask the assistant about this page
               </OpenChatButton>
             </div>
-            <p className="mt-4 inline-block rounded-lg bg-accent/10 px-3 py-1.5 text-xs text-ink/70 ring-1 ring-accent/30">{tenant.disclaimer}</p>
+            <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-accent bg-subtle px-3 py-2 text-[13px] text-muted">
+              <InfoIcon className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
+            </p>
           </div>
         </section>
 
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_16rem]">
-          <article className="min-w-0">
+          <article className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-8">
             {toc.length >= 3 && (
-              <details className="mb-6 rounded-xl bg-white p-4 text-sm ring-1 ring-black/5 lg:hidden">
+              <details className="mb-6 rounded-[4px] border border-line p-4 text-sm lg:hidden">
                 <summary className="cursor-pointer font-semibold">On this page</summary>
                 <ul className="mt-2 space-y-1.5">
                   {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="text-brand hover:underline">{t.text}</a></li>)}
@@ -69,10 +72,10 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
             <div className="sticky top-28 space-y-6">
               {toc.length >= 3 && (
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ink/45">On this page</div>
-                  <ul className="mt-3 space-y-2 border-l border-black/10 text-sm">
+                  <div className="text-[13px] font-semibold uppercase tracking-wide text-muted">On this page</div>
+                  <ul className="mt-3 space-y-2.5 border-l border-line text-sm">
                     {toc.map((t) => (
-                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l border-transparent pl-3 text-ink/65 hover:border-brand hover:text-brand">{t.text}</a></li>
+                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-ink/75 hover:border-accent hover:text-brand">{t.text}</a></li>
                     ))}
                   </ul>
                 </div>
@@ -82,14 +85,18 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         </div>
 
         {relatedDocs.length > 0 && (
-          <section className="border-t border-black/5 bg-white">
-            <div className="mx-auto max-w-6xl px-4 py-10">
-              <h2 className="text-lg font-bold tracking-tight">Related</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-labelledby="related-h" className="mx-auto max-w-6xl px-4 pb-12">
+            <div>
+              <h2 id="related-h" className="border-b-2 border-brand pb-2 text-lg font-bold">Related</h2>
+              {/* gap-px over a border-coloured background draws the dividers */}
+              <div className="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
                 {relatedDocs.map((d) => d && (
-                  <a key={d.slug} href={hrefFor(d)} className="min-w-0 rounded-2xl bg-surface p-5 transition hover:bg-brand/5 hover:ring-1 hover:ring-brand/20">
-                    <div className="font-semibold">{d.title}</div>
-                    {d.effective_date && <div className="mt-1 text-xs text-ink/50">Effective {formatDate(d.effective_date)}</div>}
+                  <a key={d.slug} href={hrefFor(d)} className="group flex min-w-0 items-start justify-between gap-2 bg-white px-4 py-4 hover:bg-subtle">
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-brand group-hover:underline">{d.title}</span>
+                      {d.effective_date && <span className="num mt-0.5 block text-[13px] text-muted">Effective {formatDate(d.effective_date)}</span>}
+                    </span>
+                    <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                   </a>
                 ))}
               </div>

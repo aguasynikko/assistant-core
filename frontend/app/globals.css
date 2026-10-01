@@ -1,24 +1,49 @@
 @import "tailwindcss";
 
-/* Tenant colours are set as CSS variables on <body> (app/layout.tsx) from the backend's tenant config. */
+/* Tenant colours are set as CSS variables on <body> (app/layout.tsx) from the backend's tenant config.
+   Neutral and status colours are the same for every tenant. */
 @theme inline {
   --color-brand: var(--brand-primary);
   --color-brand-contrast: var(--brand-primary-contrast);
   --color-accent: var(--brand-accent);
   --color-surface: var(--brand-surface);
   --color-ink: var(--brand-text);
+
+  --color-line: #d5dbe3;        /* borders and dividers */
+  --color-subtle: #f1f3f6;      /* table headers, assistant messages */
+  --color-muted: #5a6472;       /* secondary text */
+  --color-positive: #1d6b44;    /* credits, current */
+  --color-negative: #b42318;    /* past due, errors */
+  --color-warning: #8a5a00;
+
+  --font-sans: var(--font-body), "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-panel: 6px;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 15px;
 }
 
 body {
   background: var(--brand-surface);
   color: var(--brand-text);
-  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-html {
-  scroll-behavior: smooth;
+h1, h2, h3 { text-wrap: balance; }
+
+/* One visible focus style everywhere. */
+:where(a, button, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
 }
 
+/* Amounts and dates line up in columns. */
+.num { font-variant-numeric: tabular-nums; }
+
+/* Chat typing indicator (the only animation). */
 @keyframes blink {
   0%, 80%, 100% { opacity: 0.2; }
   40% { opacity: 1; }
@@ -27,9 +52,9 @@ html {
 .typing span:nth-child(2) { animation-delay: 0.2s; }
 .typing span:nth-child(3) { animation-delay: 0.4s; }
 
-@keyframes fade {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .typing span { animation: none; opacity: 0.6; }
 }
 
 .no-scrollbar { scrollbar-width: none; }

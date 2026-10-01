@@ -15,8 +15,8 @@ export default async function DashboardPage() {
       <main className="flex-1">
         <Dashboard tenant={tenant} />
       </main>
-      <footer className="border-t border-black/5 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-ink/50">{tenant.disclaimer} All account data is synthetic.</div>
+      <footer className="border-t border-line bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-5 text-[13px] text-muted">{tenant.disclaimer} All account data is synthetic.</div>
       </footer>
       <ChatWidget tenant={tenant} suggestions={tenant.app_suggestions} inApp />
     </div>

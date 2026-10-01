@@ -2,7 +2,7 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { CardIcon, ChatIcon, HomeIcon, LockIcon, PiggyIcon } from "./Icons";
+import { ChatIcon, InfoIcon, LockIcon } from "./Icons";
 import { openChat } from "./OpenChatButton";
 import type { Tenant } from "@/lib/tenant";
 
@@ -56,140 +56,178 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
       .catch(() => setError(true));
   }, [loggedIn]);
 
-  if (status === "loading") return <div className="mx-auto max-w-6xl px-4 py-16 text-ink/50">Loading…</div>;
+  if (status === "loading") return <div className="mx-auto max-w-6xl px-4 py-16 text-muted">Loading…</div>;
 
   if (!loggedIn) {
     return (
-      <div className="mx-auto grid max-w-6xl place-items-center px-4 py-20">
-        <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-black/5">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand text-brand-contrast"><LockIcon className="h-7 w-7" /></span>
-          <h1 className="mt-5 text-2xl font-bold tracking-tight">Online banking</h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink/60">
-            Log in to see your accounts, recent transactions and loans — and ask the assistant about them.
+      <div className="mx-auto grid max-w-6xl place-items-center px-4 py-16">
+        <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-line border-t-[3px] border-t-brand bg-white p-8">
+          <div className="flex items-center gap-3">
+            <LockIcon className="h-6 w-6 text-brand" />
+            <h1 className="text-2xl font-bold">Online banking</h1>
+          </div>
+          <p className="mt-3 leading-relaxed text-muted">
+            Log in to see your accounts, recent transactions and loans, and ask the assistant about them.
           </p>
           <button
             onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 font-semibold text-brand-contrast transition hover:brightness-110"
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-brand px-5 py-3 font-semibold text-brand-contrast hover:bg-brand/90"
           >
             <LockIcon className="h-4 w-4" /> Log in to online banking
           </button>
-          <p className="mt-4 text-xs text-ink/45">Demo: use one of the test customers (e.g. maria).</p>
+          <p className="mt-4 flex gap-2 border-t border-line pt-4 text-[13px] text-muted">
+            <InfoIcon className="mt-px h-4 w-4 shrink-0" />Demo: use one of the test customers (e.g. maria).
+          </p>
         </div>
       </div>
     );
   }
 
   const accounts = data?.accounts ?? [];
+  const loans = data?.loans ?? [];
   const total = accounts.reduce((s, a) => s + Number(a.current_balance), 0);
+  const owed = loans.reduce((s, l) => s + Number(l.outstanding_balance), 0);
+  const next = loans
+    .filter((l) => l.next_due_date && l.next_due_amount)
+    .sort((a, b) => (a.next_due_date! < b.next_due_date! ? -1 : 1))[0];
   const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
   const asOf = accounts[0]?.as_of;
+  const th = "px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-ink";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       {/* Welcome */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <p className="text-sm text-ink/55">{greeting(tenant)},</p>
-          <h1 className="text-3xl font-bold tracking-tight">{auth?.user?.name}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
+          <p className="num mt-1 text-sm text-muted">{asOf ? `Balances as of ${stamp(asOf, tenant)}` : "Loading your accounts…"}</p>
         </div>
         <button
           onClick={() => openChat()}
-          className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm ring-1 ring-brand/20 transition hover:bg-brand hover:text-brand-contrast"
+          className="inline-flex items-center gap-2 rounded-[4px] border border-brand/40 bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-subtle"
         >
           <ChatIcon className="h-4 w-4" /> Ask about your accounts
         </button>
       </div>
 
       {error && (
-        <div className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
+        <p role="alert" className="mt-6 border-l-[3px] border-negative bg-white px-4 py-3 text-sm text-negative">
           We couldn’t load your accounts right now. Please refresh, or log in again if your session expired.
-        </div>
+        </p>
       )}
 
-      {/* Total + accounts */}
-      <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="relative overflow-hidden rounded-3xl bg-brand p-6 text-brand-contrast shadow-lg shadow-brand/20">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/25 blur-2xl" />
-          <p className="relative text-sm text-white/70">Total deposits</p>
-          <p className="relative mt-2 text-3xl font-bold tracking-tight">{data ? peso(total) : "—"}</p>
-          <p className="relative mt-6 text-xs text-white/60">{asOf ? `As of ${stamp(asOf, tenant)}` : " "}</p>
+      {/* Summary: gap-px over a border-coloured background draws the dividers */}
+      <section aria-label="Summary" className="mt-6 grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line bg-line sm:grid-cols-3">
+        <div className="bg-white px-5 py-4">
+          <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Total deposits</p>
+          <p className="num mt-1 text-2xl font-bold text-brand">{data ? peso(total) : "—"}</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
-          {(data ? accounts : [null, null]).map((a, i) =>
-            a ? (
-              <div key={a.account_id} className="min-w-0 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand/5 text-brand">
-                    {a.type === "checking" ? <CardIcon className="h-5 w-5" /> : <PiggyIcon className="h-5 w-5" />}
-                  </span>
-                  <div>
-                    <div className="font-semibold">{a.product_name}</div>
-                    <div className="text-xs text-ink/50">•••• {a.number_last4}</div>
-                  </div>
-                </div>
-                <div className="mt-4 text-2xl font-bold tracking-tight">{peso(a.current_balance)}</div>
-                <div className="mt-0.5 text-xs text-ink/50">
-                  {a.available_balance !== a.current_balance ? `Available ${peso(a.available_balance)}` : "Available balance"}
-                </div>
-              </div>
-            ) : (
-              <div key={i} className="h-36 animate-pulse rounded-3xl bg-white ring-1 ring-black/5" />
-            ),
-          )}
+        <div className="bg-white px-5 py-4">
+          <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Loan balance</p>
+          <p className="num mt-1 text-2xl font-bold">{data ? peso(owed) : "—"}</p>
+        </div>
+        <div className="bg-white px-5 py-4">
+          <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Next loan payment</p>
+          <p className="num mt-1 text-2xl font-bold">{next ? peso(next.next_due_amount!) : "—"}</p>
+          {next && <p className="num text-[13px] text-muted">Due {dateOnly(next.next_due_date!)}</p>}
         </div>
       </section>
 
-      <section className="mt-6 grid gap-6 lg:grid-cols-3">
-        {/* Transactions */}
-        <div className="min-w-0 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 lg:col-span-2">
-          <h2 className="font-semibold">Recent transactions</h2>
-          <ul className="mt-3 divide-y divide-black/5">
-            {(data?.txs ?? []).map((t, i) => {
-              const credit = Number(t.amount) >= 0;
-              return (
-                <li key={i} className="flex items-center gap-4 py-3 text-sm">
-                  <span className="w-14 shrink-0 text-xs text-ink/50">{day(t.posted_at, tenant)}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{t.description}</div>
-                    <div className="text-xs text-ink/45">{productOf(t.account_id)} •••• {t.number_last4}</div>
-                  </div>
-                  <span className={`shrink-0 font-semibold tabular-nums ${credit ? "text-emerald-700" : "text-ink"}`}>
-                    {credit ? "+" : "−"}{peso(Math.abs(Number(t.amount)))}
-                  </span>
-                </li>
-              );
-            })}
-            {data && data.txs.length === 0 && <li className="py-6 text-sm text-ink/50">No recent transactions.</li>}
-            {!data && !error && <li className="py-6 text-sm text-ink/40">Loading…</li>}
-          </ul>
+      {/* Deposit accounts */}
+      <section aria-labelledby="acc-h" className="mt-6 rounded-[var(--radius-panel)] border border-line bg-white">
+        <h2 id="acc-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Deposit accounts</h2>
+        <div className="overflow-x-auto">
+          <table className="num w-full min-w-[34rem] border-collapse text-left text-[15px]">
+            <thead className="border-b-2 border-brand bg-subtle">
+              <tr>
+                <th scope="col" className={th}>Account</th>
+                <th scope="col" className={th}>Number</th>
+                <th scope="col" className={`${th} text-right`}>Available</th>
+                <th scope="col" className={`${th} text-right`}>Current</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {accounts.map((a) => (
+                <tr key={a.account_id}>
+                  <td className="px-4 py-3 font-semibold">{a.product_name}</td>
+                  <td className="px-4 py-3 text-muted">•••• {a.number_last4}</td>
+                  <td className="px-4 py-3 text-right">{peso(a.available_balance)}</td>
+                  <td className="px-4 py-3 text-right font-semibold">{peso(a.current_balance)}</td>
+                </tr>
+              ))}
+              {!data && !error && <tr><td colSpan={4} className="px-4 py-5 text-muted">Loading…</td></tr>}
+            </tbody>
+          </table>
         </div>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        {/* Transactions */}
+        <section aria-labelledby="tx-h" className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-white lg:col-span-2">
+          <h2 id="tx-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Recent transactions</h2>
+          <div className="overflow-x-auto">
+            <table className="num w-full min-w-[34rem] border-collapse text-left text-[15px]">
+              <thead className="border-b-2 border-brand bg-subtle">
+                <tr>
+                  <th scope="col" className={th}>Date</th>
+                  <th scope="col" className={th}>Description</th>
+                  <th scope="col" className={th}>Account</th>
+                  <th scope="col" className={`${th} text-right`}>Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {(data?.txs ?? []).map((t, i) => {
+                  const credit = Number(t.amount) >= 0;
+                  return (
+                    <tr key={i}>
+                      <td className="whitespace-nowrap px-4 py-3 text-muted">{day(t.posted_at, tenant)}</td>
+                      <td className="px-4 py-3">{t.description}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-[13px] text-muted">{productOf(t.account_id)} •••• {t.number_last4}</td>
+                      <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${credit ? "text-positive" : "text-ink"}`}>
+                        {credit ? "+" : "−"}{peso(Math.abs(Number(t.amount)))}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {data && data.txs.length === 0 && <tr><td colSpan={4} className="px-4 py-5 text-muted">No recent transactions.</td></tr>}
+                {!data && !error && <tr><td colSpan={4} className="px-4 py-5 text-muted">Loading…</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         {/* Loans */}
-        <div className="min-w-0 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-          <h2 className="font-semibold">Loans</h2>
-          <div className="mt-3 space-y-3">
-            {(data?.loans ?? []).map((l) => (
-              <div key={l.loan_id} className="rounded-2xl bg-surface p-4">
+        <section aria-labelledby="loan-h" className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-white">
+          <h2 id="loan-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Loans</h2>
+          <ul className="divide-y divide-line">
+            {loans.map((l) => (
+              <li key={l.loan_id} className="px-5 py-4">
                 <div className="flex items-center gap-2">
-                  <HomeIcon className="h-4 w-4 text-brand" />
-                  <span className="font-medium">{LOAN_NAMES[l.type] ?? l.type}</span>
-                  <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.status === "past_due" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
+                  <span className="font-semibold">{LOAN_NAMES[l.type] ?? l.type}</span>
+                  <span className={`ml-auto rounded-[3px] border px-1.5 py-px text-[12px] font-semibold uppercase tracking-wide ${l.status === "past_due" ? "border-negative/40 bg-negative/5 text-negative" : "border-positive/40 bg-positive/5 text-positive"}`}>
                     {l.status === "past_due" ? "Past due" : "Current"}
                   </span>
                 </div>
-                <div className="mt-2 text-xs text-ink/50">Outstanding balance · •••• {l.number_last4}</div>
-                <div className="text-xl font-bold tracking-tight">{peso(l.outstanding_balance)}</div>
-                {l.next_due_date && l.next_due_amount && (
-                  <div className="mt-2 text-xs text-ink/60">
-                    Next payment <span className="font-semibold text-ink">{peso(l.next_due_amount)}</span> due {dateOnly(l.next_due_date)}
-                  </div>
-                )}
-              </div>
+                <div className="num mt-0.5 text-[13px] text-muted">•••• {l.number_last4}</div>
+                <dl className="num mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-muted">Outstanding</dt>
+                  <dd className="text-right font-semibold">{peso(l.outstanding_balance)}</dd>
+                  {l.next_due_date && l.next_due_amount && (
+                    <>
+                      <dt className="text-muted">Next payment</dt>
+                      <dd className="text-right font-semibold">{peso(l.next_due_amount)}</dd>
+                      <dt className="text-muted">Due date</dt>
+                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dateOnly(l.next_due_date)}</dd>
+                    </>
+                  )}
+                </dl>
+              </li>
             ))}
-            {data && data.loans.length === 0 && <p className="text-sm text-ink/50">No loans.</p>}
-          </div>
-        </div>
-      </section>
+            {data && loans.length === 0 && <li className="px-5 py-5 text-sm text-muted">No loans.</li>}
+            {!data && !error && <li className="px-5 py-5 text-sm text-muted">Loading…</li>}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

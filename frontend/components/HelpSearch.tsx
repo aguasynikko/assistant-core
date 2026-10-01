@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DocIcon } from "./Icons";
+import { ChevronRightIcon, DocIcon, SearchIcon } from "./Icons";
 import { formatDate, HELP_GROUPS, hrefFor, type DocMeta } from "@/lib/content";
 
 // Help centre list with a search box over titles and section headings.
@@ -22,39 +22,45 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
 
   return (
     <div>
-      <div className="relative">
+      <label htmlFor="help-search" className="block text-sm font-semibold">Search the help centre</label>
+      <div className="relative mt-2 max-w-2xl">
+        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
         <input
+          id="help-search"
+          type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search help topics, e.g. dormant, fees, lost card, OTP"
-          className="w-full rounded-2xl bg-white px-5 py-4 text-base shadow-sm outline-none ring-1 ring-black/10 placeholder:text-ink/40 focus:ring-2 focus:ring-brand/40"
-          aria-label="Search the help centre"
+          placeholder="e.g. dormant, fees, lost card, OTP"
+          className="w-full rounded-[4px] border border-line bg-white py-3 pl-11 pr-4 text-base outline-none placeholder:text-ink/40 focus:border-brand focus:ring-1 focus:ring-brand"
         />
       </div>
 
       {groups.length === 0 && (
-        <p className="mt-8 text-sm text-ink/60">No topics match “{q}”. Try another word, or ask the assistant.</p>
+        <p className="mt-8 text-muted">No topics match “{q}”. Try another word, or ask the assistant.</p>
       )}
 
-      <div className="mt-8 space-y-10">
+      <div className="mt-10 space-y-10">
         {groups.map((g) => (
-          <section key={g.id}>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-ink/50">{g.title}</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <section key={g.id} aria-labelledby={`group-${g.id}`}>
+            <h2 id={`group-${g.id}`} className="border-b-2 border-brand pb-2 text-lg font-bold">{g.title}</h2>
+            {/* gap-px over a border-coloured background draws the dividers */}
+            <div className="grid gap-px border-b border-line bg-line sm:grid-cols-2">
               {g.items.map(({ doc, hits }) => (
-                <a key={doc.slug} href={hrefFor(doc)} className="group flex min-w-0 gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/5 text-brand"><DocIcon className="h-5 w-5" /></span>
-                  <span className="min-w-0">
-                    <span className="block font-semibold group-hover:text-brand">{doc.title}</span>
-                    {doc.effective_date && <span className="block text-xs text-ink/45">Effective {formatDate(doc.effective_date)}</span>}
+                <a key={doc.slug} href={hrefFor(doc)} className="group flex min-w-0 items-start gap-3 bg-white px-4 py-4 hover:bg-subtle">
+                  <DocIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-brand group-hover:underline">{doc.title}</span>
+                    {doc.effective_date && <span className="num block text-[13px] text-muted">Effective {formatDate(doc.effective_date)}</span>}
                     {(hits.length ? hits : doc.headings ?? []).slice(0, 3).length > 0 && (
-                      <span className="mt-2 block truncate text-xs text-ink/55">
+                      <span className="mt-1.5 block truncate text-[13px] text-muted">
                         {(hits.length ? hits : doc.headings ?? []).slice(0, 3).join(" · ")}
                       </span>
                     )}
                   </span>
+                  <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                 </a>
               ))}
+              {g.items.length % 2 === 1 && <span aria-hidden className="hidden bg-white sm:block" />}
             </div>
           </section>
         ))}
