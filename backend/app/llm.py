@@ -11,6 +11,7 @@ attributable to one model.
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from dataclasses import dataclass, field
 from typing import AsyncIterator
@@ -100,7 +101,9 @@ class LLM:
         `max_rate_limit_wait=0` fails immediately on a rate limit (live traffic); the default waits
         out short limits (eval runs)."""
         async def call():
-            return await litellm.acompletion(model=model, messages=messages, **kwargs)
+            # Only _retry_rate_limited decides how long to wait: litellm/provider-client retries
+            # honour long retry-after values and stalled each call ~2 minutes on a daily limit.
+            return await litellm.acompletion(model=model, messages=messages, num_retries=0, max_retries=0, **kwargs)
 
         resp = await _retry_rate_limited(call, max_wait=MAX_RATE_LIMIT_WAIT if max_rate_limit_wait is None
                                          else max_rate_limit_wait)
@@ -110,12 +113,21 @@ class LLM:
 MAX_RATE_LIMIT_WAIT = 120.0  # longer waits (e.g. a daily token limit) fail fast instead of hanging
 
 
+_TRY_AGAIN = re.compile(r"try again in\s+(?:(\d+)h)?\s*(?:(\d+)m(?!s))?\s*(?:([\d.]+)s)?", re.IGNORECASE)
+
+
 def _retry_after_seconds(exc: Exception, attempt: int) -> float:
     headers = getattr(getattr(exc, "response", None), "headers", None) or {}
     try:
         return float(headers.get("retry-after"))
     except (TypeError, ValueError):
-        return min(5.0 * 2 ** attempt, 60.0)
+        pass
+    # The exception often lacks the headers, but Groq's message says "Please try again in 4m13.584s".
+    m = _TRY_AGAIN.search(str(exc))
+    if m and any(m.groups()):
+        h, mins, secs = m.groups()
+        return int(h or 0) * 3600 + int(mins or 0) * 60 + float(secs or 0)
+    return min(5.0 * 2 ** attempt, 60.0)
 
 
 async def _retry_rate_limited(call, attempts: int = 6, max_wait: float = MAX_RATE_LIMIT_WAIT):

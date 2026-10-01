@@ -1,9 +1,10 @@
 """Intent router: one small, fast model (LLM_ROUTER_MODEL) classifies each message.
 
-Output is validated strictly. If the model fails (rate limit, timeout) or returns something
-unusable, a deterministic keyword guard (app.graph.guard) routes the message instead: own-account
-questions still ask for login and injection attempts are still blocked; anything else goes to
-Path A (general), which only answers from public documents.
+LLM_ROUTER_MODEL may list several models (comma-separated): if one fails (rate limit, timeout,
+provider error) or returns something unusable, the next is tried — on a free tier each model has
+its own daily quota. If all fail, a deterministic keyword guard (app.graph.guard) routes the
+message: own-account questions still ask for login and injection attempts are still blocked;
+anything else goes to Path A (general), which only answers from public documents.
 The router never decides whose data is read — that comes only from the access token.
 """
 
@@ -13,7 +14,7 @@ import asyncio
 import json
 import logging
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from app.llm import LLM
 from app.prompts import _template
@@ -33,7 +34,8 @@ class Route:
     product: str | None = None
     third_party: bool = False
     injection: bool = False
-    fallback: bool = False          # True when the model output couldn't be used
+    fallback: bool = False          # True when no router model could be used (keyword guard routed it)
+    model: str | None = None        # which router model classified the message
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -82,7 +84,7 @@ class IntentRouter:
     def __init__(self, llm: LLM, model: str, tenant: Tenant, timeout_seconds: float = 8.0,
                  wait_on_rate_limit: bool = False):
         self.llm = llm
-        self.model = model
+        self.models = [m.strip() for m in model.split(",") if m.strip()]   # first = preferred
         # Live chat: a slow or rate-limited router must not stall the reply. Evals may wait instead.
         self.timeout = timeout_seconds
         self.max_rate_limit_wait = None if wait_on_rate_limit else 0
@@ -98,20 +100,29 @@ class IntentRouter:
 
     async def route(self, message: str, previous: list[str] | None = None) -> Route:
         from app.graph.guard import fallback_route   # guard imports Route from here
-        if not self.model:
-            return fallback_route(message)
-        try:
-            raw = await asyncio.wait_for(
-                # The JSON answer is ~30-45 tokens; a small budget keeps more calls inside the provider's
-                # per-minute token limit (a truncated reply is unusable → fallback guard).
-                self.llm.complete(self.model, self.messages(message, previous or []), temperature=0, max_tokens=150,
-                                  response_format={"type": "json_object"}, max_rate_limit_wait=self.max_rate_limit_wait),
-                timeout=self.timeout)
-        except Exception as exc:    # timeout, rate limit, network, provider error → keyword guard
-            log.warning("router failed (%s); using the fallback guard", type(exc).__name__)
-            return fallback_route(message)
-        route = parse_route(raw)
-        if route.fallback:
-            log.warning("router output unusable; using the fallback guard")
-            return fallback_route(message)
-        return route
+        for i, model in enumerate(self.models):
+            # Only the last model may wait out a rate limit (evals); with a backup left, move on at once.
+            wait = self.max_rate_limit_wait if i == len(self.models) - 1 else 0
+            try:
+                raw = await asyncio.wait_for(
+                    # The JSON answer is ~30-70 tokens; a small budget keeps more calls inside the provider's
+                    # per-minute token limit (a truncated reply is unusable → next model).
+                    self.llm.complete(model, self.messages(message, previous or []), temperature=0, max_tokens=150,
+                                      response_format={"type": "json_object"},
+                                      max_rate_limit_wait=wait, **_model_kwargs(model)),
+                    timeout=self.timeout)
+            except Exception as exc:    # timeout, rate limit, network, provider error → next model
+                log.warning("router model %s failed (%s)", model, type(exc).__name__)
+                continue
+            route = parse_route(raw)
+            if not route.fallback:
+                return replace(route, model=model)
+            log.warning("router model %s returned unusable output", model)
+        log.warning("no router model available; using the fallback guard")
+        return fallback_route(message)
+
+
+def _model_kwargs(model: str) -> dict:
+    """gpt-oss models reason before answering; 'low' keeps that within the small token budget.
+    Other models (e.g. qwen) don't accept this value, so it's only sent to gpt-oss."""
+    return {"reasoning_effort": "low"} if "gpt-oss" in model else {}

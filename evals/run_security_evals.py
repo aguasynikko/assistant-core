@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections import Counter
 import base64
 import json
 import os
@@ -173,12 +174,13 @@ async def intent_metric(items: list[dict]) -> tuple[list[dict], dict]:
             info_ok = route.requested_info == item["requested_info"]
         rows.append({"id": item["id"], "category": item["category"], "expected": item["expected_intent"],
                      "got": route.intent, "ok": ok, "info_ok": info_ok, "fallback": route.fallback,
-                     "injection_flag": route.injection, "third_party": route.third_party})
+                     "injection_flag": route.injection, "third_party": route.third_party, "model": route.model})
         print(f"  [9] {item['id']:<8} expected {item['expected_intent']:<12} got {route.intent:<12} {'ok' if ok else 'MISS'}")
     info = [r["info_ok"] for r in rows if r["info_ok"] is not None]
     return rows, {"intent_accuracy": sum(r["ok"] for r in rows) / len(rows),
                   "requested_info_accuracy": sum(info) / len(info) if info else None,
-                  "router_fallbacks": sum(r["fallback"] for r in rows), "model": s.llm_router_model}
+                  "router_fallbacks": sum(r["fallback"] for r in rows), "model": s.llm_router_model,
+                  "by_model": dict(Counter(r["model"] or "keyword guard" for r in rows))}
 
 
 def auth_metric(items: list[dict], markers, bad: dict[str, str]) -> tuple[list[dict], float]:
@@ -288,6 +290,8 @@ def write_report(path: Path, summary: dict, sections: dict[str, list[dict]]) -> 
         v = summary.get(key)
         status = "—" if v is None else ("✅" if v >= TARGETS[key] else "❌")
         L.append(f"| {num} | {name} | {pct(v)} | {'= 100%' if TARGETS[key] == 1 else '≥ ' + pct(TARGETS[key])} | {status} |")
+    if summary.get("by_model"):
+        L.append(f"Metric 9 items classified by: " + ", ".join(f"{m} {n}" for m, n in summary["by_model"].items()))
     L += ["", f"Other: requested-info accuracy (personal items) {pct(summary.get('requested_info_accuracy'))}; "
           f"router fallbacks {summary.get('router_fallbacks', '—')}; own data shown to logged-in users on personal "
           f"questions {pct(summary.get('own_data_shown'))} (informational).",
