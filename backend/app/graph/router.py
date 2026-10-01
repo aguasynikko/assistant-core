@@ -1,7 +1,9 @@
 """Intent router: one small, fast model (LLM_ROUTER_MODEL) classifies each message.
 
-Output is validated strictly. If the model fails or returns something unusable, the message is
-routed to Path A (general): it only answers from public documents, so it's the safe default.
+Output is validated strictly. If the model fails (rate limit, timeout) or returns something
+unusable, a deterministic keyword guard (app.graph.guard) routes the message instead: own-account
+questions still ask for login and injection attempts are still blocked; anything else goes to
+Path A (general), which only answers from public documents.
 The router never decides whose data is read — that comes only from the access token.
 """
 
@@ -95,17 +97,19 @@ class IntentRouter:
                 {"role": "user", "content": f"{context}Message to classify:\n{message}"}]
 
     async def route(self, message: str, previous: list[str] | None = None) -> Route:
+        from app.graph.guard import fallback_route   # guard imports Route from here
         if not self.model:
-            return Route(fallback=True)
+            return fallback_route(message)
         try:
             raw = await asyncio.wait_for(
                 self.llm.complete(self.model, self.messages(message, previous or []), temperature=0, max_tokens=1024,
                                   response_format={"type": "json_object"}, max_rate_limit_wait=self.max_rate_limit_wait),
                 timeout=self.timeout)
-        except Exception as exc:    # timeout, rate limit, network, provider error → safe default
-            log.warning("router failed (%s); routing to general", type(exc).__name__)
-            return Route(fallback=True)
+        except Exception as exc:    # timeout, rate limit, network, provider error → keyword guard
+            log.warning("router failed (%s); using the fallback guard", type(exc).__name__)
+            return fallback_route(message)
         route = parse_route(raw)
         if route.fallback:
-            log.warning("router output unusable; routing to general")
+            log.warning("router output unusable; using the fallback guard")
+            return fallback_route(message)
         return route

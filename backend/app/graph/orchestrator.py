@@ -105,8 +105,9 @@ async def handle_message(deps: OrchestratorDeps, session_id: str, message: str, 
         return
 
     # general (also the safe default when the router fails); embedded instructions are ignored
-    # by Path A's prompt, which treats the question as data
-    async for event in answer_general(deps.path_a, message, language, trace):
+    # by Path A's prompt, which treats the question as data. Typed account/card numbers are masked
+    # before retrieval, the LLM and the trace (rule 5).
+    async for event in answer_general(deps.path_a, redact(message), language, trace, injection=route.injection):
         yield event
 
 

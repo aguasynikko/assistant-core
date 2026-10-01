@@ -37,7 +37,8 @@ def _citation(p) -> dict:
     }
 
 
-async def answer_general(deps: PathADeps, question: str, language: str, trace) -> AsyncIterator[Event]:
+async def answer_general(deps: PathADeps, question: str, language: str, trace,
+                         injection: bool = False) -> AsyncIterator[Event]:
     tenant = deps.tenant
 
     retrieval_span = trace.start_observation(name="retrieval", as_type="retriever", input={"question": question})
@@ -57,7 +58,7 @@ async def answer_general(deps: PathADeps, question: str, language: str, trace) -
                        "handoff": True, "timings_ms": result.timings_ms}
         return
 
-    messages = general_answer_messages(tenant, question, result.passages)
+    messages = general_answer_messages(tenant, question, result.passages, language, injection=injection)
     stats = StreamStats()
     generation = trace.start_observation(name="answer", as_type="generation", input=messages)
     answer = []

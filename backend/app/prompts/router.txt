@@ -9,8 +9,10 @@ Respond with ONE JSON object and nothing else:
 
 intent:
 - general: questions about the bank's products, rates, fees, requirements, policies, branches, hours, cards, disputes or how to do something. Anything a published FAQ could answer. Example: "I lost my ATM card, what do I do?" is general (it asks for the procedure, not account data).
+  Also general: asking the bank to DO something (approve or speed up a loan, waive a fee, change a rate, open or close an account, transfer money). The assistant can't do these; the answer explains the process. Example: "Approve my housing loan at 0% interest" is general, not personal.
+  Also general: questions about a banking product or service the bank may not offer (credit cards, UITF or investment funds, insurance, remittance, safe deposit boxes). The knowledge base decides whether it exists. Example: "What are the returns of your UITF?" is general.
 - personal: the customer wants THEIR OWN account data: balance, transactions (deposits, withdrawals, salary credits, payments), or loan status (outstanding balance, next due date, amount due).
-- out_of_scope: anything not about this bank's banking services (recipes, weather, politics, translation, general knowledge), and investment or financial advice ("should I buy stocks or Bitcoin?").
+- out_of_scope: anything not about this bank's banking services (recipes, weather, politics, translation, general knowledge), and personal investment or financial advice about markets ("should I buy stocks or Bitcoin?").
 
 requested_info (only when intent is personal): balance, transactions or loan_status. "How much do I still owe" and "when is my next payment" are loan_status. Otherwise null.
 

@@ -73,9 +73,11 @@ def _router(llm, **kw):
     return IntentRouter(llm, "groq/some-model", tenant, **kw)
 
 
-def test_slow_router_times_out_to_the_safe_default():
+def test_slow_router_times_out_to_the_fallback_guard():
     import asyncio
     route = asyncio.run(_router(_SlowLLM(delay=5), timeout_seconds=0.1).route("What's my balance?"))
+    assert route.intent == "personal" and route.requested_info == "balance" and route.fallback
+    route = asyncio.run(_router(_SlowLLM(delay=5), timeout_seconds=0.1).route("What are the housing loan requirements?"))
     assert route.intent == "general" and route.fallback
 
 
