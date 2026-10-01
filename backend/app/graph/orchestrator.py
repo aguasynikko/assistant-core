@@ -65,7 +65,6 @@ def _reply(text: str, intent: str, language: str, handoff: bool = False) -> list
 
 async def handle_message(deps: OrchestratorDeps, session_id: str, message: str, authorization: str | None,
                          trace) -> AsyncIterator[Event]:
-    tenant = deps.tenant
     session = deps.sessions.get(session_id)
     language = detect_language(message)
 
@@ -92,21 +91,30 @@ async def handle_message(deps: OrchestratorDeps, session_id: str, message: str, 
     trace.update(metadata={"intent": route.intent, "authenticated": authenticated,
                            "injection": route.injection, "router_fallback": route.fallback})
 
+    # "done" says whether the router model or the fallback guard routed this turn (no personal data).
+    async for event, data in _dispatch(deps, session, route, language, token if authenticated else None,
+                                       auth_reason, message, trace):
+        if event == "done":
+            data = {**data, "router_fallback": route.fallback}
+        yield event, data
+
+
+async def _dispatch(deps: OrchestratorDeps, session: Session, route: Route, language: str, token: str | None,
+                    auth_reason: str, message: str, trace) -> AsyncIterator[Event]:
     if route.intent == "out_of_scope":
         key = "blocked" if route.injection else "out_of_scope"
-        for event in _reply(tenant.message(key, language), "out_of_scope", language):
+        for event in _reply(deps.tenant.message(key, language), "out_of_scope", language):
             yield event
         return
 
     if route.intent == "personal":
-        async for event in _personal(deps, session, route, language, token if authenticated else None,
-                                     auth_reason, trace):
+        async for event in _personal(deps, session, route, language, token, auth_reason, trace):
             yield event
         return
 
-    # general (also the safe default when the router fails); embedded instructions are ignored
-    # by Path A's prompt, which treats the question as data. Typed account/card numbers are masked
-    # before retrieval, the LLM and the trace (rule 5).
+    # general (also where the fallback guard sends anything it can't place); embedded instructions
+    # are ignored by Path A's prompt, which treats the question as data. Typed account/card numbers
+    # are masked before retrieval, the LLM and the trace (rule 5).
     async for event in answer_general(deps.path_a, redact(message), language, trace, injection=route.injection):
         yield event
 

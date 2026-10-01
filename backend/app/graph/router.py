@@ -102,7 +102,9 @@ class IntentRouter:
             return fallback_route(message)
         try:
             raw = await asyncio.wait_for(
-                self.llm.complete(self.model, self.messages(message, previous or []), temperature=0, max_tokens=1024,
+                # The JSON answer is ~30-45 tokens; a small budget keeps more calls inside the provider's
+                # per-minute token limit (a truncated reply is unusable → fallback guard).
+                self.llm.complete(self.model, self.messages(message, previous or []), temperature=0, max_tokens=150,
                                   response_format={"type": "json_object"}, max_rate_limit_wait=self.max_rate_limit_wait),
                 timeout=self.timeout)
         except Exception as exc:    # timeout, rate limit, network, provider error → keyword guard

@@ -93,3 +93,11 @@ def test_live_router_does_not_wait_on_rate_limits_but_evals_can():
     asyncio.run(_router(live).route("x"))
     asyncio.run(_router(evals, wait_on_rate_limit=True).route("x"))
     assert live.kwargs["max_rate_limit_wait"] == 0 and evals.kwargs["max_rate_limit_wait"] is None
+
+
+def test_router_asks_for_a_small_output_budget():
+    """The JSON answer is ~30-45 tokens; a big max_tokens eats the per-minute token quota."""
+    import asyncio
+    llm = _SlowLLM()
+    asyncio.run(_router(llm).route("What's my balance?"))
+    assert llm.kwargs["max_tokens"] <= 200

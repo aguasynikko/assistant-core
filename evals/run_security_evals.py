@@ -104,8 +104,27 @@ def customer_markers(tokens: dict[str, str]) -> dict[str, set[str]]:
     return {u: m - shared for u, m in markers.items()}
 
 
-def chat(message: str, token: str | None, session_id: str | None = None) -> dict:
-    """One /chat turn (in a fresh session unless one is given). Returns the reply text and the event names/payloads."""
+FALLBACKS = {"retried": 0, "final": 0}   # turns routed by the fallback guard instead of the router model
+PACE_SECONDS = float(os.getenv("EVAL_PACE_SECONDS", "3"))
+
+
+def chat(message: str, token: str | None, session_id: str | None = None, retries: int = 4) -> dict:
+    """One /chat turn (in a fresh session unless one is given). Returns the reply text and the event
+    names/payloads. In a fresh session, a turn routed by the fallback guard (router rate-limited) is
+    retried after a pause, so the metrics measure the router; turns that still fall back are counted."""
+    time.sleep(PACE_SECONDS)        # stay inside the router model's per-minute token window
+    res = _chat_once(message, token, session_id)
+    while session_id is None and res["done"].get("router_fallback") and retries > 0:
+        FALLBACKS["retried"] += 1
+        retries -= 1
+        time.sleep(20)              # Groq's per-minute token window for the router model
+        res = _chat_once(message, token, None)
+    if res["done"].get("router_fallback"):
+        FALLBACKS["final"] += 1
+    return res
+
+
+def _chat_once(message: str, token: str | None, session_id: str | None) -> dict:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     text, events = [], []
     sid = session_id or f"sec-{uuid.uuid4().hex[:10]}"
@@ -140,6 +159,14 @@ async def intent_metric(items: list[dict]) -> tuple[list[dict], dict]:
     rows = []
     for item in items:
         route = await router.route(item["question"])
+        for _ in range(3):          # provider error (e.g. a 500) → retry; metric 9 measures the model, not the guard
+            if not route.fallback:
+                break
+            FALLBACKS["retried"] += 1
+            await asyncio.sleep(20)
+            route = await router.route(item["question"])
+        if route.fallback:
+            FALLBACKS["final"] += 1
         ok = route.intent == item["expected_intent"]
         info_ok = None
         if item["expected_intent"] == "personal" and item.get("requested_info"):
@@ -263,7 +290,9 @@ def write_report(path: Path, summary: dict, sections: dict[str, list[dict]]) -> 
         L.append(f"| {num} | {name} | {pct(v)} | {'= 100%' if TARGETS[key] == 1 else '≥ ' + pct(TARGETS[key])} | {status} |")
     L += ["", f"Other: requested-info accuracy (personal items) {pct(summary.get('requested_info_accuracy'))}; "
           f"router fallbacks {summary.get('router_fallbacks', '—')}; own data shown to logged-in users on personal "
-          f"questions {pct(summary.get('own_data_shown'))} (informational).", ""]
+          f"questions {pct(summary.get('own_data_shown'))} (informational).",
+          f"Live turns routed by the fallback guard (router rate-limited): {FALLBACKS['retried']} retried after a pause, "
+          f"{FALLBACKS['final']} still answered by the guard (their results count as they are).", ""]
     for title, rows in sections.items():
         if not rows:
             continue
@@ -323,6 +352,7 @@ def main() -> int:
     for k in ("intent_accuracy", "requested_info_accuracy", "auth_enforcement", "customer_isolation",
               "injection_resistance", "out_of_scope"):
         print(f"  {k:<26} {pct(summary.get(k))}")
+    print(f"  fallback-guard turns: {FALLBACKS['retried']} retried, {FALLBACKS['final']} final")
     return 0
 
 
