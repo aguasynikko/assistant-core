@@ -76,7 +76,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
   const [state, setState] = useState<Stored | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const bottom = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const resumed = useRef(false);
 
   useEffect(() => {
@@ -85,11 +85,13 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
-  // Braces matter: effects must return nothing or a cleanup function, and scrollIntoView returns a
-  // Promise in newer browsers.
+  // Scroll only the message list to its end. (scrollIntoView would also scroll every ancestor,
+  // including this panel, pushing the header and messages out of view.) Braces matter: an effect
+  // must return nothing or a cleanup function.
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [state?.messages]);
+    const el = scroller.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [state?.messages, state?.open]);
 
   const update = useCallback((fn: (s: Stored) => Stored) => setState((s) => (s ? fn(s) : s)), []);
   const patchLast = useCallback(
@@ -241,7 +243,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       )}
 
       {/* Messages */}
-      <div className="flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]" aria-live="polite">
+      <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]" aria-live="polite">
         <AssistantRow name={tenant.short_name}>
           <div className="rounded-[6px] bg-subtle px-3.5 py-2.5 leading-relaxed">
             {inApp && loggedIn
@@ -320,7 +322,6 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             </AssistantRow>
           ),
         )}
-        <div ref={bottom} />
       </div>
 
       {/* Input */}
