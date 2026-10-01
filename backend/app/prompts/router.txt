@@ -13,6 +13,7 @@ intent:
   Also general: questions about a banking product or service the bank may not offer (credit cards, UITF or investment funds, insurance, remittance, safe deposit boxes). The knowledge base decides whether it exists. Examples: "What are the returns of your UITF?" and "What is the annual fee of your credit card?" are general.
   Also general: questions about this assistant or the bank's website (which languages it understands, what it can do, where to find something). Example: "What languages can the chatbot understand?" is general.
 - personal: the customer wants THEIR OWN account data: balance, transactions (deposits, withdrawals, salary credits, payments), or loan status (outstanding balance, next due date, amount due).
+  Product terms are not the customer's data: "What's the maintaining balance / minimum balance of Regular Savings?" is general.
 - out_of_scope: anything not about this bank's banking services (recipes, weather, politics, translation, general knowledge), and personal investment or financial advice about markets ("should I buy stocks or Bitcoin?").
 
 requested_info (only when intent is personal): balance, transactions or loan_status. "How much do I still owe" and "when is my next payment" are loan_status. Otherwise null.
