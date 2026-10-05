@@ -5,7 +5,7 @@ Reusable AI customer assistant for retail banking, demoed as a fictional bank: P
 ## Sources of truth
 
 - **`CLAUDE.md`**: the plan. Read it fully at the start of every session: non-negotiable rules (Section 2), architecture, tech stack, current phase, and the Progress log. Work one phase task at a time; tick its checkbox and add a Progress log line when it is done.
-- **`README.md`**: how to run everything (Docker Compose, migrations, ingestion, tests, evals). Its commands are written for PowerShell; on Linux/WSL use the same commands with bash syntax.
+- **`README.md`**: quick start and a map of the docs. Procedures are in `docs/how-to/`, reference in `docs/reference/`. Commands are in bash; PowerShell variants are given where they differ.
 - **`docs/agents/`**: issue tracker (GitHub Issues, `gh`), triage labels, domain docs.
 
 ## Rules that bite
@@ -27,7 +27,7 @@ Section 2 of `CLAUDE.md` is binding. The ones most often broken by an innocent-l
 
 ## Verification
 
-Run the checks for the area you touched (commands in `README.md`):
+Run the checks for the area you touched (commands in `docs/how-to/run-tests-and-evals.md`):
 
 | Touched | Check |
 |---|---|
