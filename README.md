@@ -19,10 +19,12 @@ Install these tools before you start:
 
 | Tool | Use |
 |---|---|
-| Docker (Docker Desktop on Windows, with WSL 2) | Runs all the services |
+| Docker with BuildKit (Docker Desktop on Windows, with WSL 2) | Runs all the services. The Dockerfiles use `RUN --mount`, which needs BuildKit |
 | Git | Gets the code |
 | Python 3.12 | Runs the tests, the evals and the helper scripts on your computer |
 | Node.js 24 (LTS) | Runs the frontend checks on your computer |
+
+Docker Desktop (Windows, macOS) includes BuildKit. On Linux without Docker Desktop, install the buildx plugin. On Arch: `sudo pacman -S docker-buildx`. Check with `docker buildx version`.
 
 The computer must have a minimum of 8 GB of RAM. The first start downloads approximately 5 GB.
 
@@ -92,6 +94,28 @@ To set up a second computer, use [docs/setup-new-machine.md](docs/setup-new-mach
    The answer comes as a stream of events. The `citations` event shows the sources.
 
 To stop the services, use `docker compose down`. To also delete all local data, use `docker compose down -v`.
+
+### 3.1 Solve start problems
+
+| Message | Cause | Solution |
+|---|---|---|
+| `the --mount option requires BuildKit` | The buildx plugin is not installed | Install buildx (see section 1) |
+| `Bind for 0.0.0.0:5432 failed: port is already allocated` | Another program uses the port | Set `POSTGRES_PORT=5433` in `.env`. Scripts on your computer then use `localhost:5433` in `DATABASE_URL` |
+| `failed to bind host port 0.0.0.0:8080/tcp` | Another program (for example nginx) uses the Keycloak port | Stop that program. Do not change the Keycloak port: the token issuer `http://localhost:8080/...` is set in more than one place |
+| `invalid environment variable: =NAME` | A line in `.env` has no `=` or value | Correct the line. Compare `.env` with `.env.example` |
+
+The ports 3000, 8000, 8001 and 8002 are fixed in `docker-compose.yml`. To find the program that uses a port:
+
+```bash
+ss -ltnp | grep :<port>
+```
+
+PowerShell (the last number is the process ID):
+
+```powershell
+netstat -ano | findstr :<port>
+Get-Process -Id <process ID>
+```
 
 ---
 
@@ -291,7 +315,7 @@ The script sends 10 Filipino and Taglish banking questions to each model in `LAN
 | `ml-service` | http://localhost:8001 | Embeddings and reranker |
 | `account-service` | http://localhost:8002 | Mock account API. Accepts only a valid token |
 | `keycloak` | http://localhost:8080 | Login system (OIDC) |
-| `postgres` | localhost:5432 | Database with pgvector |
+| `postgres` | localhost:5432 (`POSTGRES_PORT` changes it) | Database with pgvector |
 | `ingestion`, `migrate`, `migrate-neon` | — | One-time jobs. Start them with `docker compose run --rm` |
 
 ### 6.2 Chat events
