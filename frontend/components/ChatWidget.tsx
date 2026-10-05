@@ -246,8 +246,8 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]" aria-live="polite">
         <AssistantRow name={tenant.short_name}>
           <div className="rounded-[6px] bg-subtle px-3.5 py-2.5 leading-relaxed">
-            {inApp && loggedIn
-              ? `Hi ${auth?.user?.name}! I can check your balances, transactions and loans, or answer questions about ${tenant.short_name}'s products. English or Filipino is fine.`
+            {loggedIn
+              ?`Hi ${auth?.user?.name}! I can check your balances, transactions and loans, or answer questions about ${tenant.short_name}'s products. English or Filipino is fine.`
               : tenant.greeting_en}
           </div>
         </AssistantRow>
@@ -255,7 +255,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
           <div>
             <div className="mb-2 text-[13px] font-semibold text-muted">Suggested questions</div>
             <div className="divide-y divide-line overflow-hidden rounded-[6px] border border-line">
-              {(suggestions ?? tenant.suggestions).map((q) => (
+              {(suggestions ?? (loggedIn ? tenant.app_suggestions : tenant.suggestions)).map((q) => (
                 <button key={q} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-brand hover:bg-subtle">
                   <span>{q}</span>
                   <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
