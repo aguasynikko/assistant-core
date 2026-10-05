@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/ruff-action@v4   # rules in ruff.toml
+
+  python-tests:
+    name: Backend + account-service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres   # throwaway CI database, synthetic data only
+          POSTGRES_DB: assistant
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/assistant
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/assistant
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            account-service/pyproject.toml
+      - run: pip install -e "backend[dev]" -e "account-service[dev]"
+      - name: Apply migrations
+        run: for f in db/migrations/*.sql; do psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f"; done
+      # The DB-backed tests skip when Postgres is missing; in CI a skip would hide a
+      # tenant-filtering or customer-isolation regression, so any skip fails the job.
+      - name: Backend tests
+        working-directory: backend
+        run: python -m pytest -rs | tee pytest.out && ! grep -q SKIPPED pytest.out
+      - name: Account-service tests (auth enforcement, customer isolation)
+        working-directory: account-service
+        run: python -m pytest -rs | tee pytest.out && ! grep -q SKIPPED pytest.out
+
+  ingestion-and-content:
+    name: Ingestion tests + eval set check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Docling (and torch) load lazily and aren't needed by these tests.
+      - run: pip install pytest pyyaml
+      - name: Ingestion tests
+        working-directory: ingestion
+        run: python -m pytest tests
+      - name: Eval set sources and key facts
+        run: python evals/check_eval_set.py
+
+  frontend:
+    name: Frontend typecheck + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build

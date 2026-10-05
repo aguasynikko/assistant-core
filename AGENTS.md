@@ -36,6 +36,9 @@ Run the checks for the area you touched (commands in `README.md`):
 | ingestion | `python -m pytest tests` in `ingestion/` |
 | frontend | `npm run typecheck` and `npm run build` in `frontend/`, then a browser check at http://localhost:3000 |
 | tenant docs or eval set | `python evals/check_eval_set.py` |
+| any Python | `uvx ruff check .` (rules in `ruff.toml`) |
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these except the evals on every pull request. When writing a PR body with the `pr` skill, cite the CI run (`gh pr checks`) under Evidence.
 
 **LLM quota is scarce.** Groq's free tier allows ~200k tokens per model per day, shared by live chat and evals. Run evals only on the items you changed (`--ids`), never with `--judge` or `--no-cache` unless the user asks, and never in the 24 h before a rehearsal or demo.
 
