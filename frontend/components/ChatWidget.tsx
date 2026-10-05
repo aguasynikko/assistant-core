@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
 import { ChatIcon, ChevronRightIcon, CloseIcon, DocIcon, HeadsetIcon, LockIcon, MailIcon, PhoneIcon, RefreshIcon, SendIcon } from "./Icons";
 import { OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { citationHref } from "@/lib/content";
 import type { Tenant } from "@/lib/tenant";
 
 type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string };
@@ -280,12 +281,18 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
                 <div className="mt-2 border-l-2 border-line pl-3">
                   <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Sources</div>
                   <ul className="mt-1 space-y-1">
-                    {m.citations.map((c, j) => (
-                      <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-ink">
-                        <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-                        <span>{c.title}{c.effective_date ? <span className="num text-muted"> · Effective {c.effective_date}</span> : null}</span>
-                      </li>
-                    ))}
+                    {m.citations.map((c, j) => {
+                      const href = citationHref(c);
+                      return (
+                        <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-ink">
+                          <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                          <span>
+                            {href ? <a href={href} className="font-semibold text-brand hover:underline">{c.title}</a> : c.title}
+                            {c.effective_date ? <span className="num text-muted"> · Effective {c.effective_date}</span> : null}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

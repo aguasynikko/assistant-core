@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ChatWidget from "./ChatWidget";
 import DocBlocks from "./DocBlocks";
 import { ChevronRightIcon, DocIcon, InfoIcon } from "./Icons";
@@ -13,6 +13,8 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
   const [tenant, page, all] = await Promise.all([getTenant(), getContentPage(slug), getContentList()]);
   if (!page) notFound();
   const { doc, blocks, toc, related } = page;
+  // One address per document: products under /products, the rest under /help.
+  if ((area === "products") !== (doc.doc_type === "product")) redirect(hrefFor(doc));
   const segment = area === "products" ? segmentOf(tenant, slug) : undefined;
 
   // Related: same product family first, then other products of the same customer group.
