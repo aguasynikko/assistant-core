@@ -32,11 +32,15 @@ NOT_LOGGED = "[personal data: not logged]"
 
 CONFIRMATIONS = {"yes", "yep", "yeah", "ok", "okay", "sure", "go", "continue", "proceed", "please", "go ahead",
                  "oo", "opo", "sige", "tuloy", "po", "yes please", "sige po", "oo po", "okay po", "ok po"}
-_LONG_NUMBER = re.compile(r"\d(?:[\s-]?\d){7,}")
+# Between two digits of an account/card number: up to 3 separator characters — whitespace (incl.
+# non-breaking), any dash (hyphen, non-breaking hyphen, en/em dash, minus), dot, slash, underscore.
+# Commas are not separators, so amounts like "PHP 10,000,000" stay readable.
+_SEPARATOR = r"[\s\-‐-―−./_]{0,3}"
+_LONG_NUMBER = re.compile(rf"\d(?:{_SEPARATOR}\d){{7,}}")
 
 
 def redact(text: str) -> str:
-    """Masks digit runs of 8+ (account/card numbers) for logs and traces."""
+    """Masks digit runs of 8+ (account/card numbers), whatever the separator, for logs and traces."""
     return _LONG_NUMBER.sub("[number removed]", text)
 
 
