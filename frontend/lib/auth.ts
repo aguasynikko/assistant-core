@@ -40,6 +40,9 @@ export const authOptions: NextAuthOptions = {
       const expiresAt = typeof token.expiresAt === "number" ? token.expiresAt : 0;
       session.loggedIn = Boolean(token.accessToken) && expiresAt * 1000 > Date.now();
       session.expiresAt = expiresAt;
+      // Opaque login-system user id (not the customer number, not a token): lets the browser tell
+      // whose chat and account data it is holding (lib/owner.ts).
+      session.ownerKey = session.loggedIn && token.sub ? token.sub : null;
       return session;
     },
   },

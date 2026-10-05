@@ -140,6 +140,8 @@ python scripts/chat_demo.py --session s1 --user maria "yes"             # logged
 cd backend;   python -m pytest     # tenant-filtering tests need local Postgres running
 cd ingestion; python -m pytest tests
 cd account-service; python -m pytest   # security tests; need local Postgres + migrations
+python -m pytest ml-service/tests      # ml-service input limits (no torch needed)
+cd frontend; npm test                  # chat/dashboard data belongs to the logged-in customer
 ```
 
 ### Evals
