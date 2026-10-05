@@ -285,3 +285,35 @@ def test_done_event_says_whether_the_fallback_guard_routed_the_turn():
     d = deps(BALANCE)
     done = [data for e, data in run(d, "What's my balance?") if e == "done"][0]
     assert done["router_fallback"] is False
+
+
+# ---------------------------------------------------------------- issue #1: any separator
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("typed", [
+    "0012 3456 7890",            # spaces (already masked before)
+    "0012-3456-7890",            # hyphens (already masked before)
+    "0012.3456.7890",            # dots
+    "0012/3456/7890",            # slashes
+    "0012_3456_7890",            # underscores
+    "0012 – 3456 – 7890",  # en dash with spaces
+    "0012‑3456‑7890",  # non-breaking hyphen (what GPT-OSS and phones often produce)
+    "4111 1111 1111 1111",  # non-breaking spaces
+    "001234567890",              # no separator
+])
+def test_typed_account_numbers_are_masked_whatever_the_separator(typed):
+    masked = redact(f"my account is {typed}, is it a savings account?")
+    assert "[number removed]" in masked
+    assert not any(part in masked for part in ("0012", "3456", "7890", "4111", "1111"))
+
+
+@pytest.mark.parametrize("text", [
+    "What is the fee for PHP 2,000?",
+    "Can I borrow PHP 10,000,000 for my business?",
+    "Time deposit of 50,000 for 360 days",
+    "Minimum ADB is PHP 2,000.00",
+])
+def test_amounts_and_short_numbers_stay_readable(text):
+    assert redact(text) == text

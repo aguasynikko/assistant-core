@@ -17,8 +17,9 @@ import time
 
 import torch
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
 from sentence_transformers import CrossEncoder, SentenceTransformer
+
+from app.schemas import EmbedRequest, EmbedResponse, RerankRequest, RerankResponse
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
@@ -70,26 +71,6 @@ def reranker() -> CrossEncoder:
             model.model = _quantize(model.model)
             _reranker = model
     return _reranker
-
-
-class EmbedRequest(BaseModel):
-    texts: list[str] = Field(min_length=1, max_length=256)
-
-
-class EmbedResponse(BaseModel):
-    embeddings: list[list[float]]
-    dim: int
-    elapsed_ms: int
-
-
-class RerankRequest(BaseModel):
-    query: str
-    documents: list[str] = Field(min_length=1, max_length=100)
-
-
-class RerankResponse(BaseModel):
-    scores: list[float]
-    elapsed_ms: int
 
 
 @app.get("/health")

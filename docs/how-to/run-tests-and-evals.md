@@ -27,11 +27,12 @@ docker compose up -d postgres
 (cd backend && python -m pytest)
 (cd account-service && python -m pytest)
 (cd ingestion && python -m pytest tests)
+python -m pytest ml-service/tests   # input limits; needs no torch
 uvx ruff check .
-(cd frontend && npm ci && npm run typecheck && npm run build)
+(cd frontend && npm ci && npm test && npm run typecheck && npm run build)
 ```
 
-The GitHub workflow `.github/workflows/ci.yml` runs the same checks on each pull request.
+The GitHub workflow `.github/workflows/ci.yml` runs the lint, the backend, account-service and ingestion tests, and the frontend typecheck and build on each pull request. It does not run `ml-service/tests` or `npm test` yet.
 
 > **CAUTION:** If the database is not available, some tests are skipped. The skipped tests include the customer isolation tests. Make sure that the test output shows no skipped tests.
 

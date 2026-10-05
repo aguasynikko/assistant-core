@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
 import { ChatIcon, ChevronRightIcon, CloseIcon, DocIcon, HeadsetIcon, LockIcon, MailIcon, PhoneIcon, RefreshIcon, SendIcon } from "./Icons";
 import { OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { keepStoredChat, type OwnerKey } from "@/lib/owner";
 import { citationHref } from "@/lib/content";
 import type { Tenant } from "@/lib/tenant";
 
@@ -17,7 +18,8 @@ type Message = {
   handoff?: boolean;    // show the agent panel
   streaming?: boolean;
 };
-type Stored = { sessionId: string; messages: Message[]; pending: string | null; open: boolean };
+// owner: who the chat belongs to (lib/owner.ts) — null while it was used logged out.
+type Stored = { sessionId: string; messages: Message[]; pending: string | null; open: boolean; owner?: OwnerKey };
 
 function newSessionId() {
   return `web-${crypto.randomUUID()}`;
@@ -33,7 +35,7 @@ function load(): Stored {
       return { ...saved, open: Boolean(saved.pending) };
     }
   } catch {}
-  return { sessionId: newSessionId(), messages: [], pending: null, open: false };
+  return { sessionId: newSessionId(), messages: [], pending: null, open: false, owner: null };
 }
 
 // Minimal rendering for the backend's replies: **bold**, "- " list items, [n] citation markers.
@@ -74,6 +76,8 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 }) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
+  // Whose chat may be shown: undefined while the session is still loading.
+  const currentOwner: OwnerKey | undefined = status === "loading" ? undefined : loggedIn ? auth?.ownerKey ?? null : null;
   const [state, setState] = useState<Stored | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,6 +90,18 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+  // A saved chat belongs to the customer who had it. If someone else (or nobody) is logged in now,
+  // e.g. after a session expired on a shared computer, start a fresh chat and a fresh backend session.
+  const ownerOk = state !== null && currentOwner !== undefined && keepStoredChat(state.owner, currentOwner);
+  useEffect(() => {
+    if (!state || currentOwner === undefined) return;
+    if (!keepStoredChat(state.owner, currentOwner)) {
+      resumed.current = false;
+      setState({ sessionId: newSessionId(), messages: [], pending: null, open: false, owner: currentOwner });
+    } else if (currentOwner && state.owner !== currentOwner) {
+      setState((s) => (s ? { ...s, owner: currentOwner } : s));   // a logged-out chat continues after login
+    }
+  }, [state, currentOwner]);
   // Scroll only the message list to its end. (scrollIntoView would also scroll every ancestor,
   // including this panel, pushing the header and messages out of view.) Braces matter: an effect
   // must return nothing or a cleanup function.
@@ -158,12 +174,12 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 
   // Back from the login page: resend the question that needed login.
   useEffect(() => {
-    if (!state || status !== "authenticated" || !loggedIn || !state.pending || resumed.current) return;
+    if (!state || !ownerOk || status !== "authenticated" || !loggedIn || !state.pending || resumed.current) return;
     resumed.current = true;
     const pending = state.pending;
     update((s) => ({ ...s, pending: null, open: true }));
     void send(pending, state.sessionId);
-  }, [state, status, loggedIn, send, update]);
+  }, [state, ownerOk, status, loggedIn, send, update]);
 
   // "Ask" buttons elsewhere on the page open the widget, optionally with a question to send.
   const latest = useRef({ state, send, busy });
@@ -179,7 +195,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  if (!state) return null;
+  if (!state || !ownerOk) return null;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,7 +207,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 
   const newChat = () => {
     resumed.current = false;
-    setState({ sessionId: newSessionId(), messages: [], pending: null, open: true });
+    setState({ sessionId: newSessionId(), messages: [], pending: null, open: true, owner: currentOwner ?? null });
   };
 
   const support = tenant.support ?? {};

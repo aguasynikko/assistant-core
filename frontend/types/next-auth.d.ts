@@ -5,6 +5,7 @@ declare module "next-auth" {
   interface Session {
     loggedIn: boolean;
     expiresAt: number;
+    ownerKey: string | null;
   }
 }
 
