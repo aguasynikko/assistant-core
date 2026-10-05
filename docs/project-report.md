@@ -26,8 +26,9 @@
 12. [Key decisions](#12-key-decisions)
 13. [Problems found and fixed](#13-problems-found-and-fixed)
 14. [Known limitations and risks](#14-known-limitations-and-risks)
-15. [Next steps](#15-next-steps)
-16. [Appendix](#16-appendix)
+15. [On-premises deployment (generalized)](#15-on-premises-deployment-generalized)
+16. [Next steps](#16-next-steps)
+17. [Appendix](#17-appendix)
 
 ---
 
@@ -784,7 +785,163 @@ About **a week ahead of plan** (Checkpoint 5 was planned for Oct 13 and passed o
 
 ---
 
-## 15. Next steps
+## 15. On-premises deployment (generalized)
+
+The client's platform is not known yet. This section describes how the assistant moves into the
+bank's own data centre **without assuming a specific platform**: what changes, what stays the
+same, the options for each component, and the questions to answer with the bank first.
+
+### 15.1 Goal and principles
+
+- **No customer data leaves the bank.** Questions, documents, account data, logs and the AI
+  models all run inside the bank's network. No public AI service (such as Groq) is used.
+- **Same software, different settings.** The demo was built so that moving on-prem is mostly
+  configuration: every component is a container, every AI call goes through one module
+  (LiteLLM), and bank-specific content lives in a tenant folder.
+- **The bank's systems stay in charge.** Login is the bank's identity provider; account data
+  comes from the bank's systems through their approved interfaces; logs go where the bank's
+  policies say.
+- **Security rules carry over unchanged:** read-only account access, identity only from a
+  validated token, no personal figures in logs, answers only from approved documents.
+
+### 15.2 What changes and what stays the same
+
+| Component | Demo (today) | On-prem | Effort |
+|---|---|---|---|
+| AI models (answers + routing) | Groq cloud, free tier | **Open-weight model on the bank's GPU server**, served by an OpenAI-compatible inference server (e.g. vLLM; Ollama for a small pilot) | Configuration: model names and server address in `.env` (LiteLLM supports these servers); re-run evals |
+| Embeddings | `ml-service` container (CPU) | Same container; on a GPU or a larger CPU server; reranker can be switched on | None / configuration |
+| Knowledge index | Postgres + pgvector (container) | Bank-managed PostgreSQL with the `pgvector` extension, or the same container on a bank VM | Configuration; if the bank cannot run PostgreSQL, a different vector store needs an adapter |
+| Knowledge documents | Fictional sample documents | The bank's **approved public documents** (product sheets, fee schedules, FAQs, policies) | Content work + ingestion; document owners sign off |
+| Login | Keycloak (stand-in) | **The bank's identity provider** (OIDC; SAML through a bridge if needed), with MFA as the bank already does it | Configuration + one mapping: the token must carry the customer identifier |
+| Account data | Mock `account-service` | **Adapter** to the bank's core banking / API gateway / ESB / data warehouse (read-only) | Integration work (see 15.6) |
+| Website / app | Demo Next.js site | Chat widget embedded in the bank's website and/or online banking / mobile app | Integration work (front-end embed, single sign-on) |
+| Observability | Langfuse Cloud | Self-hosted Langfuse (open source) **or** the bank's own logging/monitoring stack | Configuration |
+| Hosting | Docker Compose on a laptop / Railway | One of the platform options below | Platform work |
+
+### 15.3 Platform options (choose with the bank)
+
+| Option | What it is | Good for | Notes |
+|---|---|---|---|
+| **A. Containers on virtual machines** | The same `docker-compose.yml` (or Podman) on 2–3 bank VMs plus one GPU server | Pilot; small teams; fastest path | Simple to run; scaling and failover are manual |
+| **B. Kubernetes / OpenShift** | Each service as a deployment (Helm charts or manifests), GPU node for the model server | Production; high availability; banks that already run a container platform | Needs the bank's platform team; the containers are already built for this |
+| **C. Bank's existing virtualization without containers** | Services installed directly on VMs (Python, Node, PostgreSQL) | Banks that do not allow containers | Possible but more work to install and patch; containers are recommended |
+
+Whatever the option, the same images are used for testing and production, and they are pulled
+from the bank's **internal container registry** (mirrored once), so servers need no internet
+access. Model weights are copied in once and verified (checksums).
+
+### 15.4 Reference architecture (network zones)
+
+```mermaid
+flowchart LR
+    subgraph Internet["Internet / customer devices"]
+        C["Customers<br/>browser or mobile app"]
+    end
+    subgraph DMZ["DMZ"]
+        WAF["Load balancer / WAF<br/>TLS termination"]
+        FE["Website + chat widget<br/>(or bank's existing site)"]
+    end
+    subgraph APP["Application zone"]
+        BE["Assistant backend<br/>orchestrator, router,<br/>guardrails"]
+        ML["Embeddings service"]
+        LLM["LLM inference server<br/>(GPU, OpenAI-compatible)"]
+        OBS["Observability<br/>(self-hosted or bank SIEM)"]
+    end
+    subgraph DATA["Data zone"]
+        PG[("PostgreSQL + pgvector<br/>knowledge index")]
+    end
+    subgraph CORE["Bank core systems"]
+        IDP["Bank identity provider<br/>(OIDC, MFA)"]
+        GW["API gateway / ESB"]
+        CBS["Core banking / loans / DWH"]
+    end
+
+    C -->|HTTPS| WAF --> FE
+    C -->|login| IDP
+    FE -->|chat API| BE
+    BE --> ML
+    BE --> LLM
+    BE --> PG
+    BE -->|"read-only, customer token"| GW --> CBS
+    BE -.->|"verify token"| IDP
+    BE -.->|"traces, no personal data"| OBS
+```
+
+- Only the DMZ is reachable from the internet; the backend, model server and database are not.
+- The backend is the only component that talks to the model server, the database and the bank's
+  APIs. All traffic is TLS inside the bank too, if its policy requires it.
+- No outbound internet access is needed at runtime.
+
+### 15.5 Hardware sizing (indicative — confirm with a load test)
+
+GPU needs depend on the chosen model and the number of people chatting at the same time.
+The figures below are starting points for planning a bill of materials, not commitments.
+
+| Tier | Purpose | Model server | Application servers | Database |
+|---|---|---|---|---|
+| **Pilot** | Internal users / a small customer group | 1 server with 1 data-centre GPU (about 48–80 GB GPU memory) running one answer model; the router can share it or use a smaller model | 1–2 VMs (8 vCPU, 16–32 GB RAM) for backend, embeddings, website | Existing PostgreSQL or 1 VM (4 vCPU, 16 GB RAM, SSD) |
+| **Production** | All customers, high availability | 2 GPU servers (for failover and capacity) | 2–3 VMs or a Kubernetes cluster with at least 2 replicas per service | Bank-managed PostgreSQL with replication and backups |
+
+Notes: smaller open-weight models (around 20B parameters) can run on a single mid-range GPU and
+may be enough for the router; larger models (around 100B) need a large-memory GPU. The final
+model is chosen by running **this project's eval suite** on the bank's hardware and documents.
+
+### 15.6 Integration work (the parts that are not just configuration)
+
+1. **Identity provider.** Register the assistant as an OIDC client in the bank's IdP; add the
+   customer identifier (as the core systems know it) as a claim in the access token; set the
+   audience, redirect URLs and token lifetime. The backend already validates issuer, audience,
+   expiry and signature from the IdP's published keys.
+2. **Account-data adapter.** Replace the mock `account-service` with a thin read-only adapter
+   that calls the bank's API gateway / ESB / core banking views for balances, recent
+   transactions and loan status. It keeps the same three operations the assistant already
+   uses, so the rest of the system does not change, and the customer isolation tests (metrics
+   11 and 12) are re-run against it. Two common patterns:
+   - the gateway accepts the customer's token directly (best: the bank's systems enforce access); or
+   - the adapter validates the token, takes the customer ID **only** from it, and calls the core
+     systems with a technical account limited to read-only queries for that customer.
+3. **Front-end embedding.** Add the chat widget to the bank's website and/or online banking.
+   Inside online banking the customer is already logged in, so the existing session is reused
+   (no second login).
+4. **Knowledge content.** Collect the bank's approved public documents, set metadata (title,
+   type, product, effective date) and ingest them; set up an owner and a review cycle so
+   expired documents are replaced (the ingestion job supersedes old versions safely).
+5. **Logging and monitoring.** Point traces and logs to the bank's tools; keep the existing rule
+   that no personal figures are logged (verified with the trace-audit script).
+
+### 15.7 Rollout plan
+
+| Step | What happens | Output |
+|---|---|---|
+| 1. Discovery | Answer the checklist in 15.8 with the bank's IT, security and business owners | Agreed target platform, integrations and scope |
+| 2. Environment | Provision servers/GPU, internal registry, database, network zones, secrets vault, TLS certificates | Empty environment that passes the bank's hardening checks |
+| 3. Install | Deploy the containers; load the chosen model; run health checks | Assistant running with sample content |
+| 4. Integrate | Connect the bank IdP and the account-data adapter; embed the widget in a test site | End-to-end flow in the test environment |
+| 5. Content | Ingest the bank's approved documents; update the tenant config (name, branding, greetings) | Assistant answers from the bank's content |
+| 6. Evaluate | Re-run the eval suite on the bank's model, hardware and documents; write bank-specific eval questions | Quality, security and latency report |
+| 7. Security review | Vulnerability assessment / penetration test, data-privacy review, model-risk review | Findings fixed and signed off |
+| 8. Pilot | Internal staff, then a limited customer group; monitor hand-offs and feedback | Go/no-go decision |
+| 9. Production | High-availability setup, support handover, runbooks, monitoring alerts | Live service |
+
+### 15.8 Discovery checklist (questions for the bank)
+
+| Area | Questions |
+|---|---|
+| Platform | VMs, Kubernetes/OpenShift, or both? Are containers allowed? Is there an internal container registry? |
+| GPU | Are GPU servers available or planned? Which GPU model and memory? Shared or dedicated? |
+| Network | Which zones (DMZ, application, data)? Is outbound internet blocked? Load balancer / WAF in use? |
+| Identity | Which identity provider (vendor, OIDC or SAML)? How is MFA done? Which customer identifier can be put in the token? |
+| Account data | Which systems hold balances, transactions and loans? Is there an API gateway / ESB? Can it accept customer tokens? Read-only access rules? |
+| Database | Is PostgreSQL supported? Can the `pgvector` extension be installed? Backup and replication standards? |
+| Content | Who owns the public documents? Formats (PDF, Word, web pages)? How often do they change? |
+| Channels | Public website, online banking, mobile app — which first? Who maintains each? |
+| Security & compliance | Data-privacy requirements, retention of chat logs, model-risk policy, VAPT requirements, audit logging |
+| Operations | Who runs the service day to day? Monitoring tools? Support hours and escalation to live agents? |
+| Languages | English and Filipino only, or more (e.g. regional languages)? |
+
+---
+
+## 16. Next steps
 
 **Phase 6 — Deploy (on hold until approved)**
 - Neon production database + ingestion; Railway services (frontend, backend, ml-service,
@@ -797,7 +954,7 @@ About **a week ahead of plan** (Checkpoint 5 was planned for Oct 13 and passed o
   demo script (`docs/demo-script.md`, starting from `docs/test-questions.md`); final eval run and
   a one-slide metrics summary; backup demo video; two clean rehearsals.
 
-**After the demo (recommended path)**
+**After the demo (recommended path — details in section 15)**
 - **On-prem at the bank:** open-weight model on bank GPUs (vLLM), the bank's identity provider
   instead of Keycloak, adapters to the real core-banking APIs. Thanks to the design (LiteLLM,
   tenant config, adapter-style tools), these are configuration and adapter changes, not a
@@ -806,9 +963,9 @@ About **a week ahead of plan** (Checkpoint 5 was planned for Oct 13 and passed o
 
 ---
 
-## 16. Appendix
+## 17. Appendix
 
-### 16.1 How to run
+### 17.1 How to run
 
 ```powershell
 copy .env.example .env                                  # fill in keys (Groq, Langfuse, Neon, AUTH_SECRET)
@@ -821,7 +978,7 @@ docker compose run --rm ingestion --tenant demo-bank    # load the documents
 Open http://localhost:3000. Full setup on a new machine: `docs/setup-new-machine.md`.
 Manual test questions with expected answers: `docs/test-questions.md`.
 
-### 16.2 Tests
+### 17.2 Tests
 
 | Suite | Count | Covers |
 |---|---|---|
@@ -829,7 +986,7 @@ Manual test questions with expected answers: `docs/test-questions.md`.
 | account-service | 41 | Token validation, customer isolation, read-only API, masking |
 | Ingestion | 15 | Chunking, cleaning, per-document chunk sizes |
 
-### 16.3 Evaluation commands
+### 17.3 Evaluation commands
 
 ```powershell
 python evals/run_evals.py                      # Path A, pinned model, no judge
@@ -839,13 +996,13 @@ python evals/run_security_evals.py             # metrics 9, 11–14 against the 
 python evals/check_traces.py                   # personal-data audit of traces and logs
 ```
 
-### 16.4 Reports referenced
+### 17.4 Reports referenced
 
 All in `evals/reports/`: `2026-09-28-1352-gpt-oss-120b.md` (judged), `2026-10-01-1747-traces.md`
 (trace audit), `2026-10-02-0224-gpt-oss-120b.md` (Path A), `2026-10-02-0317-security.md`
 (security), `2026-10-04-1117-security.md` (injection, out-of-scope).
 
-### 16.5 Glossary
+### 17.5 Glossary
 
 | Term | Meaning |
 |---|---|
