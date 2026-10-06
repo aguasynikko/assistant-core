@@ -43,3 +43,6 @@ graphify-out/
 
 # Windows download metadata
 *:Zone.Identifier
+
+# Word lock files
+~$*

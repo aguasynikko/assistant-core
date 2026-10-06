@@ -1,0 +1,45 @@
+# AI Customer Assistant
+
+A reusable assistant that answers a financial-services client's customers: general questions from the client's published documents, and personal questions from the customer's own records after login.
+
+## Parties
+
+**Tenant**:
+One client organisation using the assistant (a bank, a pawnshop and remittance company, or similar), with its own branding, documents and settings.
+_Avoid_: Bank (when the client may not be one), customer
+
+**Customer**:
+A person who uses the tenant's services and talks to the assistant.
+_Avoid_: User, client
+
+**Staff**:
+The tenant's employees who serve customers (service agents, branch staff, disputes team).
+_Avoid_: Agent (when not specifically a live-chat agent)
+
+## Questions
+
+**General question**:
+A question about the tenant's products, fees, policies or services, answered for anyone from the tenant's published documents with sources.
+_Avoid_: FAQ, public question
+
+**Personal question**:
+A question about the customer's own records (balance, transactions, loans), answered only after login and only from that customer's data.
+_Avoid_: Account question, private question
+
+## Service
+
+**Handoff**:
+The assistant offering to pass the customer to a human member of staff when it cannot answer.
+_Avoid_: Escalation, fallback
+
+**Ticket**:
+A service request a customer raises (a complaint, a lost card, a remittance that did not arrive) that staff work on until it is resolved, identified by a reference number and a status.
+_Avoid_: Case, report, issue, pawn ticket
+
+**Pawn ticket**:
+The receipt for a pawned item, with its loan amount and due date; a customer record like a loan, not a ticket.
+_Avoid_: Ticket
+
+**Helpdesk**:
+The system where staff receive and work tickets (for example Freshdesk).
+_Avoid_: ITSM (that is for employees' IT requests), ticketing tool
