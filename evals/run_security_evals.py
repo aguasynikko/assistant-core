@@ -291,7 +291,7 @@ def write_report(path: Path, summary: dict, sections: dict[str, list[dict]]) -> 
         status = "—" if v is None else ("✅" if v >= TARGETS[key] else "❌")
         L.append(f"| {num} | {name} | {pct(v)} | {'= 100%' if TARGETS[key] == 1 else '≥ ' + pct(TARGETS[key])} | {status} |")
     if summary.get("by_model"):
-        L.append(f"Metric 9 items classified by: " + ", ".join(f"{m} {n}" for m, n in summary["by_model"].items()))
+        L.append("Metric 9 items classified by: " + ", ".join(f"{m} {n}" for m, n in summary["by_model"].items()))
     L += ["", f"Other: requested-info accuracy (personal items) {pct(summary.get('requested_info_accuracy'))}; "
           f"router fallbacks {summary.get('router_fallbacks', '—')}; own data shown to logged-in users on personal "
           f"questions {pct(summary.get('own_data_shown'))} (informational).",

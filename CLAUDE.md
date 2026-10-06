@@ -521,6 +521,22 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 
 ---
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `aguasynikko/assistant-core` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root (created lazily). See `docs/agents/domain.md`.
+
+---
+
 ## 14. Progress log
 <!-- Add one line per completed task or decision: YYYY-MM-DD — what was done / decided -->
 - 2026-09-28 — Project plan created. Decisions: Option 2 hosting (Railway + Neon + Groq), fictional bank, deposits + loans, EN + FIL, no Crawl4AI for now.

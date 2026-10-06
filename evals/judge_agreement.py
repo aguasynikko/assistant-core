@@ -79,7 +79,7 @@ def make(report: Path, n: int, seed: int) -> None:
     for k, r in enumerate(sample, 1):
         cited = sorted({int(c) for c in re.findall(r"\[(\d+)\]", r["answer"])})
         shown = [(c, passages[r["question"]][c - 1]) for c in cited if 0 < c <= len(passages[r["question"]])]
-        L += [f"---", "", f"## {k}. {r['id']} — {r['question']}", "",
+        L += ["---", "", f"## {k}. {r['id']} — {r['question']}", "",
               f"**Reference:** {items[r['id']].get('reference_answer', '')}", "", "**Answer:**", "",
               "> " + r["answer"].replace("\n", "\n> "), "", "<details><summary>Cited passages</summary>", ""]
         for c, p in shown:

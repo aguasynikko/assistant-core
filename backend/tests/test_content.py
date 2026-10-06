@@ -192,7 +192,7 @@ def test_site_guide_is_up_to_date():
 
 def test_every_text_the_website_shows_from_the_config_is_in_the_knowledge_base():
     """A new config field shown on the site must be added to the site guide (or to _NOT_CONTENT)."""
-    from app.site_guide import FILE, render
+    from app.site_guide import render
     from app.tenants import load_tenant
     tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
     guide = render(tenant, ContentCatalog(str(REAL_TENANTS), "demo-bank"))

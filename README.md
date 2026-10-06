@@ -1,239 +1,103 @@
 # assistant-core
 
-Reusable AI customer assistant for retail banking, demoed as a fictional bank.
-General questions are answered from the bank's public documents with citations (Path A);
-personal questions (balance, transactions, loan status) require login and use read-only,
-customer-scoped tools (Path B). See [CLAUDE.md](CLAUDE.md) for the full plan and rules.
+assistant-core is an AI customer assistant for retail banks. It answers two types of questions:
 
-> Demo only — all bank content is sample content and all account data is synthetic.
+- **General questions** (products, fees, requirements). The assistant uses the public documents of the bank and shows its sources. The customer does not log in.
+- **Personal questions** (balance, transactions, loan status). The customer logs in first. The assistant then reads only the data of that customer, with read-only tools.
 
-## Prerequisites
+The demo uses a fictional bank. For a different bank, change the tenant configuration, not the code.
 
-- Docker Desktop (running)
-- Python 3.12 (host-side scripts only)
-- Node LTS (frontend, from Phase 4)
+> **WARNING:** This system is a demo. All bank content is sample content. All account data is synthetic. Do not put real customer data in this system.
 
-## Setup
+## Quick start
 
-```powershell
-copy .env.example .env      # then fill in the keys (see comments in the file)
+1. Install these tools:
+
+   | Tool | Note |
+   |---|---|
+   | Docker with BuildKit | Docker Desktop includes BuildKit. On Linux without Docker Desktop, install buildx (Arch: `sudo pacman -S docker-buildx`). |
+   | Git | |
+   | Python 3.12 | For tests, evals and scripts |
+   | Node.js 24 (LTS) | For the frontend checks |
+
+   The computer needs 8 GB of RAM. The first start downloads approximately 5 GB.
+
+2. Make your environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   PowerShell: `copy .env.example .env`
+
+3. Open `.env`. Write a value for each key. Make sure that `AUTH_SECRET` has a long random value.
+
+   > **CAUTION:** `.env` contains secret keys. Do not commit `.env` to Git.
+
+4. Start the database and apply the migrations:
+
+   ```bash
+   docker compose up -d postgres
+   docker compose run --rm migrate
+   ```
+
+5. Start all the services:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   The command stops when all services are healthy. The first start takes a long time, because the backend loads the embedding model.
+
+6. Ingest the knowledge documents:
+
+   ```bash
+   docker compose run --rm ingestion --tenant demo-bank
+   ```
+
+7. Open http://localhost:3000. The demo bank website shows.
+
+**Check:** Send a general question to the backend.
+
+```bash
+curl -N -X POST http://localhost:8000/chat -H "Content-Type: application/json" \
+  -d '{"session_id": "demo-1", "message": "What are the requirements for a housing loan?"}'
 ```
 
-Never commit `.env`.
+The answer comes as a stream of events. The `citations` event shows the sources.
 
-Setting up a second laptop: see [docs/setup-new-machine.md](docs/setup-new-machine.md).
+If a step fails, see [Solve start problems](docs/how-to/troubleshoot-start.md).
 
-## Database
+To stop the services, use `docker compose down`. To also delete all local data, use `docker compose down -v`.
 
-Start local Postgres (pgvector) and apply migrations:
+## Try the demo
 
-```powershell
-docker compose up -d postgres
-docker compose run --rm migrate
-```
+Keycloak is the login system for the demo. It is a substitute for the login system of the bank.
 
-Apply the same migrations to Neon (uses `NEON_DATABASE_URL` from `.env`):
-
-```powershell
-docker compose run --rm migrate-neon
-```
-
-Migrations live in `db/migrations/` and are applied in filename order, once each
-(tracked in the `schema_migrations` table). Add new ones as `002_<name>.sql`, `003_...`.
-
-Check the tables:
-
-```powershell
-docker compose exec postgres psql -U postgres -d assistant -c "\dt"
-```
-
-Reset local data completely: `docker compose down -v`.
-
-## Run the assistant (Phase 2: general questions)
-
-```powershell
-docker compose up -d postgres ml-service backend     # first start downloads ~4.5 GB of models
-docker compose run --rm migrate
-docker compose run --rm ingestion --tenant demo-bank  # parse, chunk, embed, store the docs
-```
-
-Ask a question (streams Server-Sent Events: `token`, `citations`, `handoff`, `done`):
-
-```powershell
-curl.exe -N -X POST http://localhost:8000/chat -H "Content-Type: application/json" `
-  -d '{\"session_id\": \"demo-1\", \"message\": \"What are the requirements for a housing loan?\"}'
-```
-
-Useful ingestion options: `--dry-run` (parse and chunk only, prints chunk sections),
-`--target neon` (writes to `NEON_DATABASE_URL`). Unchanged documents are skipped.
-
-## Demo website and chat widget (Phase 4)
-
-The whole stack starts with one command (first build takes a while):
-
-```powershell
-docker compose up -d          # returns when every service is healthy (backend waits for the model warm-up)
-```
-
-Open http://localhost:3000: the demo bank page (name, colours, logo, greeting and highlights come
-from `tenants/<id>/config.yaml` via the backend) with the chat widget. Personal questions show
-**Log in securely** → Keycloak sign-in (e.g. user `maria`) → back to the page, and the pending
-question is answered automatically. The access token stays on the Next.js server (encrypted
-httpOnly cookie); `/api/chat` there relays each turn to the backend and adds the token.
-
-`AUTH_SECRET` must be set in `.env` (any long random string).
-
-### Website pages (content-first)
-
-The site is a normal bank website; the assistant is a shortcut, not the centre. Pages:
-
-| Page | Content |
-|---|---|
-| `/` | Banners, quick actions, customer groups, security section |
-| `/personal`, `/business`, `/agri`, `/government` | One page per customer group (`segments` in the tenant config); cards link to product pages |
-| `/products/<slug>` | A product document, rendered from `tenants/<id>/docs/<slug>.*` |
-| `/help`, `/help/<slug>` | Help centre (search over titles and headings) and FAQ / fee / policy documents |
-| `/dashboard` | Mock online banking (logged in) |
-
-**Single source of truth:** the pages render the same documents the assistant answers from, via
-the backend (`GET /content`, `/content/{slug}`, `/content/{slug}/pdf`). Markdown docs are parsed
-directly; PDF docs are rendered from their HTML sources in `pdf-src/` and offered as a download.
-Facts (rates, fees, requirements) live only in the documents. The tenant config maps cards to
-documents by file name (`doc`, optional `section`), plus banners, quick links and the security
-section; a backend test fails if any of those links point to a missing document or section.
-
-## Login and account data (Phase 3)
-
-```powershell
-docker compose run --rm migrate                      # adds the accounts schema + synthetic data
-docker compose up -d keycloak account-service        # Keycloak takes ~30 s to become healthy
-```
-
-Keycloak (stand-in for the bank's login) imports `keycloak/realm-export.json` on start: realm
-`demo-bank`, browser client `chat-widget` (Auth Code + PKCE), a **dev-only** client
-`assistant-dev-cli` (password grant, for terminal tests; disable before deploying) and four test
-users with synthetic accounts:
-
-| User | Customer | Has |
+| User | Customer | Accounts |
 |---|---|---|
-| `maria` | cust-001 | savings, checking, housing loan |
-| `jose` | cust-002 | savings, time deposit, salary loan |
-| `ana` | cust-003 | savings, auto loan (past due) |
-| `carlo` | cust-004 | checking, SME loan |
+| `maria` | cust-001 | Savings, checking, housing loan |
+| `jose` | cust-002 | Savings, time deposit, salary loan |
+| `ana` | cust-003 | Savings, auto loan (past due) |
+| `carlo` | cust-004 | Checking, SME loan |
 
-Test password for all four: see `keycloak/realm-export.json` (demo accounts only).
-Admin console: http://localhost:8080 (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`).
+The password of each test user is in `keycloak/realm-export.json`.
 
-account-service (http://localhost:8002) only answers with a valid token and takes the customer
-from the token's `customer_id` claim.
+1. Open the chat on the website. Ask "What is my savings balance?".
+2. Click **Log in securely**. Log in as `maria`.
+3. The website opens again. The assistant sends your question again and shows the balance.
 
-Try the full flow from the terminal (backend, Keycloak and account-service running):
+For the mock online banking page, open http://localhost:3000/dashboard.
 
-```powershell
-python scripts/chat_demo.py --session s1 "What's my savings balance?"   # not logged in -> login_required
-python scripts/chat_demo.py --session s1 --user maria "yes"             # logged in -> resumes, shows balance
-```
+## Documentation
 
-### Tests
-
-```powershell
-cd backend;   python -m pytest     # tenant-filtering tests need local Postgres running
-cd ingestion; python -m pytest tests
-cd account-service; python -m pytest   # security tests; need local Postgres + migrations
-python -m pytest ml-service/tests      # ml-service input limits (no torch needed)
-cd frontend; npm test                  # chat/dashboard data belongs to the logged-in customer
-```
-
-### Evals
-
-Needs `postgres` and `ml-service` running and the docs ingested:
-
-```powershell
-python evals/run_evals.py                                   # pins the first model in LLM_ANSWER_CHAIN
-python evals/run_evals.py --model groq/openai/gpt-oss-20b   # pin another model
-python evals/run_evals.py --ids gen-004,gen-019             # re-test only some items
-python evals/run_evals.py --judge                           # milestone run: add the LLM judge
-```
-
-Routing and security (metrics 9, 11, 12, 14) run against the live stack (backend, Keycloak,
-account-service up); ~15 min because of Groq's per-minute limit, router model only:
-
-```powershell
-python evals/run_security_evals.py
-```
-
-To save free-tier quota: the judge is **off** unless you pass `--judge` (use it for checkpoint and
-final runs only), and LLM responses are cached in `evals/.cache/`, so re-running unchanged items
-costs nothing. Cached items are left out of latency; use `--no-cache` for a fresh latency run.
-
-Reports are written to `evals/reports/<date>-<model>.md` and uploaded to Langfuse.
-
-## Host-side scripts
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r scripts/requirements.txt
-```
-
-### Filipino / Taglish model test (Phase 0)
-
-```powershell
-python scripts/lang_test.py
-```
-
-Sends 10 Filipino/Taglish banking questions to every model in `LANG_TEST_MODELS` (via LiteLLM)
-and writes `scripts/lang_test_results.md` for manual scoring.
-
-## Tenant content and eval set
-
-Each tenant lives in `tenants/<tenant_id>/`:
-
-| Path | Purpose |
+| Document | Content |
 |---|---|
-| `config.yaml` | Name, logo, colours, greetings, languages, enabled tools, and all website text (product cards, banners, login options, security notes, contacts) |
-| `docs/` | Knowledge base documents (`.md` and `.pdf`) — what the assistant answers from |
-| `docs/site-guide.md` | **Generated** from `config.yaml` — everything the website shows, so the assistant knows it too. Don't edit by hand |
-| `docs.yaml` | Metadata for every file in `docs/` (title, doc type, product, effective date; optional `chunk_min_tokens`, 0 = one chunk per section) |
-| `pdf-src/` | HTML sources for the PDFs in `docs/` |
-
-**Everything the website shows must be in the knowledge base.** Facts (rates, fees, requirements)
-live only in the documents. Website text lives in `config.yaml`, never in the frontend code. After
-editing `config.yaml`, regenerate the site guide and re-ingest:
-
-```powershell
-cd backend; python -m app.site_guide --tenant demo-bank; cd ..
-docker compose run --rm ingestion --tenant demo-bank
-docker compose up -d --build backend frontend
-```
-
-A backend test fails if `site-guide.md` is out of date, or if a new text field in `config.yaml`
-is shown on the site but missing from the guide.
-
-Rebuild the PDFs after editing their HTML sources:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/build_pdfs.ps1
-```
-
-Validate the eval set after changing documents or questions (checks every expected source
-exists and every key fact appears in it):
-
-```powershell
-python evals/check_eval_set.py
-```
-
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| `backend/` | FastAPI + plain Python orchestrator (Phase 2+) |
-| `ml-service/` | Embeddings and reranker (Phase 2) |
-| `ingestion/` | Offline document ingestion CLI (Phase 2) |
-| `account-service/` | Mock accounts API with synthetic data (Phase 3) |
-| `frontend/` | Next.js demo bank page and chat widget (Phase 4) |
-| `keycloak/` | Realm export for the demo IdP (Phase 3) |
-| `db/` | SQL migrations and the migration runner |
-| `tenants/<id>/` | Per-tenant config and knowledge documents |
-| `evals/` | Eval set, runner and reports |
-| `scripts/` | Host-side helper scripts |
+| [How it works](docs/explanation/how-it-works.md) | The two paths and the security rules |
+| [Solve start problems](docs/how-to/troubleshoot-start.md) | BuildKit, port and `.env` errors |
+| [Manage the data](docs/how-to/manage-data.md) | Migrations and ingestion |
+| [Change the tenant content](docs/how-to/change-tenant-content.md) | Website text, documents, site guide, PDFs |
+| [Run the tests and evals](docs/how-to/run-tests-and-evals.md) | Python setup, tests, lint, evals |
+| [Services and API](docs/reference/services-and-api.md) | Services, ports, chat events, files, layout |
+| [Set up a second computer](docs/setup-new-machine.md) | Full setup on Windows |
+| [CLAUDE.md](CLAUDE.md) | The plan, the rules and the progress log |
