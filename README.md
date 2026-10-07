@@ -41,6 +41,12 @@ The demo uses a fictional bank. For a different bank, change the tenant configur
    docker compose run --rm migrate
    ```
 
+   The synthetic account data has fixed dates. Before a demo, move them up to today, so that questions about "this month" and loan due dates make sense. The command is safe to run more than once:
+
+   ```bash
+   docker compose run --rm refresh-demo-dates
+   ```
+
 5. Start all the services:
 
    ```bash
