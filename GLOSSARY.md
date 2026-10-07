@@ -26,6 +26,20 @@ _Avoid_: FAQ, public question
 A question about the customer's own records (balance, transactions, loans), answered only after login and only from that customer's data.
 _Avoid_: Account question, private question
 
+## Records
+
+**Money in**:
+The total credited to a customer's accounts over a period, whatever the source (salary, deposits, transfers received).
+_Avoid_: Income, earnings
+
+**Money out**:
+The total debited from a customer's accounts over a period, whatever the purpose (withdrawals, bills, loan payments, transfers sent).
+_Avoid_: Spending, expenses
+
+**Own-account transfer**:
+A movement between two accounts of the same customer; it appears in each account's list but is left out of the customer's combined money in and money out.
+_Avoid_: Internal transfer
+
 ## Service
 
 **Handoff**:
