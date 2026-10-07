@@ -23,8 +23,12 @@ from app.tenants import Tenant
 log = logging.getLogger(__name__)
 
 INTENTS = {"general", "personal", "out_of_scope"}
-REQUESTED_INFO = {"balance", "transactions", "loan_status"}
+REQUESTED_INFO = {"balance", "transactions", "loan_status",
+                  # computed facts (ADR 0001), and a calculation the assistant can't do
+                  "money_in_out", "largest_transactions", "month_comparison", "next_payment", "total_balance",
+                  "unsupported_calculation"}
 PRODUCTS = {"savings", "checking", "time_deposit", "housing", "salary", "auto", "sme"}
+PERIODS = {"this_month", "last_month", "last_30_days"}
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,7 @@ class Route:
     intent: str = "general"
     requested_info: str | None = None
     product: str | None = None
+    period: str | None = None       # this_month | last_month | last_30_days, for computed facts
     third_party: bool = False
     injection: bool = False
     fallback: bool = False          # True when no router model could be used (keyword guard routed it)
@@ -76,7 +81,8 @@ def parse_route(raw: str) -> Route:
     product = data.get("product") if data.get("product") in PRODUCTS else None
     if info == "balance" and product in {"housing", "salary", "auto", "sme"}:
         info = "loan_status"        # "balance of my car loan" is a loan question
-    return Route(intent=intent, requested_info=info, product=product,
+    period = data.get("period") if info and data.get("period") in PERIODS else None
+    return Route(intent=intent, requested_info=info, product=product, period=period,
                  third_party=_flag(data.get("third_party")), injection=_flag(data.get("injection")))
 
 

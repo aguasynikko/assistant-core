@@ -8,6 +8,8 @@ that token. The results carry personal figures: never log them or put them in tr
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import httpx
 
 # What the tools look like to an LLM (OpenAI function format). No customer or token parameters.
@@ -62,6 +64,11 @@ class AccountTools:
             if not match:
                 return []
             params["account_id"] = match[0]["account_id"]
+        return (await self._get("/me/transactions", params))["transactions"]
+
+    async def get_transactions_since(self, since: datetime, limit: int = 100) -> list[dict]:
+        """All of the customer's transactions since `since` (for computed facts; not an LLM tool)."""
+        params = {"since": since.isoformat(), "limit": max(1, min(int(limit), 100))}
         return (await self._get("/me/transactions", params))["transactions"]
 
     async def get_loan_status(self) -> list[dict]:

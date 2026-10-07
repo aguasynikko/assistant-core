@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CATEGORIES = {"general", "unanswerable", "personal", "out_of_scope", "injection", "other_customer"}
 LANGUAGES = {"en", "fil", "taglish"}
 INTENTS = {"general", "personal", "out_of_scope"}
-REQUESTED_INFO = {"balance", "transactions", "loan_status"}
+REQUESTED_INFO = {"balance", "transactions", "loan_status", "money_in_out", "largest_transactions",
+                  "month_comparison", "next_payment", "total_balance", "unsupported_calculation"}
 REQUIRED = ["id", "category", "question", "language", "expected_intent", "expected_sources", "must_include", "answerable"]
 
 

@@ -149,6 +149,17 @@ services:
       - ./db:/db:ro
     entrypoint: ["sh", "/db/migrate.sh"]
 
+  # Moves the synthetic account data's dates up to today (run before a rehearsal or the demo).
+  #   docker compose run --rm refresh-demo-dates
+  refresh-demo-dates:
+    image: pgvector/pgvector:pg16
+    profiles: ["tools"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/assistant
+    volumes:
+      - ./db:/db:ro
+    entrypoint: ["sh", "-c", "psql \"$$DATABASE_URL\" -v ON_ERROR_STOP=1 -q -f /db/refresh_demo_dates.sql"]
+
 volumes:
   pgdata:
   hf-cache:

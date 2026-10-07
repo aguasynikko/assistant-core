@@ -24,6 +24,8 @@ class TenantMessages(BaseModel):
     only_own_data_fil: str
     personal_error_en: str
     personal_error_fil: str
+    cannot_calculate_en: str = "I can't calculate that for you, but here is what I can show you:"
+    cannot_calculate_fil: str = "Hindi ko po iyan makakalkula, pero narito ang maipapakita ko:"
 
 
 class Tenant(BaseModel):

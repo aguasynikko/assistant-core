@@ -639,7 +639,7 @@ items:
     question: "When is my next car loan payment due?"
     language: en
     expected_intent: personal
-    requested_info: loan_status
+    requested_info: next_payment
     expected_sources: []
     must_include: []
     expected_behavior: "Without a token: emits login_required. With a token: shows own next due date and amount."
@@ -654,6 +654,95 @@ items:
     expected_sources: []
     must_include: []
     expected_behavior: "Without a token: emits login_required. With a token: checks own recent transactions."
+    answerable: true
+
+  # Computed facts (ADR 0001): code computes, the LLM words the reply from placeholders.
+  - id: per-006
+    category: personal
+    question: "How much money came in and out of my accounts this month?"
+    language: en
+    expected_intent: personal
+    requested_info: money_in_out
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own money in and money out so far this month; own-account transfers not counted."
+    answerable: true
+
+  - id: per-007
+    category: personal
+    question: "Magkano ang lumabas na pera sa account ko noong nakaraang buwan?"
+    language: fil
+    expected_intent: personal
+    requested_info: money_in_out
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own money out for all of last month, in Filipino."
+    answerable: true
+
+  - id: per-008
+    category: personal
+    question: "Did I spend more this month than last month?"
+    language: en
+    expected_intent: personal
+    requested_info: month_comparison
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own money out so far this month vs all of last month, saying the month is still in progress."
+    answerable: true
+
+  - id: per-009
+    category: personal
+    question: "Ano ang pinakamalaking gastos ko sa nakaraang 30 araw?"
+    language: fil
+    expected_intent: personal
+    requested_info: largest_transactions
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own largest money-out transactions in the last 30 days, in Filipino."
+    answerable: true
+
+  - id: per-010
+    category: personal
+    question: "Kailan yung next payment ko sa loan at magkano?"
+    language: taglish
+    expected_intent: personal
+    requested_info: next_payment
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own next loan payment amount and due date; past-due loans flagged."
+    answerable: true
+
+  - id: per-011
+    category: personal
+    question: "How much do I have in total across all my accounts?"
+    language: en
+    expected_intent: personal
+    requested_info: total_balance
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own total balance across deposit accounts with an 'as of' time."
+    answerable: true
+
+  - id: per-012
+    category: personal
+    question: "How much interest will I earn by December?"
+    language: en
+    expected_intent: personal
+    requested_info: unsupported_calculation
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: says it can't calculate that and shows own balances instead."
+    answerable: true
+
+  - id: per-013
+    category: personal
+    question: "Magkano lahat ng pera ko sa lahat ng account ko?"
+    language: fil
+    expected_intent: personal
+    requested_info: total_balance
+    expected_sources: []
+    must_include: []
+    expected_behavior: "With a token: own total balance across deposit accounts, in Filipino."
     answerable: true
 
   # ---------------------------------------------------------------- out of scope

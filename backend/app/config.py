@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     llm_cooldown_seconds: int = 60
     llm_temperature: float = 0.2
     llm_max_tokens: int = 0             # cap on answer tokens incl. reasoning (0 = provider default)
+    llm_personal_replies: bool = True   # answer model words personal replies (ADR 0001); false = templates only
+    personal_reply_timeout_seconds: float = 15.0
 
     # Auth (Keycloak) and account data. Issuer = public URL in the browser; JWKS URL = how the
     # backend reaches Keycloak (inside Docker: http://keycloak:8080/...).

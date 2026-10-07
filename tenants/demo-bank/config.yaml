@@ -193,3 +193,7 @@ messages:
   personal_error_fil: >-
     Pasensya na po, hindi ko maabot ang account system ngayon. Pakisubukan ulit mamaya, o maaari ko
     kayong ikonekta sa isang Demo Bank agent.
+  cannot_calculate_en: >-
+    I can't calculate that for you, but here is what I can show you:
+  cannot_calculate_fil: >-
+    Hindi ko po iyan makakalkula, pero narito ang maipapakita ko:

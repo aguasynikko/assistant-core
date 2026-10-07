@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -63,11 +64,14 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
 
     @app.get("/me/transactions")
     def transactions(request: Request, customer_id: str = Depends(current_customer),
-                     account_id: str | None = None, limit: int = Query(5, ge=1, le=20)):
+                     account_id: str | None = None, limit: int = Query(5, ge=1, le=100),
+                     since: datetime | None = None):
+        # `since` (ISO date-time with offset) + a larger `limit` let the assistant compute a period's
+        # money in / money out; still only this customer's transactions.
         store: AccountData = request.app.state.data
         if account_id and not store.owns_account(customer_id, account_id):
             raise HTTPException(404, "Account not found")   # same answer whether it exists or not
-        return {"transactions": store.transactions(customer_id, account_id, limit)}
+        return {"transactions": store.transactions(customer_id, account_id, limit, since)}
 
     @app.get("/me/loans")
     def loans(request: Request, customer_id: str = Depends(current_customer)):

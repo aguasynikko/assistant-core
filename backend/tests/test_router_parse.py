@@ -46,6 +46,18 @@ def test_flags_accept_only_true(value, expected):
     assert r.injection is expected and r.third_party is expected
 
 
+@pytest.mark.parametrize("info", ["money_in_out", "largest_transactions", "month_comparison", "next_payment",
+                                  "total_balance", "unsupported_calculation"])
+def test_computed_fact_types_are_accepted(info):
+    assert parse_route(f'{{"intent": "personal", "requested_info": "{info}"}}').requested_info == info
+
+
+def test_period_is_kept_only_when_valid_and_personal():
+    assert parse_route('{"intent": "personal", "requested_info": "money_in_out", "period": "last_month"}').period == "last_month"
+    assert parse_route('{"intent": "personal", "requested_info": "money_in_out", "period": "last_year"}').period is None
+    assert parse_route('{"intent": "general", "period": "last_month"}').period is None
+
+
 def test_route_has_no_customer_field():
     assert not any("customer" in f for f in Route().as_dict())
 

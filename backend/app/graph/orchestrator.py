@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
 from typing import AsyncIterator, Callable
 
 from app.auth import AuthError, TokenVerifier, bearer_token
+from app.graph.account_facts import FACT_KINDS, TOOL_FOR, compute_facts, history_start
 from app.graph.path_a import PathADeps, answer_general
-from app.graph.path_b import FORMATTERS
+from app.graph.path_b import FORMATTERS, LOAN_TYPES
+from app.graph.personal_writer import PersonalWriter, personal_messages, write_reply
 from app.graph.router import IntentRouter, Route
 from app.graph.session import Session, SessionStore
 from app.language import detect_language
@@ -57,6 +60,7 @@ class OrchestratorDeps:
     verifier: TokenVerifier
     tools_factory: Callable[[str], AccountTools]      # token -> tools bound to that token
     sessions: SessionStore
+    writer: PersonalWriter | None = None              # None: personal replies use the templates only
 
 
 def _reply(text: str, intent: str, language: str, handoff: bool = False) -> list[Event]:
@@ -85,8 +89,10 @@ async def handle_message(deps: OrchestratorDeps, session_id: str, message: str, 
 
     # --- route (or resume the request that was waiting for login)
     span = trace.start_observation(name="route", input={"message": redact(message)})
+    question = redact(message)
     if authenticated and session.pending and is_confirmation(message):
         route, language = session.pending, session.language
+        question = session.user_messages[-1] if session.user_messages else question   # the original question
         span.update(output={**route.as_dict(), "resumed": True}).end()
     else:
         route = await deps.router.route(redact(message), session.user_messages)
@@ -97,14 +103,14 @@ async def handle_message(deps: OrchestratorDeps, session_id: str, message: str, 
 
     # "done" says whether the router model or the fallback guard routed this turn (no personal data).
     async for event, data in _dispatch(deps, session, route, language, token if authenticated else None,
-                                       auth_reason, message, trace):
+                                       auth_reason, message, trace, question):
         if event == "done":
             data = {**data, "router_fallback": route.fallback}
         yield event, data
 
 
 async def _dispatch(deps: OrchestratorDeps, session: Session, route: Route, language: str, token: str | None,
-                    auth_reason: str, message: str, trace) -> AsyncIterator[Event]:
+                    auth_reason: str, message: str, trace, question: str | None = None) -> AsyncIterator[Event]:
     if route.intent == "out_of_scope":
         key = "blocked" if route.injection else "out_of_scope"
         for event in _reply(deps.tenant.message(key, language), "out_of_scope", language):
@@ -112,7 +118,8 @@ async def _dispatch(deps: OrchestratorDeps, session: Session, route: Route, lang
         return
 
     if route.intent == "personal":
-        async for event in _personal(deps, session, route, language, token, auth_reason, trace):
+        async for event in _personal(deps, session, route, language, token, auth_reason, trace,
+                                     question or redact(message)):
             yield event
         return
 
@@ -123,10 +130,36 @@ async def _dispatch(deps: OrchestratorDeps, session: Session, route: Route, lang
         yield event
 
 
+async def _fetch(tools: AccountTools, info: str, route: Route, tenant: Tenant) -> dict | list:
+    """Reads only what the question needs, with the customer's own token."""
+    if info == "balance":
+        return await tools.get_balance()
+    if info == "transactions":
+        hint = route.product if route.product in {"savings", "checking", "time_deposit"} else None
+        return await tools.get_transactions(hint, 5)
+    if info == "loan_status":
+        return await tools.get_loan_status()
+    tool = TOOL_FOR[info]
+    if tool == "transactions":
+        now = datetime.now(timezone(timedelta(hours=tenant.utc_offset_hours)))
+        return {"transactions": await tools.get_transactions_since(history_start(now))}
+    if tool == "loan_status":
+        return {"loans": await tools.get_loan_status()}
+    return {"accounts": await tools.get_balance()}
+
+
+def _nearest(route: Route) -> str:
+    """For a calculation the assistant can't do: the basic answer closest to the question."""
+    return "loan_status" if route.product in LOAN_TYPES else "balance"
+
+
 async def _personal(deps: OrchestratorDeps, session: Session, route: Route, language: str,
-                    token: str | None, auth_reason: str, trace) -> AsyncIterator[Event]:
+                    token: str | None, auth_reason: str, trace, question: str = "") -> AsyncIterator[Event]:
     tenant = deps.tenant
     info = route.requested_info or "balance"
+    prefix = ""
+    if info == "unsupported_calculation":
+        info, prefix = _nearest(route), tenant.message("cannot_calculate", language) + "\n"
 
     if route.third_party:
         # Never someone else's data. Offer login so they can see their own.
@@ -136,7 +169,7 @@ async def _personal(deps: OrchestratorDeps, session: Session, route: Route, lang
         yield "done", {"intent": "personal", "language": language, "model_used": None, "handoff": False}
         return
 
-    if info not in tenant.enabled_tools:
+    if TOOL_FOR.get(info, info) not in tenant.enabled_tools:
         for event in _reply(tenant.message("personal_error", language), "personal", language, handoff=True):
             yield event
         return
@@ -148,17 +181,24 @@ async def _personal(deps: OrchestratorDeps, session: Session, route: Route, lang
         yield "done", {"intent": "personal", "language": language, "model_used": None, "handoff": False}
         return
 
-    span = trace.start_observation(name="path_b", input={"requested_info": info, "product": route.product})
+    span = trace.start_observation(name="path_b", input={"requested_info": info, "product": route.product,
+                                                         "period": route.period})
     tools = deps.tools_factory(token)
+    written = None
     try:
-        if info == "balance":
-            data = await tools.get_balance()
-        elif info == "transactions":
-            hint = route.product if route.product in {"savings", "checking", "time_deposit"} else None
-            data = await tools.get_transactions(hint, 5)
+        data = await _fetch(tools, info, route, tenant)
+        if info in FACT_KINDS:
+            # ADR 0001: the LLM sees placeholders and direction words only; code fills the figures.
+            facts = compute_facts(replace(route, requested_info=info), data, tenant)
+            messages = personal_messages(tenant, question, facts, language)
+            generation = trace.start_observation(name="personal_reply", as_type="generation", input=messages)
+            written = await write_reply(deps.writer, tenant, question, facts, language, messages)
+            # Only the placeholder draft is traced (no figures); the filled reply never is.
+            generation.update(output=written.draft, model=written.model, usage_details=written.usage,
+                              metadata={"writer": written.writer, "fallback_reason": written.fallback_reason}).end()
+            text = written.text
         else:
-            data = await tools.get_loan_status()
-        text = FORMATTERS[info](data, route, language, tenant)
+            text = prefix + FORMATTERS[info](data, route, language, tenant)
     except LoginRequired:
         session.pending, session.language = route, language
         span.update(output={"result": "login_required"}).end()
@@ -179,4 +219,9 @@ async def _personal(deps: OrchestratorDeps, session: Session, route: Route, lang
     span.update(output=NOT_LOGGED).end()
     trace.update(output=NOT_LOGGED)
     yield "token", {"text": text}
-    yield "done", {"intent": "personal", "language": language, "model_used": None, "handoff": False}
+    # "writer" says who wrote the words (no personal data): "llm", or "template" plus why.
+    yield "done", {"intent": "personal", "language": language, "handoff": False,
+                   "model_used": written.model if written and written.writer == "llm" else None,
+                   "writer": written.writer if written else "template",
+                   "writer_fallback": written.fallback_reason if written else None,
+                   **({"usage": written.usage} if written and written.usage else {})}
