@@ -1,6 +1,6 @@
 import ChatWidget from "@/components/ChatWidget";
 import OpenChatButton from "@/components/OpenChatButton";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronRight, MessageSquare, ShieldCheck } from "lucide-react";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { formatDate } from "@/lib/content";
@@ -21,7 +21,7 @@ export default async function Home() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active="home" />
 
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <section className="border-b-[3px] border-brand-accent bg-primary text-primary-foreground">
           <div className="mx-auto max-w-6xl px-4 py-[clamp(2.25rem,6vw,3.75rem)]">
             <h1 className="max-w-3xl text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-tight">{tenant.hero?.title ?? tenant.name}</h1>
@@ -58,8 +58,10 @@ export default async function Home() {
                     {a.href ? (
                       <a href={a.href} className="mt-0.5 block font-semibold text-primary hover:underline">{a.title}</a>
                     ) : (
-                      <OpenChatButton ask={a.ask} icon={false} className="mt-0.5 block text-start font-semibold text-primary hover:underline">
-                        {a.title}
+                      // Asks the Assistant rather than opening a page: the icon says so before the click.
+                      <OpenChatButton ask={a.ask} icon={false} className="mt-0.5 flex items-baseline gap-1.5 text-start font-semibold text-primary hover:underline">
+                        <MessageSquare aria-hidden className="size-4 shrink-0 translate-y-0.5" />
+                        <span>{a.title}<span className="sr-only"> (asks the virtual assistant)</span></span>
                       </OpenChatButton>
                     )}
                     <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{a.text}</p>

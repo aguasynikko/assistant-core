@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ChatWidget from "@/components/ChatWidget";
 import OpenChatButton from "@/components/OpenChatButton";
@@ -9,6 +10,11 @@ import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ segment: string }> }): Promise<Metadata> {
+  const { segment } = await params;
+  return { title: (await getTenant()).segments.find((x) => x.id === segment)?.title };
+}
+
 // One page per customer group from the tenant config: /personal, /business, /agri, /government.
 export default async function SegmentPage({ params }: { params: Promise<{ segment: string }> }) {
   const { segment } = await params;
@@ -19,7 +25,7 @@ export default async function SegmentPage({ params }: { params: Promise<{ segmen
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active={s.id} />
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <section className="bg-primary text-primary-foreground">
           <div className="mx-auto max-w-6xl px-4 py-10">
             <nav aria-label="Breadcrumb" className="text-[13px] text-primary-foreground/70"><a href="/" className="hover:text-primary-foreground hover:underline">Home</a> <span aria-hidden>›</span> {s.label}</nav>

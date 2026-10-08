@@ -17,7 +17,7 @@ export default function DocBlocks({ blocks }: { blocks: Block[] }) {
             return <p key={i}><Inline text={b.text} /></p>;
           case "note":
             return (
-              <p key={i} className="border-l-[3px] border-brand-accent bg-muted px-4 py-3 text-[15px]"><Inline text={b.text} /></p>
+              <p key={i} className="rounded-[4px] border border-border bg-muted px-4 py-3 text-[15px]"><Inline text={b.text} /></p>
             );
           case "list": {
             const Tag = b.ordered ? "ol" : "ul";

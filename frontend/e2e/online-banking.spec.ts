@@ -105,6 +105,10 @@ test("a past-due loan shows an alert with next steps and a link to the repayment
   await expect(alert).toContainText(/\(02\) 8888-0000|call/i);
   const link = alert.getByRole("link");
   await expect(link).toHaveAttribute("href", /^\/(products|help)\/auto-loan#repayment/);
+  // The summary doesn't call the late payment the "next" one.
+  const summary = page.getByRole("region", { name: "Summary" });
+  await expect(summary).toContainText(/past due payment/i);
+  await expect(summary).not.toContainText(/next loan payment/i);
 });
 
 test("no alert when every loan is current", async ({ page }) => {

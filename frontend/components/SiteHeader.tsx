@@ -15,6 +15,9 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-white">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-[4px] focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-primary">
+        Skip to main content
+      </a>
       {tenant.utility_links.length > 0 && (
         <div className="hidden bg-primary text-[13px] text-primary-foreground/80 sm:block">
           <div className="mx-auto flex max-w-6xl items-center justify-end gap-6 px-4 py-1.5">

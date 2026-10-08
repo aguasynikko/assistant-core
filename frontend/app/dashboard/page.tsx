@@ -5,6 +5,7 @@ import { getContentList } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Online banking" };
 
 // Mock online banking: the logged-in customer's accounts, with the In-app assistant docked beside them. Shows the
 // same assistant working inside the bank's app, where the customer is already logged in.
@@ -13,7 +14,7 @@ export default async function DashboardPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active="banking" />
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <Dashboard tenant={tenant} docs={docs} />
       </main>
       <footer className="border-t border-border bg-white">

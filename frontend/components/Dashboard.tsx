@@ -77,7 +77,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   if (!loggedIn) {
     return (
       <div className="mx-auto grid max-w-6xl place-items-center px-4 py-16">
-        <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-border border-t-[3px] border-t-primary bg-white p-8">
+        <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-border bg-white p-8">
           <div className="flex items-center gap-3">
             <Lock aria-hidden className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold">Online banking</h1>
@@ -114,7 +114,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   // Phones: the number and account move under the name, and Available is left out (Current stays).
   const phoneHidden = "hidden sm:table-cell";
   const panel = "min-w-0 rounded-[var(--radius-panel)] border border-border bg-white";
-  const alertCls = "px-4 py-3 border-negative/40 border-l-[3px] border-l-negative bg-white *:[svg]:text-negative";
+  const alertCls = "px-4 py-3 border-negative/40 bg-white *:[svg]:text-negative";
 
   return (
     <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -125,10 +125,10 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
             <p className="num mt-1 text-sm text-muted-foreground">{asOf ? `Balances as of ${stamp(asOf, tenant)}` : error ? "Balances not available" : "Loading your accounts…"}</p>
           </div>
-          {/* Moves focus to the In-app assistant (beside the accounts, or below them on phones). */}
+          {/* Below xl: moves focus to the In-app assistant stacked under the accounts. From xl it sits beside them, so no button. */}
           <button
             onClick={() => openChat()}
-            className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted"
+            className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted xl:hidden"
           >
             <MessageSquare aria-hidden className="h-4 w-4" /> {tenant.assistant_label}
           </button>
@@ -195,9 +195,12 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <p className="num mt-1 text-2xl font-bold">{data ? peso(owed) : "—"}</p>
           </div>
           <div className="bg-white px-5 py-4">
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">Next loan payment</p>
-            <p className="num mt-1 text-2xl font-bold">{next ? peso(next.next_due_amount!) : "—"}</p>
-            {next && <p className="num text-[13px] text-muted-foreground">Due {dateOnly(next.next_due_date!)}</p>}
+            {/* The earliest payment may already be late: say so, as the past-due Alert above does. */}
+            <p className={`text-[13px] font-semibold uppercase tracking-wide ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
+              {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
+            </p>
+            <p className={`num mt-1 text-2xl font-bold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? peso(next.next_due_amount!) : "—"}</p>
+            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dateOnly(next.next_due_date!)}</p>}
           </div>
         </section>
 

@@ -37,7 +37,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active={segment?.id ?? (area === "help" ? "help" : undefined)} />
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <section className="border-b border-border bg-white">
           <div className="mx-auto max-w-6xl px-4 py-8">
             <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
@@ -62,7 +62,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
                 {tenant.assistant_label}
               </OpenChatButton>
             </div>
-            <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-brand-accent bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+            <p className="mt-5 flex max-w-3xl gap-2 rounded-[4px] border border-border bg-muted px-3 py-2 text-[13px] text-muted-foreground">
               <Info className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
             </p>
           </div>
@@ -71,7 +71,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_16rem]">
           <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8">
             {facts.length > 0 && (
-              <section aria-labelledby="key-facts-h" className="mbe-8 flex max-w-[72ch] flex-col gap-3 border-s-[3px] border-brand-accent bg-muted px-4 py-4">
+              <section aria-labelledby="key-facts-h" className="mbe-8 flex max-w-[72ch] flex-col gap-3 rounded-[4px] border border-border bg-muted px-4 py-4">
                 <h2 id="key-facts-h" className="text-base font-bold">Key facts</h2>
                 <dl className="grid gap-x-8 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
                   {facts.map((f) => (

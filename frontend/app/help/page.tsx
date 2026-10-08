@@ -7,6 +7,7 @@ import { getContentList } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Help centre" };
 
 export default async function HelpCentre() {
   const [tenant, docs] = await Promise.all([getTenant(), getContentList()]);
@@ -14,7 +15,7 @@ export default async function HelpCentre() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active="help" />
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <section className="bg-primary text-primary-foreground">
           <div className="mx-auto max-w-6xl px-4 py-10">
             <nav aria-label="Breadcrumb" className="text-[13px] text-primary-foreground/70"><a href="/" className="hover:text-primary-foreground hover:underline">Home</a> <span aria-hidden>›</span> Help centre</nav>

@@ -51,7 +51,7 @@ function renderInline(text: string, key: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|\[\d+(?:,\s*\d+)*\])/g);
   return parts.map((p, i) => {
     if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={`${key}-${i}`}>{p.slice(2, -2)}</strong>;
-    if (/^\[\d+(?:,\s*\d+)*\]$/.test(p)) return <sup key={`${key}-${i}`} className="ml-0.5 text-[10px] opacity-60">{p}</sup>;
+    if (/^\[\d+(?:,\s*\d+)*\]$/.test(p)) return <sup key={`${key}-${i}`} aria-hidden className="ml-0.5 text-[11px] text-muted-foreground">{p}</sup>; // the Source line names the source
     return <span key={`${key}-${i}`}>{p}</span>;
   });
 }
@@ -344,7 +344,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       {/* Thread */}
       <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={scroller} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain bg-white px-4 py-4 text-[15px] leading-relaxed">
-        <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-2 border-l-[3px] border-brand-accent pl-3">
+        <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-2">
           <p>{greeting[0]}</p>
           <p lang="fil" className="text-muted-foreground">{greeting[1]}</p>
         </article>
@@ -399,7 +399,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
                     </Alert>
                   )}
                   {m.login && !loggedIn && (
-                    <Alert role="note" className="border-l-[3px] border-l-primary">
+                    <Alert role="note" className="border-primary/40">
                       <Lock aria-hidden className="text-primary" />
                       <AlertTitle className="font-semibold text-primary">Secure login required</AlertTitle>
                       <AlertDescription className="flex flex-col gap-3 [&_p:not(:last-child)]:mb-0">
@@ -411,7 +411,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
                     </Alert>
                   )}
                   {m.handoff && (
-                    <Alert role="note" className="border-l-[3px] border-l-brand-accent">
+                    <Alert role="note">
                       <Headset aria-hidden className="text-primary" />
                       <AlertTitle className="font-semibold">Talk to an agent</AlertTitle>
                       <AlertDescription className="flex flex-col items-start gap-3 [&_p:not(:last-child)]:mb-0">
@@ -461,7 +461,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
+        <p className="mt-2 text-center text-xs leading-snug text-muted-foreground">{tenant.disclaimer}</p>
       </form>
       </>
   );

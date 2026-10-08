@@ -51,7 +51,7 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
                     <span className="block font-semibold text-primary group-hover:underline">{doc.title}</span>
                     {doc.effective_date && <span className="num block text-[13px] text-muted-foreground">Effective {formatDate(doc.effective_date)}</span>}
                     {(hits.length ? hits : doc.headings ?? []).slice(0, 3).length > 0 && (
-                      <span className="mt-1.5 block truncate text-[13px] text-muted-foreground">
+                      <span className="mt-1.5 line-clamp-2 text-[13px] text-muted-foreground">
                         {(hits.length ? hits : doc.headings ?? []).slice(0, 3).join(" · ")}
                       </span>
                     )}
