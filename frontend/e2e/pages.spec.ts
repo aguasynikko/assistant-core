@@ -86,7 +86,7 @@ test("focus ring is at least 3:1 against its background", async ({ page }) => {
   }
 });
 
-test.fixme("chat placeholder is at least 4.5:1 — on in #13", async ({ page }) => {
+test("chat placeholder is at least 4.5:1 — on in #13", async ({ page }) => {
   await page.goto("/");
   await launcher(page).click();
   await withContrast(page);
@@ -96,6 +96,60 @@ test.fixme("chat placeholder is at least 4.5:1 — on in #13", async ({ page }) 
     return c.ratio(getComputedStyle(el, "::placeholder").color, c.backgroundOf(el));
   });
   expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+// A canned SSE reply instead of the backend: no LLM call.
+const sse = (events: [string, unknown][]) => ({
+  headers: { "content-type": "text/event-stream" },
+  body: events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join(""),
+});
+
+test("Assistant greets and suggests questions in English and Filipino — #13", async ({ page }) => {
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  // The Filipino greeting is shown next to the English one, marked as Filipino for screen readers.
+  const filipino = dialog.locator('p[lang="fil"]').first();
+  await expect(filipino).toBeVisible();
+  expect((await filipino.innerText()).length).toBeGreaterThan(40);
+  await expect(dialog.locator('button[lang="fil"]').first()).toBeVisible();
+  expect(await dialog.locator("button:not([lang])", { hasText: "?" }).count(), "English suggestions").toBeGreaterThan(0);
+});
+
+test("an answer ends with a Source line linking to the cited section — #13", async ({ page }) => {
+  await page.route("**/api/chat", (route) => route.fulfill(sse([
+    ["token", { text: "Bring a valid ID and proof of income." }],
+    ["citations", { citations: [{ title: "Housing Loan", section: "Requirements", effective_date: "2026-08-01", source_uri: "housing-loan.pdf" }] }],
+    ["done", {}],
+  ])));
+  await page.goto("/");
+  await launcher(page).click();
+  await page.getByLabel("Your question").fill("Housing loan requirements?");
+  await page.getByRole("button", { name: "Send" }).click();
+  const answer = page.getByRole("dialog").getByRole("article", { name: /Assistant$/ }).last();
+  await expect(answer.getByText(/^Sources?$/)).toBeVisible();
+  await expect(answer).toContainText("Effective August 1, 2026");
+  const link = answer.getByRole("link", { name: /Housing Loan.*Requirements/ });
+  await expect(link).toHaveAttribute("href", "/help/housing-loan#requirements");
+  await link.click();
+  await expect(page).toHaveURL(/\/products\/housing-loan#requirements$/);
+  await expect(page.locator("#requirements")).toBeInViewport();
+});
+
+test("a failed answer offers Retry and an agent — #13", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/chat", (route) =>
+    ++calls === 1 ? route.fulfill({ status: 502, body: "" }) : route.fulfill(sse([["token", { text: "It is PHP 2,000." }], ["done", {}]])));
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  await page.getByLabel("Your question").fill("Magkano?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(dialog.getByText("Talk to an agent", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog.getByRole("article", { name: /Assistant$/ }).last()).toContainText("PHP 2,000");
+  await expect(dialog.getByRole("article", { name: "You" })).toHaveCount(1);
+  await expect(dialog.getByRole("button", { name: "Retry" })).toHaveCount(0);
 });
 
 test("launcher never covers the last content on phones — on in #12", async ({ page }) => {

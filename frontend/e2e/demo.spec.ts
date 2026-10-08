@@ -46,7 +46,7 @@ test("unanswerable question offers an agent", async () => {
 test("English FAQ is answered with a source", async () => {
   await ask("What are the requirements for a housing loan?");
   const chat = await lastAnswer();
-  await expect(chat.getByText("Sources")).toBeVisible(ANSWER);
+  await expect(chat.getByText(/^Sources?$/)).toBeVisible(ANSWER);
   await expect(chat.getByRole("link", { name: "Housing Loan" }).first()).toBeVisible();
 });
 

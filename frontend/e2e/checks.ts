@@ -25,9 +25,14 @@ export async function expectReadable(page: Page, width: number) {
  * `fg` may be translucent (e.g. text-foreground/40); it's blended over `bg` first.
  */
 export function contrastScript() {
+  // Any CSS colour (rgb, oklab, color-mix results…) to sRGB bytes, via a 1×1 canvas.
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
   const parse = (c: string) => {
-    const n = c.match(/[\d.]+/g)!.map(Number);
-    return { r: n[0], g: n[1], b: n[2], a: n[3] ?? 1 };
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return a ? { r: r, g: g, b: b, a: a / 255 } : { r: 0, g: 0, b: 0, a: 0 };
   };
   const lum = ({ r, g, b }: { r: number; g: number; b: number }) => {
     const ch = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);

@@ -19,7 +19,7 @@ export default async function DashboardPage() {
       <footer className="border-t border-border bg-white">
         <div className="mx-auto max-w-6xl px-4 py-5 text-[13px] text-muted-foreground">{tenant.disclaimer} All account data is synthetic.</div>
       </footer>
-      <ChatWidget tenant={tenant} suggestions={tenant.app_suggestions} inApp docked />
+      <ChatWidget tenant={tenant} inApp docked />
     </div>
   );
 }

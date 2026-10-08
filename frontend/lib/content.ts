@@ -57,10 +57,13 @@ export const slugifyHeading = (text: string) => text.toLowerCase().replace(/[^a-
 export function citationHref(c: { source_uri?: string; section?: string | null }) {
   const file = c.source_uri?.split("/").pop();
   if (!file) return null;
-  const label = (c.section ?? "").split(";")[0].replace(/\s*…$/, "").split(" > ").pop() ?? "";
-  const anchor = slugifyHeading(label);
+  const anchor = slugifyHeading(citationSection(c));
   return `/help/${slugOf(file)}${anchor ? `#${anchor}` : ""}`;
 }
+
+/** The cited section's heading, as the document page shows it (see citationHref). */
+export const citationSection = (c: { section?: string | null }) =>
+  (c.section ?? "").split(";")[0].replace(/\s*…$/, "").split(" > ").pop()?.trim() ?? "";
 
 export function formatDate(iso: string | null) {
   if (!iso) return null;
