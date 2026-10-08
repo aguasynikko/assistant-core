@@ -26,11 +26,11 @@ async function ask(question: string) {
   await send.click();
 }
 
-// The newest assistant message, once it has stopped streaming.
-// ponytail: finds messages as children of the live region; #12/#13 restructure the thread, update this then.
+// The newest assistant message, once it has stopped streaming. Each message is an article
+// labelled "<bank> Assistant" (the customer's are labelled "You").
 async function lastAnswer() {
   await expect(page.getByLabel("Typing")).toHaveCount(0, ANSWER);
-  return page.getByRole("dialog").locator("[aria-live] > div").last();
+  return page.getByRole("dialog").getByRole("article", { name: /Assistant$/ }).last();
 }
 
 test("out-of-scope question gets a polite decline", async () => {
