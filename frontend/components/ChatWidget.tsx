@@ -3,10 +3,11 @@
 import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
-import { ChatIcon, ChevronRightIcon, CloseIcon, DocIcon, HeadsetIcon, LockIcon, MailIcon, PhoneIcon, RefreshIcon, SendIcon } from "./Icons";
+import { ChevronRight, FileText, Headset, Lock, Mail, MessageSquare, Phone, RotateCcw, Send, X } from "lucide-react";
 import { OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { citationHref } from "@/lib/content";
 import type { Tenant } from "@/lib/tenant";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string };
 type Message = {
@@ -77,7 +78,12 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
   const [state, setState] = useState<Stored | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // Screen readers hear "Typing…" and then the finished answer, once; never the streaming text.
+  const [announcement, setAnnouncement] = useState("");
+  const [confirmingNewChat, setConfirmingNewChat] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const newChatRef = useRef<HTMLButtonElement>(null);
   const resumed = useRef(false);
 
   useEffect(() => {
@@ -106,6 +112,8 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       const question = text.trim();
       if (!question) return;
       setBusy(true);
+      setAnnouncement("Typing…");
+      let answer = "";
       update((s) => ({
         ...s,
         open: true,
@@ -133,7 +141,10 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             const dataLine = block.match(/^data: (.*)$/m)?.[1];
             if (!event || !dataLine) continue;
             const data = JSON.parse(dataLine);
-            if (event === "token") patchLast((m) => ({ ...m, text: m.text + data.text }));
+            if (event === "token") {
+              answer += data.text;
+              patchLast((m) => ({ ...m, text: m.text + data.text }));
+            }
             else if (event === "citations") patchLast((m) => ({ ...m, citations: data.citations }));
             else if (event === "handoff") patchLast((m) => ({ ...m, handoff: true }));
             else if (event === "login_required") {
@@ -143,6 +154,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
           }
         }
       } catch {
+        if (!answer) answer = "Sorry, something went wrong. Please try again.";
         patchLast((m) => ({
           ...m,
           text: m.text || "Sorry, something went wrong. Please try again.",
@@ -150,6 +162,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         }));
       } finally {
         patchLast((m) => ({ ...m, streaming: false }));
+        setAnnouncement(answer.replace(/\*\*/g, ""));
         setBusy(false);
       }
     },
@@ -179,7 +192,10 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  if (!state) return null;
+  // Below xl the launcher is a bar along the bottom; this spacer keeps it off the page's last
+  // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
+  const launcherSpacer = <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 xl:hidden" />;
+  if (!state) return launcherSpacer;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,52 +207,79 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 
   const newChat = () => {
     resumed.current = false;
+    setConfirmingNewChat(false);
+    setAnnouncement("");
     setState({ sessionId: newSessionId(), messages: [], pending: null, open: true });
+    inputRef.current?.focus();
+  };
+  const cancelNewChat = () => {
+    setConfirmingNewChat(false);
+    newChatRef.current?.focus();
+  };
+  const setOpen = (open: boolean) => {
+    if (!open) {
+      setConfirmingNewChat(false);
+      setAnnouncement("");
+    }
+    update((s) => ({ ...s, open }));
   };
 
   const support = tenant.support ?? {};
 
-  if (!state.open) {
-    return (
-      <button
-        onClick={() => update((s) => ({ ...s, open: true }))}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-[var(--radius-panel)] border border-primary-foreground/20 bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-lg shadow-black/20 hover:bg-primary/90"
-        aria-label={`Open the ${tenant.short_name} virtual assistant`}
-      >
-        <ChatIcon className="h-5 w-5" />
-        Ask {tenant.short_name}
-      </button>
-    );
-  }
-
-  const iconButton = "grid h-9 w-9 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground";
+  const iconButton = "grid size-11 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
 
   return (
-    <div
-      role="dialog"
-      aria-label={`${tenant.short_name} virtual assistant`}
-      className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl shadow-black/25 sm:bottom-5 sm:right-5 sm:h-[640px] sm:max-h-[88vh] sm:w-[400px] sm:rounded-[8px] sm:border sm:border-border"
-    >
+    <Sheet open={state.open} onOpenChange={setOpen}>
+      {launcherSpacer}
+      {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
+      <SheetTrigger
+        aria-label={`Ask ${tenant.short_name} virtual assistant`}
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 border-t-[3px] border-brand-accent bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:border-l-[3px] xl:border-t-0 xl:px-2.5 xl:py-4"
+      >
+        <MessageSquare aria-hidden className="size-5" />
+        <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">Ask {tenant.short_name}</span>
+      </SheetTrigger>
+
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
+        className="overflow-hidden border-border bg-white"
+      >
+      <span role="status" className="sr-only">{announcement}</span>
       {/* Header */}
       <div className="border-b-[3px] border-brand-accent bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
-          <ChatIcon className="h-6 w-6 shrink-0" />
+          <MessageSquare aria-hidden className="size-6 shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold">{tenant.short_name} Virtual Assistant</div>
-            <div className="truncate text-[13px] text-primary-foreground/70">English · Filipino</div>
+            <SheetTitle className="truncate text-base font-semibold text-primary-foreground">{tenant.short_name} Virtual Assistant</SheetTitle>
+            <SheetDescription className="truncate text-[13px] text-primary-foreground/70">English · Filipino</SheetDescription>
           </div>
-          <button onClick={newChat} title="New chat" aria-label="New chat" className={iconButton}>
-            <RefreshIcon className="h-5 w-5" />
+          <button
+            ref={newChatRef}
+            onClick={() => (state.messages.length ? setConfirmingNewChat(true) : newChat())}
+            title="New chat"
+            aria-label="New chat"
+            className={iconButton}
+          >
+            <RotateCcw aria-hidden className="size-5" />
           </button>
-          <button onClick={() => update((s) => ({ ...s, open: false }))} title="Close" aria-label="Close chat" className={iconButton}>
-            <CloseIcon className="h-5 w-5" />
-          </button>
+          <SheetClose title="Close" aria-label="Close chat" className={iconButton}>
+            <X aria-hidden className="size-5" />
+          </SheetClose>
         </div>
       </div>
+      {confirmingNewChat && (
+        <div role="group" aria-labelledby="new-chat-question" className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-3 text-[13px]">
+          <p id="new-chat-question" className="mr-auto text-foreground">Start a new chat? This conversation will be cleared.</p>
+          <button autoFocus onClick={newChat} className="rounded-[4px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">Start new chat</button>
+          <button onClick={cancelNewChat} className="rounded-[4px] border border-border bg-white px-3 py-1.5 font-semibold text-foreground hover:bg-muted">Cancel</button>
+        </div>
+      )}
       {loggedIn && (
         <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-[13px]">
           <span className="flex min-w-0 items-center gap-1.5 text-foreground">
-            <LockIcon className="h-4 w-4 shrink-0 text-positive" />
+            <Lock aria-hidden className="size-4 shrink-0 text-positive" />
             <span className="truncate">Secure session · {auth?.user?.name}</span>
           </span>
           <button onClick={logout} className="shrink-0 font-semibold text-primary hover:underline">Log out</button>
@@ -244,7 +287,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       )}
 
       {/* Messages */}
-      <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]" aria-live="polite">
+      <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]">
         <AssistantRow name={tenant.short_name}>
           <div className="rounded-[6px] bg-muted px-3.5 py-2.5 leading-relaxed">
             {loggedIn
@@ -259,7 +302,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
               {(suggestions ?? (loggedIn ? tenant.app_suggestions : tenant.suggestions)).map((q) => (
                 <button key={q} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
                   <span>{q}</span>
-                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </button>
               ))}
             </div>
@@ -267,9 +310,9 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         )}
         {state.messages.map((m, i) =>
           m.role === "user" ? (
-            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-[6px] bg-primary px-3.5 py-2.5 leading-relaxed text-primary-foreground">
-              <span className="sr-only">You: </span>{m.text}
-            </div>
+            <article key={i} aria-label="You" className="ml-auto w-fit max-w-[85%] rounded-[6px] bg-primary px-3.5 py-2.5 leading-relaxed text-primary-foreground">
+              {m.text}
+            </article>
           ) : (
             <AssistantRow key={i} name={tenant.short_name}>
               <div className="rounded-[6px] bg-muted px-3.5 py-2.5 leading-relaxed">
@@ -285,7 +328,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
                       const href = citationHref(c);
                       return (
                         <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-foreground">
-                          <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                          <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
                           <span>
                             {href ? <a href={href} className="font-semibold text-primary hover:underline">{c.title}</a> : c.title}
                             {c.effective_date ? <span className="num text-muted-foreground"> · Effective {c.effective_date}</span> : null}
@@ -299,7 +342,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
               {m.login && !loggedIn && (
                 <div className="mt-2 rounded-[6px] border border-border border-l-[3px] border-l-primary bg-white p-3.5">
                   <div className="flex items-center gap-2 font-semibold text-primary">
-                    <LockIcon className="h-4 w-4" /> Secure login required
+                    <Lock aria-hidden className="size-4" /> Secure login required
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
                     You’ll sign in on the {tenant.short_name} login page. We never ask for your password or OTP in chat.
@@ -308,21 +351,21 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
                     onClick={() => signIn("keycloak", { callbackUrl: window.location.pathname })}
                     className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                   >
-                    <LockIcon className="h-4 w-4" /> Log in securely
+                    <Lock aria-hidden className="size-4" /> Log in securely
                   </button>
                 </div>
               )}
               {m.handoff && (
                 <div className="mt-2 rounded-[6px] border border-border border-l-[3px] border-l-brand-accent bg-white p-3.5">
                   <div className="flex items-center gap-2 font-semibold">
-                    <HeadsetIcon className="h-4 w-4 text-primary" /> Talk to an agent
+                    <Headset aria-hidden className="size-4 text-primary" /> Talk to an agent
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">A live agent can help with this. (Demo: the handoff is simulated.)</p>
                   <ul className="num mt-2 space-y-1 text-[13px]">
                     {support.hotline && (
-                      <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0 text-primary" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
+                      <li className="flex items-center gap-2"><Phone aria-hidden className="size-4 shrink-0 text-primary" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
                     )}
-                    {support.email && <li className="flex items-center gap-2"><MailIcon className="h-4 w-4 shrink-0 text-primary" />{support.email}</li>}
+                    {support.email && <li className="flex items-center gap-2"><Mail aria-hidden className="size-4 shrink-0 text-primary" />{support.email}</li>}
                   </ul>
                 </div>
               )}
@@ -336,6 +379,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         <div className="flex items-stretch gap-2">
           <label htmlFor="chat-input" className="sr-only">Your question</label>
           <input
+            ref={inputRef}
             id="chat-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -348,20 +392,21 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             aria-label="Send"
             className="grid w-11 shrink-0 place-items-center rounded-[4px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-35"
           >
-            <SendIcon className="h-4 w-4" />
+            <Send aria-hidden className="size-4" />
           </button>
         </div>
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
       </form>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
 function AssistantRow({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <div className="max-w-[94%]">
-      <div className="mb-1 text-[12px] font-semibold text-muted-foreground">{name} Assistant</div>
+    <article aria-label={`${name} Assistant`} className="max-w-[94%]">
+      <div aria-hidden className="mb-1 text-[12px] font-semibold text-muted-foreground">{name} Assistant</div>
       <div className="min-w-0">{children}</div>
-    </div>
+    </article>
   );
 }

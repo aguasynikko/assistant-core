@@ -18,18 +18,50 @@ const launcher = (page: Page) => page.getByRole("button", { name: /virtual assis
 
 // ---- Checks the redesign switches on (expected failures until then) ----
 
-test.fixme("Assistant: Esc closes it, focus stays inside, focus returns to the launcher — on in #12", async ({ page }) => {
+test("Assistant: Esc closes it, focus stays inside, focus returns to the launcher — on in #12", async ({ page }) => {
   await page.goto("/");
   await launcher(page).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   for (let i = 0; i < 15; i++) {
     await page.keyboard.press("Tab");
+    // Base UI's focus trap wraps from a hidden guard on the next animation frame; read focus after it.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
     expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `focus left the Assistant after ${i + 1} Tab(s)`).toBe(true);
   }
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(launcher(page)).toBeFocused();
+});
+
+test("Assistant: screen readers hear 'Typing…' then the answer once; New chat asks first — #12", async ({ page }) => {
+  // A canned reply instead of the backend: no LLM call.
+  await page.route("**/api/chat", async (route) => {
+    await new Promise((r) => setTimeout(r, 300));
+    await route.fulfill({
+      headers: { "content-type": "text/event-stream" },
+      body: 'event: token\ndata: {"text":"It is **PHP 2,000**."}\n\nevent: done\ndata: {}\n\n',
+    });
+  });
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(page.getByLabel("Your question")).toBeFocused();
+  await page.getByLabel("Your question").fill("Magkano?");
+  await page.getByRole("button", { name: "Send" }).click();
+
+  const status = dialog.getByRole("status");
+  await expect(status).toHaveText("Typing…");
+  await expect(status).toHaveText("It is PHP 2,000.");
+  expect(await dialog.locator("[aria-live]:not([role=status])").count(), "the thread is not a live region").toBe(0);
+  await expect(dialog.getByRole("article", { name: /Assistant$/ }).last()).toContainText("PHP 2,000");
+
+  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog.getByRole("article", { name: "You" })).toHaveCount(1);
+  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("button", { name: "Start new chat" }).click();
+  await expect(dialog.getByRole("article", { name: "You" })).toHaveCount(0);
 });
 
 test.fixme("focus ring is at least 3:1 against its background — on in #11", async ({ page }) => {
@@ -65,7 +97,7 @@ test.fixme("chat placeholder is at least 4.5:1 — on in #13", async ({ page }) 
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 
-test.fixme("launcher never covers the last content on phones — on in #12", async ({ page }) => {
+test("launcher never covers the last content on phones — on in #12", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
   for (const path of Object.values(PAGES)) {
     await page.goto(path);
