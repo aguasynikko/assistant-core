@@ -31,7 +31,7 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="e.g. dormant, fees, lost card, OTP"
-          className="w-full rounded-[4px] border border-border bg-white py-3 pl-11 pr-4 text-base outline-none placeholder:text-foreground/40 focus:border-primary focus:ring-1 focus:ring-primary"
+          className="w-full rounded-[4px] border border-border bg-white py-3 pl-11 pr-4 text-base outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </div>
 
@@ -39,12 +39,11 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
         <p className="mt-8 text-muted-foreground">No topics match “{q}”. Try another word, or ask the assistant.</p>
       )}
 
-      <div className="mt-10 space-y-10">
+      <div className="mt-10 flex max-w-3xl flex-col gap-10">
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`group-${g.id}`}>
             <h2 id={`group-${g.id}`} className="border-b-2 border-primary pb-2 text-lg font-bold">{g.title}</h2>
-            {/* gap-px over a border-coloured background draws the dividers */}
-            <div className="grid gap-px border-b border-border bg-border sm:grid-cols-2">
+            <div className="divide-y divide-border border-b border-border">
               {g.items.map(({ doc, hits }) => (
                 <a key={doc.slug} href={hrefFor(doc)} className="group flex min-w-0 items-start gap-3 bg-white px-4 py-4 hover:bg-muted">
                   <FileText className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -60,7 +59,6 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
                   <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 </a>
               ))}
-              {g.items.length % 2 === 1 && <span aria-hidden className="hidden bg-white sm:block" />}
             </div>
           </section>
         ))}

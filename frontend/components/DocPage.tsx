@@ -5,7 +5,7 @@ import { ChevronRight, FileText, Info } from "lucide-react";
 import OpenChatButton from "./OpenChatButton";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
-import { formatDate, getContentList, getContentPage, hrefFor, segmentOf, slugOf } from "@/lib/content";
+import { formatDate, getContentList, getContentPage, HELP_GROUPS, hrefFor, segmentOf, slugOf } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 // A full document page (product, FAQ, fee schedule, policy), rendered from the tenant's docs.
@@ -16,12 +16,23 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
   // One address per document: products under /products, the rest under /help.
   if ((area === "products") !== (doc.doc_type === "product")) redirect(hrefFor(doc));
   const segment = area === "products" ? segmentOf(tenant, slug) : undefined;
+  // Key facts: the figure quoted from this document, and who the product is for (its whole-document row).
+  const forWhom = segment?.products.find((p) => slugOf(p.doc) === slug && !p.section)?.for_whom;
+  const facts = [
+    doc.key_figure && { term: doc.key_figure.label, detail: doc.key_figure.value, num: true },
+    forWhom && { term: "For", detail: forWhom, num: false },
+  ].filter((f) => !!f);
 
-  // Related: same product family first, then other products of the same customer group.
+  // Related: same product family first, then other products of the same customer group, then documents
+  // of the same help-centre group, so every page (short ones too) ends with somewhere to go next.
   const sameGroup = segment
-    ? segment.products.map((p) => all.find((d) => d.slug === slugOf(p.doc))).filter((d) => d && d.slug !== slug)
+    ? segment.products.map((p) => all.find((d) => d.slug === slugOf(p.doc)))
     : [];
-  const relatedDocs = [...related, ...sameGroup].filter((d, i, arr) => d && arr.findIndex((x) => x?.slug === d.slug) === i).slice(0, 4);
+  const kinds = HELP_GROUPS.find((g) => g.types.includes(doc.doc_type ?? "general"))?.types ?? ["product"];
+  const sameKind = all.filter((d) => kinds.includes(d.doc_type ?? "general"));
+  const relatedDocs = [...related, ...sameGroup, ...sameKind]
+    .filter((d, i, arr) => d && d.slug !== slug && arr.findIndex((x) => x?.slug === d.slug) === i)
+    .slice(0, 4);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -58,7 +69,20 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         </section>
 
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_16rem]">
-          <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white p-5 sm:p-8">
+          <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8">
+            {facts.length > 0 && (
+              <section aria-labelledby="key-facts-h" className="mbe-8 flex max-w-[72ch] flex-col gap-3 border-s-[3px] border-brand-accent bg-muted px-4 py-4">
+                <h2 id="key-facts-h" className="text-base font-bold">Key facts</h2>
+                <dl className="grid gap-x-8 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
+                  {facts.map((f) => (
+                    <div key={f.term} className="min-w-0">
+                      <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
+                      <dd className={f.num ? "num text-xl font-semibold text-primary" : "text-[15px] font-semibold"}>{f.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
             {toc.length >= 3 && (
               <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
                 <summary className="cursor-pointer font-semibold">On this page</summary>

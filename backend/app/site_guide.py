@@ -46,16 +46,19 @@ def _page_name(href: str, tenant: Tenant, catalog: ContentCatalog) -> str:
 
 
 def _card_source(card: dict, catalog: ContentCatalog) -> str:
+    who = f" For: {card['for_whom']}" if card.get("for_whom") else ""
     doc = catalog.get(Path(card["doc"]).stem)
     if not doc:
-        return ""
+        return who
+    if doc.key_figure:   # shown on the customer-group page next to the product
+        who += f" {doc.key_figure['label']}: {doc.key_figure['value']}."
     where = f"*{doc.title}*"
     if card.get("section"):
         heading = next((b["text"] for b in catalog.blocks(doc.slug)
                         if b["type"] == "heading" and b["id"] == card["section"]), None)
         if heading:
             where += f", section \"{heading}\""
-    return f" Details: {where}."
+    return f"{who} Details: {where}."
 
 
 def render(tenant: Tenant, catalog: ContentCatalog) -> str:
