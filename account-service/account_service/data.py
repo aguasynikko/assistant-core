@@ -44,20 +44,25 @@ class AccountData:
             "SELECT 1 FROM accounts.deposit_accounts WHERE tenant_id = %s AND customer_id = %s AND id = %s",
             (self.tenant_id, customer_id, account_id)))
 
-    def transactions(self, customer_id: str, account_id: str | None, limit: int) -> list[dict]:
+    def transactions(self, customer_id: str, account_id: str | None, limit: int,
+                     since: datetime | None = None) -> list[dict]:
         # The join on deposit_accounts.customer_id is what keeps another customer's
         # transactions out, even when an account_id is given.
-        sql = ("SELECT t.account_id, a.number, t.posted_at, t.description, t.amount, t.balance_after, a.currency "
-               "FROM accounts.transactions t JOIN accounts.deposit_accounts a ON a.id = t.account_id "
+        sql = ("SELECT t.account_id, a.number, t.posted_at, t.description, t.amount, t.balance_after, a.currency, "
+               "t.kind, a.type FROM accounts.transactions t JOIN accounts.deposit_accounts a ON a.id = t.account_id "
                "WHERE a.tenant_id = %s AND a.customer_id = %s")
         params: tuple = (self.tenant_id, customer_id)
         if account_id:
             sql += " AND a.id = %s"
             params += (account_id,)
+        if since:
+            sql += " AND t.posted_at >= %s"
+            params += (since,)
         sql += " ORDER BY t.posted_at DESC, t.id DESC LIMIT %s"
         rows = self._rows(sql, params + (limit,))
         return [{"account_id": r[0], "number_last4": last4(r[1]), "posted_at": iso(r[2]), "description": r[3],
-                 "amount": money(r[4]), "balance_after": money(r[5]), "currency": r[6]} for r in rows]
+                 "amount": money(r[4]), "balance_after": money(r[5]), "currency": r[6], "kind": r[7],
+                 "account_type": r[8]} for r in rows]
 
     def loans(self, customer_id: str) -> list[dict]:
         rows = self._rows(

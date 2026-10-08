@@ -28,7 +28,7 @@ const DATA = {
 
 async function loggedIn(page: Page, me: (resource: string) => { status: number; body: unknown } = (r) => ({ status: 200, body: DATA[r as keyof typeof DATA] })) {
   await page.route("**/api/auth/session", (route) =>
-    route.fulfill({ json: { user: { name: "Test Customer" }, loggedIn: true, expires: "2099-01-01T00:00:00.000Z" } }));
+    route.fulfill({ json: { user: { name: "Test Customer" }, loggedIn: true, ownerKey: "test-user", expires: "2099-01-01T00:00:00.000Z" } }));
   await page.route("**/api/me/**", (route) => {
     const resource = new URL(route.request().url()).pathname.split("/").pop()!;
     const { status, body } = me(resource);

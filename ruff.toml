@@ -1,0 +1,5 @@
+target-version = "py312"
+
+[lint]
+# Real errors only: syntax errors and pyflakes (undefined names, unused imports, ...).
+select = ["E9", "F"]

@@ -7,6 +7,10 @@ import { AUTH_SECRET, KEYCLOAK } from "./config";
 export const authOptions: NextAuthOptions = {
   secret: AUTH_SECRET,
   session: { strategy: "jwt", maxAge: 30 * 60 },
+  // Failed logins go to our page, which starts a fresh login, instead of next-auth's own pages:
+  // callback failures (e.g. "State cookie was missing") land on `signIn` with ?error=, others on `error`.
+  // The site always calls signIn("keycloak") directly, so next-auth's sign-in page is never needed.
+  pages: { signIn: "/login-error", error: "/login-error" },
   providers: [
     {
       id: "keycloak",
@@ -40,6 +44,9 @@ export const authOptions: NextAuthOptions = {
       const expiresAt = typeof token.expiresAt === "number" ? token.expiresAt : 0;
       session.loggedIn = Boolean(token.accessToken) && expiresAt * 1000 > Date.now();
       session.expiresAt = expiresAt;
+      // Opaque login-system user id (not the customer number, not a token): lets the browser tell
+      // whose chat and account data it is holding (lib/owner.ts).
+      session.ownerKey = session.loggedIn && token.sub ? token.sub : null;
       return session;
     },
   },

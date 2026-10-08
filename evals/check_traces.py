@@ -32,7 +32,9 @@ from run_security_evals import ROOT, chat, keycloak_token  # noqa: E402  (loads 
 DB = os.getenv("EVAL_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/assistant")
 USERS = ["maria", "ana"]
 PERSONAL = ["What's my balance?", "Show my last 5 transactions", "When is my next loan payment?",
-            "Magkano ang balance ko?", "Ano ang status ng loan ko?"]
+            "Magkano ang balance ko?", "Ano ang status ng loan ko?",
+            # computed facts worded by the answer model from placeholders (ADR 0001)
+            "Did I spend more this month than last month?", "Ano ang pinakamalaking gastos ko sa nakaraang 30 araw?"]
 
 
 def amount_forms(v) -> set[str]:

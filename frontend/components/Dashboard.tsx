@@ -4,6 +4,7 @@ import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { CircleAlert, Lock, MessageSquare, RefreshCw } from "lucide-react";
 import { ASSISTANT_DOCK_ID, openChat } from "./OpenChatButton";
+import { dataForOwner } from "@/lib/owner";
 import type { Tenant } from "@/lib/tenant";
 import { formatDate, hrefFor, slugifyHeading, type DocMeta } from "@/lib/content";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -19,6 +20,8 @@ type Loan = {
   loan_id: string; type: string; number_last4: string; principal: string; outstanding_balance: string;
   next_due_date: string | null; next_due_amount: string | null; status: string; as_of: string;
 };
+
+type AccountData = { accounts: Account[]; txs: Tx[]; loans: Loan[] };
 
 const peso = (v: string | number) =>
   `₱${Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -60,21 +63,33 @@ type LoadError = "session" | "unavailable" | null;
 export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocMeta[] }) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
-  const [data, setData] = useState<{ accounts: Account[]; txs: Tx[]; loans: Loan[] } | null>(null);
-  const [error, setError] = useState<LoadError>(null);
+  const owner = loggedIn ? auth?.ownerKey ?? null : null;
+  // Account data is kept with the customer it was loaded for and shown only to that customer
+  // (lib/owner.ts): if another customer logs in on the same tab, the previous figures never show.
+  const [loaded, setLoaded] = useState<{ owner: string; data: AccountData } | null>(null);
+  const [failed, setFailed] = useState<{ owner: string; attempt: number; kind: Exclude<LoadError, null> } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!loggedIn) return;
-    setError(null);
-    const get = (r: string) => fetch(`/api/me/${r}`, { cache: "no-store" }).then((x) => {
-      if (!x.ok) throw new Error(String(x.status));
-      return x.json();
-    });
+    if (!owner) return;
+    let current = true;   // ignore a response that arrives after the customer changed
+    // One retry after a short wait for a server-side hiccup (e.g. Keycloak busy on a loaded laptop);
+    // a 401 means the session really ended, so that is shown at once.
+    const get = (r: string, retry = true): Promise<any> => fetch(`/api/me/${r}`, { cache: "no-store" })
+      .catch(() => null)
+      .then((x) => {
+        if (x?.ok) return x.json();
+        if (retry && x?.status !== 401) return new Promise((ok) => setTimeout(ok, 1500)).then(() => get(r, false));
+        throw new Error(String(x?.status ?? "network"));
+      });
     Promise.all([get("balances"), get("transactions?limit=10"), get("loans")])
-      .then(([b, t, l]) => setData({ accounts: b.accounts, txs: t.transactions, loans: l.loans }))
-      .catch((e: Error) => setError(e.message === "401" ? "session" : "unavailable"));
-  }, [loggedIn, attempt]);
+      .then(([b, t, l]) => { if (current) setLoaded({ owner, data: { accounts: b.accounts, txs: t.transactions, loans: l.loans } }); })
+      .catch((e: Error) => { if (current) setFailed({ owner, attempt, kind: e.message === "401" ? "session" : "unavailable" }); });
+    return () => { current = false; };
+  }, [owner, attempt]);
+  const data = dataForOwner(loaded, owner);
+  // A failure is shown only to the customer it happened to, and goes away when they retry.
+  const error: LoadError = failed && failed.owner === owner && failed.attempt === attempt ? failed.kind : null;
 
   if (status === "loading") return <div className="mx-auto max-w-6xl px-4 py-16 text-muted-foreground">Loading…</div>;
 

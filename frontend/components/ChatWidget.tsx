@@ -15,6 +15,7 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { keepStoredChat, type OwnerKey } from "@/lib/owner";
 
 type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string; doc_type?: string | null };
 type Message = {
@@ -26,7 +27,8 @@ type Message = {
   failed?: string;      // the question whose answer didn't come through (offers Retry)
   streaming?: boolean;
 };
-type Stored = { sessionId: string; messages: Message[]; pending: string | null; open: boolean };
+// owner: who the chat belongs to (lib/owner.ts) — null while it was used logged out.
+type Stored = { sessionId: string; messages: Message[]; pending: string | null; open: boolean; owner?: OwnerKey };
 
 const FAILED = "Sorry, the answer didn't come through.";
 
@@ -44,7 +46,7 @@ function load(): Stored {
       return { ...saved, open: Boolean(saved.pending) };
     }
   } catch {}
-  return { sessionId: newSessionId(), messages: [], pending: null, open: false };
+  return { sessionId: newSessionId(), messages: [], pending: null, open: false, owner: null };
 }
 
 // Minimal rendering for the backend's replies: **bold**, "- " list items, [n] citation markers.
@@ -111,6 +113,8 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
 }) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
+  // Whose chat may be shown: undefined while the session is still loading.
+  const currentOwner: OwnerKey | undefined = status === "loading" ? undefined : loggedIn ? auth?.ownerKey ?? null : null;
   const [state, setState] = useState<Stored | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -132,6 +136,20 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+  // A saved chat belongs to the customer who had it. If someone else (or nobody) is logged in now,
+  // e.g. after a session expired on a shared computer, start a fresh chat and a fresh backend session.
+  const ownerOk = state !== null && currentOwner !== undefined && keepStoredChat(state.owner, currentOwner);
+  useEffect(() => {
+    if (!state || currentOwner === undefined) return;
+    if (!keepStoredChat(state.owner, currentOwner)) {
+      resumed.current = false;
+      setAnnouncement("");   // the hidden status region may still hold the previous customer's answer
+      setConfirmingNewChat(false);
+      setState({ sessionId: newSessionId(), messages: [], pending: null, open: false, owner: currentOwner });
+    } else if (currentOwner && state.owner !== currentOwner) {
+      setState((s) => (s ? { ...s, owner: currentOwner } : s));   // a logged-out chat continues after login
+    }
+  }, [state, currentOwner]);
 
   const update = useCallback((fn: (s: Stored) => Stored) => setState((s) => (s ? fn(s) : s)), []);
   const patchLast = useCallback(
@@ -200,12 +218,12 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
 
   // Back from the login page: resend the question that needed login.
   useEffect(() => {
-    if (!state || status !== "authenticated" || !loggedIn || !state.pending || resumed.current) return;
+    if (!state || !ownerOk || status !== "authenticated" || !loggedIn || !state.pending || resumed.current) return;
     resumed.current = true;
     const pending = state.pending;
     update((s) => ({ ...s, pending: null, open: true }));
     void send(pending, state.sessionId);
-  }, [state, status, loggedIn, send, update]);
+  }, [state, ownerOk, status, loggedIn, send, update]);
 
   // "Ask" buttons elsewhere on the page open the widget, optionally with a question to send.
   const latest = useRef({ state, send, busy });
@@ -225,7 +243,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
   // Below xl the launcher is a bar along the bottom; this spacer keeps it off the page's last
   // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
   const launcherSpacer = <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 xl:hidden" />;
-  if (!state) return launcherSpacer;
+  if (!state || !ownerOk) return launcherSpacer;   // never show a chat that belongs to someone else
 
   // Drop the failed turn and ask again.
   const retry = (question: string) => {
@@ -246,7 +264,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
     resumed.current = false;
     setConfirmingNewChat(false);
     setAnnouncement("");
-    setState({ sessionId: newSessionId(), messages: [], pending: null, open: true });
+    setState({ sessionId: newSessionId(), messages: [], pending: null, open: true, owner: currentOwner ?? null });
     inputRef.current?.focus();
   };
   const cancelNewChat = () => {

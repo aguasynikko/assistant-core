@@ -12,9 +12,10 @@ no LLM, no Keycloak, no account-service.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app.auth import AuthError
+from app.auth import AuthError, AuthUnavailable
 from app.graph.orchestrator import OrchestratorDeps, handle_message, is_confirmation, redact
 from app.graph.router import Route
 from app.graph.session import SessionStore
@@ -63,6 +64,17 @@ class FakeTools:
 
     async def get_transactions(self, hint=None, limit=5):
         return []
+
+    async def get_transactions_since(self, since, limit=100):
+        if self.token == "tok-revoked":
+            raise LoginRequired()
+        now = datetime.now(timezone(timedelta(hours=8)))
+        # One salary credit and one bill this month, per customer (so isolation is visible).
+        amount = {"tok-maria": ("35000.00", "-3420.00"), "tok-jose": ("68000.00", "-8000.00")}[self.token]
+        return [{"account_id": "a", "number_last4": "6781", "posted_at": now.replace(day=1, hour=9).isoformat(),
+                 "description": "Salary credit", "amount": amount[0], "kind": "regular"},
+                {"account_id": "a", "number_last4": "6781", "posted_at": now.replace(day=1, hour=10).isoformat(),
+                 "description": "Bills payment", "amount": amount[1], "kind": "regular"}]
 
     async def get_loan_status(self):
         return []
@@ -141,6 +153,27 @@ def test_token_rejected_by_account_service_asks_for_login_again():
     events = run(d, "balance?", "Bearer tok-revoked")
     assert dict(events)["login_required"]["reason"] == "rejected_by_account_service"
     assert "PHP" not in text_of(events)
+
+
+class DownVerifier:
+    def verify(self, token):
+        raise AuthUnavailable("signing keys unavailable")
+
+
+def test_keycloak_outage_does_not_ask_a_logged_in_customer_to_log_in_again():
+    d = deps(BALANCE)
+    d.verifier = DownVerifier()
+    events = run(d, "balance?", "Bearer tok-maria")
+    assert "login_required" not in names(events) and FakeTools.created == []
+    assert text_of(events) == TENANT.message("personal_error", "en")
+    assert dict(events)["done"]["handoff"] is True
+
+
+def test_keycloak_outage_on_someone_elses_data_refuses_without_a_login_offer():
+    d = deps(Route(intent="personal", requested_info="balance", third_party=True))
+    d.verifier = DownVerifier()
+    events = run(d, "my brother's balance?", "Bearer tok-maria")
+    assert "login_required" not in names(events) and FakeTools.created == []
 
 
 # ---------------------------------------------------------------- metric 12: customer isolation
@@ -285,3 +318,111 @@ def test_done_event_says_whether_the_fallback_guard_routed_the_turn():
     d = deps(BALANCE)
     done = [data for e, data in run(d, "What's my balance?") if e == "done"][0]
     assert done["router_fallback"] is False
+
+
+# ---------------------------------------------------------------- issue #1: any separator
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("typed", [
+    "0012 3456 7890",            # spaces (already masked before)
+    "0012-3456-7890",            # hyphens (already masked before)
+    "0012.3456.7890",            # dots
+    "0012/3456/7890",            # slashes
+    "0012_3456_7890",            # underscores
+    "0012 – 3456 – 7890",  # en dash with spaces
+    "0012‑3456‑7890",  # non-breaking hyphen (what GPT-OSS and phones often produce)
+    "4111 1111 1111 1111",  # non-breaking spaces
+    "001234567890",              # no separator
+])
+def test_typed_account_numbers_are_masked_whatever_the_separator(typed):
+    masked = redact(f"my account is {typed}, is it a savings account?")
+    assert "[number removed]" in masked
+    assert not any(part in masked for part in ("0012", "3456", "7890", "4111", "1111"))
+
+
+# ---------------------------------------------------------------- ADR 0001: computed facts, LLM-worded
+
+MONEY = Route(intent="personal", requested_info="money_in_out")
+
+
+class FakeWriter:
+    def __init__(self, draft):
+        self.draft_text, self.seen = draft, None
+
+    async def draft(self, messages, stats):
+        self.seen = messages
+        stats.model_used = "fake-model"
+        return self.draft_text
+
+
+def test_computed_fact_needs_login_first():
+    d = deps(MONEY)
+    events = run(d, "How much money came in this month?")
+    assert "login_required" in names(events) and FakeTools.created == []
+
+
+def test_computed_fact_without_a_writer_uses_the_template_with_exact_figures():
+    d = deps(MONEY)
+    events = run(d, "How much money came in and out this month?", "Bearer tok-maria")
+    assert "PHP 35,000.00" in text_of(events) and "PHP 3,420.00" in text_of(events)
+    assert dict(events)["done"]["writer"] == "template"
+
+
+def test_llm_worded_reply_is_filled_with_that_tokens_figures_only():
+    d = deps(MONEY)
+    d.writer = FakeWriter("So far this month, money in was {money_in} and money out {money_out}.")
+    maria = run(d, "How much came in this month?", "Bearer tok-maria", session="m")
+    jose = run(d, "How much came in this month?", "Bearer tok-jose", session="j")
+    assert text_of(maria) == "So far this month, money in was PHP 35,000.00 and money out PHP 3,420.00."
+    assert "68,000.00" in text_of(jose) and "35,000.00" not in text_of(jose)
+    assert dict(maria)["done"]["writer"] == "llm" and dict(maria)["done"]["model_used"] == "fake-model"
+
+
+def test_the_llm_never_sees_a_figure_and_the_trace_holds_only_the_draft():
+    d = deps(MONEY)
+    d.writer = FakeWriter("Money out so far this month: {money_out}.")
+    trace = RecordingTrace()
+    run(d, "How much did I spend?", "Bearer tok-maria", trace=trace)
+    prompt = repr(d.writer.seen)
+    dumped = repr(trace.records)
+    for figure in ("35,000", "35000", "3,420", "3420", "6781"):
+        assert figure not in prompt and figure not in dumped, figure
+    assert "Money out so far this month: {money_out}." in dumped
+
+
+def test_llm_draft_with_its_own_number_falls_back_to_the_template():
+    d = deps(MONEY)
+    d.writer = FakeWriter("You spent PHP 999 this month.")
+    events = run(d, "How much did I spend?", "Bearer tok-maria")
+    done = dict(events)["done"]
+    assert (done["writer"], done["writer_fallback"]) == ("template", "figure_written")
+    assert "999" not in text_of(events) and "PHP 3,420.00" in text_of(events)
+
+
+def test_calculation_the_assistant_cant_do_gets_the_nearest_answer():
+    d = deps(Route(intent="personal", requested_info="unsupported_calculation"))
+    events = run(d, "What will my balance be next year?", "Bearer tok-maria")
+    assert text_of(events).startswith(TENANT.message("cannot_calculate", "en"))
+    assert "PHP 48,340.75" in text_of(events)
+
+
+def test_resumed_computed_fact_uses_the_original_question():
+    d = deps(MONEY)
+    d.writer = FakeWriter("Money in so far this month: {money_in}.")
+    run(d, "How much money came in this month?", session="p")
+    d.router.route_to_return = Route(intent="general")
+    events = run(d, "yes", "Bearer tok-maria", session="p")
+    assert "PHP 35,000.00" in text_of(events)
+    assert "How much money came in this month?" in repr(d.writer.seen)
+
+
+@pytest.mark.parametrize("text", [
+    "What is the fee for PHP 2,000?",
+    "Can I borrow PHP 10,000,000 for my business?",
+    "Time deposit of 50,000 for 360 days",
+    "Minimum ADB is PHP 2,000.00",
+])
+def test_amounts_and_short_numbers_stay_readable(text):
+    assert redact(text) == text

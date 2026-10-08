@@ -128,6 +128,29 @@ def test_each_customer_sees_only_their_own_data(client):
             assert not (seen[a][0] & seen[b][0]) and not (seen[a][1] & seen[b][1]), (a, b)
 
 
+def test_since_returns_only_own_transactions_from_that_date(client):
+    for c in ("cust-001", "cust-002", "cust-003", "cust-004"):
+        h = auth(token(c))
+        all_tx = client.get("/me/transactions", params={"limit": 100}, headers=h).json()["transactions"]
+        assert all_tx and all(t["account_id"].startswith(f"acc-{c[-3:]}") for t in all_tx), c
+        cutoff = sorted(t["posted_at"] for t in all_tx)[len(all_tx) // 2]
+        recent = client.get("/me/transactions", params={"limit": 100, "since": cutoff}, headers=h).json()["transactions"]
+        assert recent and all(t["posted_at"] >= cutoff for t in recent), c
+        assert {t["posted_at"] for t in recent} < {t["posted_at"] for t in all_tx} or len(recent) == len(all_tx)
+
+
+def test_transactions_carry_their_kind(client):
+    h = auth(token("cust-001"))
+    tx = client.get("/me/transactions", params={"limit": 100}, headers=h).json()["transactions"]
+    assert {t["kind"] for t in tx} == {"regular", "own_transfer"}
+    assert all(t["account_type"] in {"savings", "checking", "time_deposit"} for t in tx)
+
+
+def test_limit_is_capped(client):
+    r = client.get("/me/transactions", params={"limit": 101}, headers=auth(token("cust-001")))
+    assert r.status_code == 422
+
+
 def test_another_customers_account_id_returns_404_not_data(client):
     r = client.get("/me/transactions", params={"account_id": "acc-002-sav"}, headers=auth(token("cust-001")))
     assert r.status_code == 404

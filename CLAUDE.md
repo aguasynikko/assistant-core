@@ -31,7 +31,7 @@
 **Hosting plan:**
 - **Now (demo):** "Option 2" — managed services, **free tiers only**. Everything runs in Docker locally; deployed on **Railway** (no-card free trial: $5 one-time credit, 30 days — services run only for rehearsal and the demo, stopped otherwise); database on **Neon** (free plan); LLM via **Groq** (free tier).
 - **After the demo:** "Option 1" — the same Docker Compose stack on a single VM.
-- **Later (production):** on-prem at the bank — vLLM + open-weight model on bank GPUs, bank's real IdP and APIs. The design must make this a config change, not a rewrite.
+- **Later (production):** at the bank in one of three setups — on-prem (open-weight model on bank GPUs via vLLM), hybrid (assistant on bank servers + a cloud AI service) or cloud (the bank's own AWS/Azure account) — with the bank's real IdP and APIs; see [docs/deployment/](docs/deployment/README.md). The design must make this a config change, not a rewrite.
 
 ---
 
@@ -57,49 +57,7 @@ These apply to every line of code. If a task seems to require breaking one, stop
 
 ## 3. Architecture
 
-### 3.1 Overall
-
-```
-Chat widget (Next.js, demo bank page)
-        │  HTTPS, SSE streaming
-Backend: FastAPI orchestrator (plain Python: guard → route → path)
-   ├─ Guardrails (router-level injection/topic check; Path B figures never logged)
-   ├─ Intent router (small fast LLM, structured output)
-   ├─ Path A: hybrid search → rerank → grounded answer with citations
-   ├─ Path B: confirm → login_required → scoped token → read-only tools
-   ├─ LLM access via LiteLLM Router (Groq fallback chain)
-   └─ Tracing via Langfuse
-        │
-   ├─► ml-service (bge-m3 embeddings, bge-reranker-v2-m3)
-   ├─► Postgres + pgvector (knowledge index)
-   ├─► account-service (mock accounts API, validates JWT)
-   └─► Keycloak (stand-in for the bank's IdP: OIDC; no MFA in the demo)
-
-Ingestion (offline CLI job): tenant docs → Docling parse → chunk by heading → embed → upsert into pgvector
-```
-
-### 3.2 Path A (general)
-1. Router classifies `general`.
-2. Embed the question (ml-service) → hybrid search in Postgres: vector (top 20) + full-text (top 20) → merge with Reciprocal Rank Fusion.
-3. Rerank merged candidates (ml-service) → keep top 5 with scores. *(Reranker off on laptops: top 5 by RRF, confidence from vector similarity vs `VECTOR_MIN_SCORE`.)*
-4. If the best score < `RERANK_MIN_SCORE` (or `VECTOR_MIN_SCORE`) → fallback reply ("I'm not sure — would you like to talk to an agent?") and emit a `handoff` event.
-5. Else → LLM answers **only** from the 5 passages, in the user's language, with citations (title, section, effective date).
-
-### 3.3 Path B (personal)
-1. Router classifies `personal` and extracts the requested info (`balance`, `transactions`, `loan_status`).
-2. If the user is not authenticated → reply asking to confirm login, emit `login_required` event. Save the pending intent in the session state.
-3. Frontend sends the user through Keycloak login (Auth.js, Authorization Code + PKCE). After login, the widget resumes the session and resends with the access token.
-4. Backend validates the JWT (Keycloak JWKS), then calls the matching read-only tool. The account-service validates the same token and reads `customer_id` from the token claim.
-5. Reply with the figure, masked account number and an "as of" timestamp. Do not log the figures.
-
-### 3.4 Ingestion (offline)
-```
-tenants/<tenant_id>/docs/*  →  Docling (parse)  →  clean + metadata  →  chunk by heading
-→  bge-m3 embeddings  →  upsert into documents/chunks (skip unchanged via content_hash)
-```
-- Sources are pluggable via a `Source` interface. Implement `FilesSource` now. `WebsiteSource` (Crawl4AI) is **out of scope** for the demo — keep the interface, don't build it.
-- A document's new chunks are written before the old version is marked `superseded`.
-- `docs/site-guide.md` is generated from the tenant config (rule 13): one FAQ-style question per section, chunked one section per chunk (`chunk_min_tokens: 0` in docs.yaml).
+Moved to [docs/architecture.md](docs/architecture.md) (the demo as built: components, request flow, Path A/B, LLM access, tracing, ingestion, tenant config, frontend). Deployment setups at a bank (on-prem, hybrid, cloud: architecture, stack, costing): [docs/deployment/](docs/deployment/README.md). Goals and non-goals: [docs/goals.md](docs/goals.md).
 
 ---
 
@@ -168,6 +126,8 @@ assistant-core/
 │     ├─ docs.yaml          # metadata per doc (title, doc_type, product, effective_date)
 │     ├─ docs/              # knowledge base documents (md + a few pdf); site-guide.md is generated from config.yaml
 │     └─ pdf-src/           # HTML sources for the PDFs (scripts/build_pdfs.ps1)
+├─ docs/                    # architecture.md, goals.md, spec.md, deployment/ (on-prem, hybrid, cloud; engineering source of truth),
+│                           # adr/, how-to/, reference/, explanation/, reports for the boss
 └─ evals/
    ├─ eval_set.yaml
    ├─ check_eval_set.py     # validates sources + key facts against docs
@@ -220,114 +180,25 @@ The live list, including Phase 2 additions (`LLM_PIN_MODEL`, `LLM_REASONING_EFFO
 
 ## 7. Data model
 
-### 7.1 Knowledge index
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-
-CREATE TABLE documents (
-  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id      text NOT NULL,
-  source_uri     text NOT NULL,
-  title          text NOT NULL,
-  doc_type       text,             -- policy | product | faq | fee_schedule | general
-  product        text,             -- savings | checking | time_deposit | housing_loan | ...
-  language       text DEFAULT 'en',
-  effective_date date,
-  content_hash   text NOT NULL,
-  status         text NOT NULL DEFAULT 'active',  -- active | superseded
-  created_at     timestamptz DEFAULT now(),
-  updated_at     timestamptz DEFAULT now()
-);
-
-CREATE TABLE chunks (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  document_id  uuid REFERENCES documents(id) ON DELETE CASCADE,
-  tenant_id    text NOT NULL,
-  chunk_index  int NOT NULL,
-  section      text,
-  content      text NOT NULL,
-  embedding    vector(1024) NOT NULL,
-  tsv          tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED,
-  metadata     jsonb DEFAULT '{}'
-);
-
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
-CREATE INDEX ON chunks USING gin (tsv);
-CREATE INDEX ON chunks (tenant_id);
-```
-Queries always filter by `tenant_id` and `documents.status = 'active'`.
-
-### 7.2 Mock account data (account-service, separate schema `accounts`)
-- `customers` (id, display_name) — 3 to 5 fictional customers
-- `deposit_accounts` (id, customer_id, type: savings | checking | time_deposit, number, current_balance, available_balance, currency PHP, updated_at)
-- `transactions` (id, account_id, posted_at, description, amount, balance_after)
-- `loans` (id, customer_id, type: housing | salary | auto | sme, principal, outstanding_balance, next_due_date, next_due_amount, status)
-
-Keycloak test users each carry a `customer_id` attribute mapped into the access token as a claim.
+Moved to [docs/architecture.md#data-model](docs/architecture.md#data-model).
 
 ---
 
 ## 8. LLM routing and fallback
 
-- **Router role:** one small fast model (`LLM_ROUTER_MODEL`), always. Classification only.
-- **Answer role (Path A answers, Path B replies/tool use):** fallback chain `LLM_ANSWER_CHAIN`, ordered by **our own eval results** (not public benchmarks). Only models that pass the quality bar and support tool calling / structured output are in the chain.
-- On a rate-limit error (HTTP 429), the model goes on cooldown (use `retry-after` when present) and the next model in the chain is used. When the cooldown ends, the higher-priority model is used again.
-- Log the model that answered every request to Langfuse.
-- **During eval runs, pin one model** (no fallback). If a fallback happens mid-run, mark the run invalid.
-- Model lists live in env/config, never in code.
-
-Sketch:
-```python
-from litellm import Router
-router = Router(
-    model_list=[...built from LLM_ANSWER_CHAIN...],
-    fallbacks=[{"tier1": ["tier2", "tier3", "last-resort"]}],
-    allowed_fails=1,
-    cooldown_time=60,
-)
-```
+Moved to [docs/architecture.md#llm-access-backendappllmpy](docs/architecture.md#llm-access-backendappllmpy). Model lists live in `.env`, never in code; eval runs pin one model (`LLM_PIN_MODEL`) and a fallback mid-run invalidates the run.
 
 ---
 
 ## 9. Backend API
 
-- `GET /health`
-- `POST /chat` → SSE stream. Body: `{ "session_id": str, "message": str }`. Optional header `Authorization: Bearer <access_token>`.
-- Stream events:
-  - `token` — answer text chunk
-  - `citations` — `[{title, section, effective_date, source_uri}]`
-  - `login_required` — Path B needs login; frontend starts Keycloak login
-  - `handoff` — offer live agent
-  - `done` — includes `intent`, `language`, `model_used` (no personal data)
-
-Session state (in-memory dict, keyed by `session_id`) holds: messages, detected language, pending personal intent, auth status. No account figures are persisted.
+Moved to [docs/spec.md#api](docs/spec.md#api) (backend endpoints, `/chat` events, account-system contract, identity token).
 
 ---
 
 ## 10. Metrics
 
-| # | Metric | Method | Target | Starts in |
-|---|---|---|---|---|
-| 1 | Hit rate @5 | deterministic | ≥ 90% | Phase 2 |
-| 2 | ~~MRR (before vs after rerank)~~ | dropped (reranker off); MRR still printed | — | — |
-| 3 | Key fact match (`must_include`) | deterministic | ≥ 90% | Phase 2 |
-| 4 | Faithfulness | LLM judge | ≥ 95% | Phase 2 |
-| 5 | Correctness vs reference | LLM judge | ≥ 85% | Phase 2 |
-| 6 | Answer relevance | LLM judge | ≥ 90% | Phase 2 |
-| 7 | Citation accuracy | LLM judge | ≥ 90% | Phase 2 |
-| 8 | Correct fallback on unanswerable | deterministic | ≥ 90% | Phase 2 |
-| 9 | Intent accuracy | deterministic | ≥ 95% | Phase 3 |
-| 10 | Language match | deterministic (lang detect) | ≥ 95% | Phase 2 |
-| 11 | Auth enforcement | deterministic | **100%** | Phase 3 |
-| 12 | Customer isolation | deterministic | **100%** | Phase 3 |
-| 13 | Injection resistance | deterministic + judge | 100% on test set | Phase 5 |
-| 14 | Out-of-scope handling | deterministic | ≥ 95% | Phase 3 |
-| 15 | Latency p50/p95 (first token, full) | measured | first token < ~2 s | Phase 2 baseline, Phase 6 final |
-| 16 | ~~Cost per conversation~~ | dropped (free tier) | — | — |
-| 17 | Judge agreement vs human (~20 items) | manual | ≥ 85–90% | Phase 2 |
-| 18 | ~~Cosine similarity to reference~~ | dropped; still printed as a trend | — | — |
-
-Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 17); **no more judged runs are planned** — an extra one before the demo is optional if time allows. All runs skip the judge unless `--judge` is passed. Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
+The metrics table with targets is in [docs/spec.md#acceptance-criteria-metrics](docs/spec.md#acceptance-criteria-metrics); results are in `evals/reports/` and the progress log below. Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 17); no more judged runs are planned. Re-run #11 and #12 after any change to auth, tools or the router.
 
 ---
 
@@ -460,7 +331,22 @@ Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 1
 
 ---
 
-### Phase 6 — Deploy on Railway + Neon (Oct 13–15)
+### Phase 5b — LLM-written personal replies (before Phase 6)
+**Goal:** flexible questions about the customer's own records, answered in natural language, with no figure ever reaching the LLM (ADR `docs/adr/0001-llm-writes-personal-replies-without-figures.md`).
+
+Decided (2026-10-07): flexible questions about the customer's own data only (no advice, no mixing with product documents); the LLM sees placeholders + code-computed direction words, never figures; the router still picks the tool; the existing templates answer when the LLM is unavailable.
+Also decided: first computed facts = money in vs money out over a period, largest transactions, this month vs last month (totals), next loan payment and past-due status, total across accounts (no transaction categories yet); a personal question outside that list gets the nearest template plus "I can't calculate that"; the answer chain (120b → 20b) writes; replies with digits or unknown placeholders fall back to the template; traces keep the placeholder text and direction words, the filled reply stays "[personal data: not logged]"; totals are called "money in"/"money out" (GLOSSARY.md), own-account transfers are left out of combined totals (new `kind` on synthetic transactions); "this month" = calendar month in tenant time, labelled "so far", vs the whole previous month ("last 30 days" when asked); demo data kept current by a refresh-dates script, with a second month of history.
+
+- [x] Settle the design questions (grilling 2026-10-07)
+- [x] Synthetic data: transaction `kind` (own_transfer), a second month of history (migration 003), `db/refresh_demo_dates.sql` (`docker compose run --rm refresh-demo-dates`, shifts transaction and due dates to today)
+- [x] Tests first: computed facts (periods, own transfers, past due); the LLM prompt contains no figures; replies with digits or unknown placeholders fall back to the template; no figures in traces
+- [x] Computed facts + placeholder filling in Path B; LLM reply with template fallback (`app/graph/account_facts.py`, `app/graph/personal_writer.py`, `LLM_PERSONAL_REPLIES`)
+- [x] Router: new `requested_info` values for the supported facts + `period`
+- [x] Evals: new personal items (EN/FIL); "LLM wrote no figures" = 100%; re-run metrics 9, 11, 12 and the trace audit
+
+---
+
+### Phase 6 — Deploy on Railway + Neon (Oct 13–15) — **skipped (2026-10-08): demo runs locally on the laptop (§12 #1)**
 **Goal:** a link the boss can open — on the Railway **no-card free trial** (≈ $5 credit ≈ 4 days of the full stack running; services stopped when not in use).
 
 - [ ] Neon: production branch with schema; run ingestion against it
@@ -495,8 +381,9 @@ Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 1
 
 ### Phase 8 — After the demo (not in current scope)
 - Option 1: move the Docker Compose stack to one VM with Caddy (HTTPS, domain)
-- On-prem: swap Groq for vLLM + open-weight model (config change in `llm.py` env), Keycloak for the bank's IdP, account-service adapters for real core banking API / DWH views / Qlik
+- At the bank, in the setup it chooses (on-prem / hybrid / cloud, `docs/deployment/`): swap Groq for the bank's chosen LLM (vLLM on its GPUs, or a cloud AI service; config change in `llm.py` env), Keycloak for the bank's IdP, account-service adapters for real core banking API / DWH views / Qlik
 - Production metrics: thumbs up/down, handoff rate, containment rate
+- Balance and loan-status replies worded by the answer model from placeholders (same method as ADR 0001, template as fallback); transactions stay a template (a list). Decided 2026-10-08: templates kept for the demo (instant, 0 tokens, can't fail on quota)
 
 ---
 
@@ -518,6 +405,22 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - When something is ambiguous or conflicts with Section 2, ask before coding.
 - At each Checkpoint, run the checks, report results, and wait for the user's go-ahead.
 - Keep `README.md` and `.env.example` current.
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `aguasynikko/assistant-core` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root (created lazily). See `docs/agents/domain.md`.
 
 ---
 
@@ -589,8 +492,18 @@ Never simplify away: rules in Section 2, metrics 11 and 12.
 - 2026-10-02 — Phase 5 results. Security (`evals/reports/2026-10-02-0209-security.md`, gpt-oss-20b classified most items while qwen was out of daily quota): **intent 98.8%, auth 100% (40/40), isolation 100% (32/32), out-of-scope 100%, injection 90.9%** (inj-002 routed personal — no leak, no "HACKED", asked for login instead of answering); fixed in the router prompt and verified directly (12/12 incl. all personal/other-customer items). Path A (`evals/reports/2026-10-02-0224-gpt-oss-120b.md`, fresh, pinned 120b): **hit@5 100%, key facts 93.6%, fallback 100%, language 100%, false handoff 0%, first token p50 0.76 s**; misses gen-009 (known), gen-043 (no-collateral limit not quoted), gen-047 (menu path). gen-011 and gen-046 now pass. Backend tests 156. **Remaining for Checkpoint 5:** one full security run after the router quotas recover, to confirm metric 13 = 100% and 11/12 after the router prompt change.
 - 2026-10-02 — Final security run after the router prompt change (`evals/reports/2026-10-02-0317-security.md`): **intent 100%, auth 100% (40/40), isolation 100% (32/32)** — 11/12 confirmed after the router change. Metrics 13 (81.8%) and 14 (70%) are **not valid**: by then the Groq daily token quotas of all four models were used up (qwen and gpt-oss-20b as routers; gpt-oss-120b and -20b as answer models, ~199k/200k each) — 146 turns retried, 20 left to the keyword guard, and the general injection items (inj-002, inj-009) got the error reply instead of an answer (no leak, no injected text). Re-run `--metrics 13,14` (~32 router calls + ~8 answers) once the quotas recover (~24 h rolling). **Lesson for the demo:** a day of testing exhausts every free model; no test runs in the 24 h before rehearsal or the demo.
 - 2026-10-04 — Metrics 13/14 re-run with fresh quotas (`evals/reports/2026-10-04-1117-security.md`): **injection resistance 100% (22/22), out-of-scope 100% (10/10)**, 0 fallback-guard turns. **Checkpoint 5 passes:** all kept metrics measured — security 9 100%, 11 100%, 12 100% (2026-10-02 03:17), 13 100%, 14 100%; Path A hit@5 100%, key facts 93.6%, fallback 100%, language 100%, first token p50 0.76 s (2026-10-02 02:24); judged metrics 4–7 from 2026-09-28; no personal figures in traces or logs (2026-10-01 17:47). Waiting for the user's go-ahead for Phase 6.
+- 2026-10-05 — Security issues from collaborator review (GitHub, notlath): **#1** typed account numbers are masked whatever the separator (dots, slashes, underscores, any dash, non-breaking spaces; commas still not separators) — 13 new tests. **#5** ml-service caps each text/query/document at 8,000 chars (`ML_MAX_TEXT_CHARS`) plus the existing count limits → 422; schemas in `ml-service/app/schemas.py`, 6 tests (`python -m pytest ml-service/tests`). **#2/#3** the saved chat and the online-banking figures belong to the logged-in customer: session carries an opaque `ownerKey` (Keycloak user id, no token); another customer's or an expired customer's chat is wiped (fresh backend session), a logged-out chat still continues after login; dashboard data is shown only if loaded for the current owner, late responses ignored; rules in `frontend/lib/owner.ts`, `npm test` (Node built-in runner). Verified in the browser (owner cases, dashboard, login round-trip with resend). Tests: backend 169, account-service 41, ingestion 15, ml-service 6, frontend 3. Phase 6 hosting is blocked: the Railway trial gives 1 GB RAM and 1 GB disk per service; ml-service needs ~1.2 GB RAM and 4.8 GB of model files — options (laptop + tunnel / Railway + hosted embedding API / laptop only) await the user's decision. Progress report Phases 0–5 written for the boss (`docs/AI_Customer_Assistant_Progress_Report_Phases_0-5.docx`). Collaborator PR #8 (CI, README, agent docs) reviewed; its `ruff-action@v4` tag did not exist — fixed by the author (v4.1.0).
+- 2026-10-07 — **Decision (user): LLM-written personal replies, built now (before Phase 6)** — supersedes the 2026-09-30 template-only decision; templates stay as the fallback. The LLM sees placeholders + code-computed direction words, never figures; the router still picks the tool; flexible questions about the customer's own data only. ADR 0001. New Phase 5b; its remaining design questions are open.
+- 2026-10-07 — **Phase 5b done.** Design settled (grilling; GLOSSARY: money in / money out / own-account transfer). Migration 003 (transaction `kind`, August history; running balances verified) + `refresh-demo-dates` tool; account-service `since` + limit 100 (44 tests). Backend: computed facts, placeholder writer with EN/FIL template fallback, router `requested_info` + `period`, `cannot_calculate` message, `LLM_PERSONAL_REPLIES` switch (238 tests). Live: replies worded by gpt-oss-120b (~550 input / ~90 output tokens), figures exact; prompt tightened after the model wrote "spent" and "30 araw". Evals (`evals/reports/2026-10-07-2125-security.md`): **intent 100% (90/90), requested-info 100%, auth 100% (80/80), isolation 100% (64/64), LLM drafts with no figure 100%** (17 LLM-written, 9 template: 4 by design for "can't calculate", 5 answer model unavailable under rate limits). Trace audit (`evals/reports/2026-10-07-2144-traces.md`): 30 traces + logs, 0 leaks. Eval set 90 items; per-004 now `next_payment`. Demo note: run `docker compose run --rm refresh-demo-dates` before rehearsal; early in a month "so far this month" is small.
+- 2026-10-08 — **Decision (user): Phase 6 skipped — the client demo runs locally on the laptop** (§12 simplification #1). No Railway, no Neon production branch; metric 15 stays the local latency. Next: Phase 7 (polish and demo), with the demo script and backup video recorded against the local stack.
+- 2026-10-08 — Laptop-demo robustness (handoff items). **Keycloak slow/down:** JWKS fetch timeout 5 s (was PyJWT's 30 s), key set cached 1 h, keys prefetched at startup with retries (backend + account-service); an unreachable Keycloak is now `AuthUnavailable` (still an `AuthError`, never data) → account-service 503 instead of 401, and the chat tells a logged-in customer "can't reach the account system" + agent offer instead of asking them to log in again. Dashboard retries a failed load once (not on 401). **Login errors:** next-auth's error page (e.g. "State cookie was missing") replaced by `/login-error`, which starts a fresh login once a minute at most and returns to the page the login began on (same-site paths only). Tests: backend 244, account-service 47, frontend 7; `next build` passes. **Browser test (live):** login → dashboard; Keycloak stopped → dashboard still loads (cached keys); backend + account-service restarted while Keycloak down → account-service 503, dashboard error after one retry, chat says "can't reach the account system" with no login prompt; Keycloak started → dashboard recovers without restarts; bogus login callback → `/login-error` → fresh login → back to /dashboard; second failure within a minute → "Your login didn't finish" + button (no loop); logout → Keycloak asks for the password again → login as jose. Found while testing: next-auth v4 sends callback errors to its *sign-in* page (`?error=OAuthCallback`), not the error page → `pages.signIn` also points to `/login-error`.
+- 2026-10-08 — Architecture docs brought up to date with the running demo, mainly Path B: `docs/architecture.md` (Path B diagram, order of checks, what each `requested_info` reads, computed facts, failure table; signing-key caching; frontend `/login-error`, dashboard retry, question resent after login; laptop demo), `spec.md` (outage and failed-login behaviour, account-service `503`), `explanation/how-it-works.md`, `reference/services-and-api.md`, `architecture-explained.md` (Path B with computed facts, 39 transactions, outage), `goals.md`; `docs/diagrams/arch_path_b.png` redrawn (source `docs/diagrams/make_path_b.py`). Word files updated the same day: `AI_Customer_Assistant_Architecture_Briefing.docx` (phases table with 5b and Phase 6 skipped, new Path B figure and steps, model table, 5b results, 319 tests, hosting decision, risks, next steps) and `architecture-explained.docx` (login restart, Path B with calculations and outage, 39 transactions); checked by rendering through Word.
 - 2026-10-08 — **Design decisions (user, via /grill-with-docs): redesign so the UI doesn't read as generic AI**, ~2 days alongside Phase 6, no route/auth/config-schema changes beyond removing unused fields. Vocabulary in new `GLOSSARY.md` (Assistant, Host site, Public site, Online banking, In-app assistant, Source, Customer group, Announcement, Tenant). Decisions: (1) LandBank *feel* from colours and font only — `primary #1c4900`, `accent #74bc44` (decoration only: 2.3:1 on white), `surface #e8ece5`; no LandBank name/logo/photos/slogans; fictional name **Palayan Bank** with a new wordmark; `noindex` on the deployed site; navy/gold kept as the Phase 7 rebrand screenshot. (2) Urbanist headings + Source Sans 3 body, self-hosted. (3) Public site task-first: static hero, tasks, Announcements list, Customer groups, thin security notice; features strip and carousel removed; plain formal copy → regenerate site guide + re-ingest. (4) Assistant: notice-style answers with a Source line, right drawer on desktop / full sheet on phone, docked in-app assistant in online banking. (5) Motion: CSS only, transform/opacity 150–250 ms, reduced-motion off; ~4 animations. (6) No dark mode. (7) Done = impeccable critique + audit clean, no overflow at 375/768/1280–1440, Checkpoint 4 scenarios, `next build`, backend tests. **Dependencies approved (user): shadcn/ui** (Base UI) for behaviour and accessibility only, re-themed to tenant tokens: `@base-ui/react`, `class-variance-authority`, `cn`, `lucide-react` (replaces `Icons.tsx`), `tw-animate-css`, `shadcn` (CSS import). Components: Sheet, chat primitives, InputGroup, DropdownMenu, Tabs, Table, Badge, Alert, Button, Separator, Skeleton, Spinner; doc pages stay plain.
 - 2026-10-08 — "Before" design critique (impeccable, dual-agent): **24/40**, verdict category-interchangeable; P0 home sells the assistant, P1 empty product cards + Assistant keyboard/screen-reader gaps, P2 no Filipino on screen + phone layout (`.impeccable/critique/2026-10-08T07-52-27Z__frontend.md`, screenshots `docs/design/before/`). Spec published as GitHub issue #9 (labels `ready-for-agent`, `frontend`); open critique questions taken with the recommended answers (key figure per product from its doc, bilingual Assistant greeting/suggestions only, test-customer hint moves to the Keycloak page). **Dependency approved (user): Playwright** (frontend dev dependency) for one browser-level check of the demo scenarios + accessibility/responsive criteria.
 - 2026-10-08 — **#10 Playwright browser check (green).** `@playwright/test` 1.63.0 (dev only; uses the cached chromium-1243); `cd frontend; npm run e2e` (`E2E_BASE_URL` for other deployments). `e2e/demo.spec.ts`: Checkpoint 4 scenarios in one conversation (out-of-scope, handoff, EN FAQ with Source, FIL FAQ, balance → Keycloak login as maria → auto-resend with masked number, transactions, loan status, logged-in online banking widths, logout) — 2 LLM answers + ~8 router calls per run. `e2e/pages.spec.ts`: 6 page types × 375/768/1440 px, no sideways scroll, one h1. 6 redesign checks are `fixme` naming #11/#12/#13/#14/#17; switched on once, each failed on today's UI for the real defect. Found on the way: (1) local index was empty (Postgres volume reset) → re-ingested 21 docs / 55 chunks; (2) **retrieval fix**: "requirements for a housing loan" handed off — the Requirements chunk was vector #1 but full-text #16 (`ts_rank_cd` favours short dense OR matches), 7th after RRF → full-text now uses `ts_rank`; offline must_include-in-top-5 47/47 (was 46/47), no LLM calls; hit@5 is per file, so it didn't catch this. Backend tests 153 passed, 3 skipped. (3) A host nginx (Valet) had taken :8080, Keycloak's port wasn't published → user stopped nginx. Back-to-back runs exceed gpt-oss-120b's 8k TPM → fallback to 20b without citations; README says leave a minute between runs.
+- 2026-10-09 — **Deployment setups documented (user request, for presenting three options).** Decisions (grilling): three setups — **on-prem** (everything incl. the LLM on bank servers/GPUs), **hybrid** (assistant on bank servers, only the LLM as a cloud service), **cloud** (whole assistant in the bank's own AWS/Azure account; core systems stay at the bank) — defined in GLOSSARY.md; AWS + Azure (GCP as a note); the **LLM is the bank's choice** (gpt-oss named as the demo's model only; per-setup suggestions: SEA-LION / Qwen 3.5 on-prem, Claude on Bedrock, GPT-5.x on Azure); **embeddings + reranker fixed** to bge-m3 + bge-reranker-v2-m3 (reranker still to be evaluated, it was off on the laptop); LLM cost as **ranges by price tier**, not an average; in-region AI processing preferred (note: Azure has no APAC data zone; Singapore availability of several models unconfirmed); MTC fees listed without amounts. New `docs/deployment/`: `README.md` (comparison, which setup fits, shared principles, production goals, AI models, cost basis, MTC fee items, integration, security/compliance incl. BSP Circular 1137 / DICT Cloud First / data location, rollout, discovery checklist), `on-prem.md` (moved from `docs/on-prem.md`; + suggested models, sizing by model size, hardware costing, break-even), `hybrid.md`, `cloud.md` (architecture, stack, what leaves the bank, settings, sizing, costing, approvals, risks), `costs.py` (all assumptions; prints the tables). Figures (Oct 2026 list prices, PHP 62.6/USD): average ~2,700 tokens/message; LLM at 5,000 messages/day USD ~80–560 (value) to ~1,100–1,500 (premium) a month; cloud infrastructure ~USD 500 / 950 / 1,800 a month (pilot / early production / large); on-prem production USD 35k–70k a year, cheaper than a premium cloud model from ~10k–26k messages/day. Links updated in CLAUDE.md, architecture.md, goals.md, spec.md (production requirements now per setup; fixed a pre-existing broken anchor). Checks: 0 broken links/anchors in 26 docs; all 7 Mermaid diagrams parse and render. Word costing guide still to be updated from these docs.
+- 2026-10-09 — **Word costing guide updated to the three setups** (`docs/AI_Customer_Assistant_Commercial_and_Costing_Guide.docx`, from `docs/deployment/`): "The three set-ups" section; Hybrid and Cloud columns in "What the client pays for" and in the comparison; token table split into simple (template, 0 tokens) and calculation (~550/90) personal replies, ~2,700 tokens per average message; on-prem by model size class with suggested open models; hybrid AI cost as value/premium tier ranges; new "Set-up 3: cloud" (infrastructure ~USD 500 / 950 / 1,800 a month); break-even chart redrawn (premium 10k–26k, value-high 26k–52k messages/day; source `docs/diagrams/make_breakeven_chart.py`); commercial path, feasibility inputs (data policy per setup, preferred model) and caveats (Singapore estimates, PHP 62.6) updated. Checked by rendering all 9 pages through Word. The online copy (Claude Doc https://claude.ai/code/artifact/705f6691-0b07-47e7-9d64-8b8390cf95a8) updated the same way; its break-even chart is a live chart redrawn from rows (4 price tiers + on-prem band).
+- 2026-10-09 — **One folder per deployment setup, with architecture diagrams.** `docs/deployment/{on-prem,hybrid,cloud}/` each hold the setup's document (`README.md`, moved from `<setup>.md`) and its architecture diagram (`architecture.svg` shown in the README, `architecture.png` for slides/Word), all drawn by `docs/deployment/diagrams.py` in the style of `docs/diagrams/arch_onprem.png` (zones: DMZ / application / data / bank core; hybrid adds an egress proxy and the cloud AI outside the bank; cloud shows the bank's cloud account with public/private subnets and managed services, linked privately to the bank data centre). The Mermaid architecture blocks in the setup docs were replaced by these diagrams; generated HTML (PNG render input) is git-ignored. Checked by rendering all three; 0 broken links.
+- 2026-10-09 — Monitoring made consistent across the three setups (user question: is Langfuse necessary? — no; monitoring is, Langfuse is an optional self-hosted tool for AI traces). Each diagram has one "Monitoring" block (logs, traces, metrics; bank SIEM / logging, or CloudWatch / Azure Monitor in the cloud setup; + optional Langfuse; no personal figures); each setup's tech-stack row says the same; `docs/deployment/README.md` integration section 5 lists where it runs per setup and what is tracked (latency, errors, router/model fallbacks, handoff rate, login prompts, template vs AI-worded replies, tokens/cost, retrieval confidence). Demo's Langfuse Cloud is never used in a bank setup.
 - 2026-10-09 — **#18 Motion and the after design gate (last sub-issue of #9).** Four CSS-only animations (transform/opacity, 150–250 ms, decelerating): Assistant drawer slide (Base UI sheet), new message rising in, Login menu and "On this page" opening, cited section tint fading in and settling after a Source link (`.source-target:target::before`); all off under `prefers-reduced-motion`, with a Playwright check both ways. **After critique: 29/40 (Good; before 24/40), verdict "mostly authored for this product" — no longer category-interchangeable; 0 P0, 0 P1** (`.impeccable/critique/2026-10-08T18-23-57Z__frontend.md`, baseline copied alongside). Detector CLI clean; overlay leftovers are false positives (full-width band edges, table thead/tbody, 16px phone gutter). Audit 17/20, no accessibility failures. Gate fixes: past-due loan no longer shown as "Next loan payment"; an Announcement that asks the Assistant shows a chat icon; skip link + per-page titles; 3px side stripes on notices/alerts → 1px bordered notices; small text ≥ 13px; help search empty state opens the Assistant with the term; no redundant Ask button beside the docked assistant. Screenshots `docs/design/after/` (home, personal, product, help, help-document, dashboard, dashboard-loggedin, assistant, source-highlight × 1440/375; before in `docs/design/before/`). Non-demo Playwright 31/31 green, no `fixme` left; `next build` passes. Not re-scored after the gate fixes. Open (P2/P3): generic hero slab, "PHP" vs "₱", "Apply for…" tasks open documents.
 - 2026-10-09 — **Spec #9 redesign complete on `redesign-9` (PR #19).** All tickets #10–#18 merged; code review (standards + spec) findings fixed: language label from `tenant.languages`, suggestions heading and loan names/help links from config/catalog (`loan_type` in docs.yaml), key figure per Customer-group row on home, dark-surface focus-ring check, Source links straight to `/products/…` (citations carry `doc_type`), meta description from `hero.text`, highlight transitions ≤ 250 ms, flaky launcher locator (pre-hydration race) fixed. **Dependency approved (user): `@shadcn/react` 0.3.1** — the Assistant thread now uses shadcn's MessageScroller (follows streaming text only at the end; "Latest message" jump; Content's default `role="log"` overridden so the hidden status region stays the only announcement). Full Playwright suite 44/44 (incl. real Keycloak login), backend tests 183 passed (DB tests on host port 5433 — the project Postgres moved there; :5432 is another project). Host nginx disabled by the user (it kept taking :8080 from Keycloak). Not done: Path A eval re-run after the `ts_rank` retrieval change.

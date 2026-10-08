@@ -17,12 +17,13 @@ from pgvector.psycopg import register_vector
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
-from app.auth import jwks_verifier
+from app.auth import jwks_verifier, warm_up_keys
 from app.config import get_settings
 from app.content import ContentCatalog
 from app.content_api import router as content_router
 from app.graph.orchestrator import OrchestratorDeps, handle_message, redact
 from app.graph.path_a import PathADeps
+from app.graph.personal_writer import PersonalWriter
 from app.graph.router import IntentRouter
 from app.graph.session import SessionStore
 from app.language import detect_language
@@ -72,13 +73,18 @@ async def lifespan(app: FastAPI):
         verifier=jwks_verifier(s.keycloak_issuer, s.keycloak_audience, s.keycloak_jwks_url),
         tools_factory=lambda token: AccountTools(s.account_service_url, token),
         sessions=SessionStore(ttl_seconds=s.session_ttl_seconds),
+        # ADR 0001: the answer model words personal replies from placeholders; off → templates only.
+        writer=PersonalWriter(llm, s.personal_reply_timeout_seconds) if s.llm_personal_replies else None,
     )
     # ml-service loads its model on first use (~30 s on a laptop CPU); do that now, in the
     # background, so the first customer question isn't slow.
     app.state.ready = False
     warmup = asyncio.create_task(_warm_up(app, ml))
+    # Keycloak's signing keys too, so the first logged-in question doesn't wait on Keycloak.
+    keys = asyncio.create_task(warm_up_keys(app.state.flow.verifier.prefetch))
     yield
     warmup.cancel()
+    keys.cancel()
     app.state.tracer.flush()
     await ml.aclose()
     pool.close()

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1720" viewBox="0 0 2000 1720">
+<defs>
+<pattern id="g" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#e2e2e2" stroke-width="2"/>
+<path d="M20 0V100M40 0V100M60 0V100M80 0V100M0 20H100M0 40H100M0 60H100M0 80H100" stroke="#f0f0f0" stroke-width="1"/></pattern>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1a1a1a"/></marker>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#1a1a1a}.h{font-size:34px;font-weight:bold}.t{font-size:28px;font-weight:bold}
+.b{font-size:24px}.z{font-size:27px;font-weight:bold;fill:#333}.l{font-size:23px;paint-order:stroke;stroke:#fff;stroke-width:9px}
+.n{font-size:24px}.s{font-size:23px}</style></defs>
+<rect width="2000" height="1720" fill="#fff"/><rect width="2000" height="1720" fill="url(#g)"/>
+<rect x="40" y="260" width="1320" height="1220" rx="16" fill="#f6f6f6" fill-opacity="0.85" stroke="#666" stroke-width="2.5" stroke-dasharray="14,9"/>
+<rect x="70" y="315" width="1260" height="190" rx="16" fill="#f6f6f6" fill-opacity="0.85" stroke="#666" stroke-width="2.5" stroke-dasharray="14,9"/>
+<rect x="70" y="545" width="1260" height="565" rx="16" fill="#f6f6f6" fill-opacity="0.85" stroke="#666" stroke-width="2.5" stroke-dasharray="14,9"/>
+<rect x="70" y="1150" width="1260" height="300" rx="16" fill="#f6f6f6" fill-opacity="0.85" stroke="#666" stroke-width="2.5" stroke-dasharray="14,9"/>
+<rect x="1400" y="260" width="560" height="1220" rx="16" fill="#f6f6f6" fill-opacity="0.85" stroke="#666" stroke-width="2.5" stroke-dasharray="14,9"/>
+<polyline points="850,215 722,348" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="500,415 400,415 400,608" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="460,700 518,700" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="880,700 938,700" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="560,790 560,825 280,825 280,858" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="520,960 462,960" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="700,1060 700,1120 545,1120 545,1203" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="880,760 910,760 910,1148" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="1680,1080 1680,1278" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="1300,650 1438,650" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="1300,760 1365,760 1365,1010 1438,1010" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="1232,155 1980,155 1980,700 1922,700" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="14,10" marker-end="url(#a)"/>
+<ellipse cx="1000" cy="155" rx="230" ry="70" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="500" y="350" width="440" height="130" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="100" y="610" width="360" height="180" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="520" y="610" width="360" height="180" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="940" y="610" width="360" height="180" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="100" y="860" width="360" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="520" y="860" width="360" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="100" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="405" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="710" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="1015" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="1440" y="620" width="480" height="160" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="1440" y="940" width="480" height="140" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="1440" y="1280" width="480" height="150" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<text x="1000.0" y="55" class="h" text-anchor="middle">Cloud setup: architecture (the bank's own cloud account)</text>
+<text x="1000" y="149" class="t" text-anchor="middle">Customers</text>
+<text x="1000" y="181" class="b" text-anchor="middle">Browser or mobile app</text>
+<text x="64" y="298" class="z" text-anchor="start">Bank's cloud account (AWS or Azure, Singapore)</text>
+<text x="94" y="353" class="z" text-anchor="start">Public subnet</text>
+<text x="720.0" y="389.0" class="t" text-anchor="middle">Load balancer + WAF</text>
+<text x="720.0" y="421.0" class="b" text-anchor="middle">AWS ALB + WAF, or Azure</text>
+<text x="720.0" y="450.0" class="b" text-anchor="middle">Application Gateway WAF</text>
+<text x="980" y="405" class="s" text-anchor="start">The only part reachable</text>
+<text x="980" y="434" class="s" text-anchor="start">from the internet</text>
+<text x="94" y="583" class="z" text-anchor="start">Private subnets</text>
+<text x="280.0" y="659.0" class="t" text-anchor="middle">Website + widget</text>
+<text x="280.0" y="691.0" class="b" text-anchor="middle">Container; the login</text>
+<text x="280.0" y="720.0" class="b" text-anchor="middle">token is kept</text>
+<text x="280.0" y="749.0" class="b" text-anchor="middle">server-side</text>
+<text x="700.0" y="659.0" class="t" text-anchor="middle">Assistant backend</text>
+<text x="700.0" y="691.0" class="b" text-anchor="middle">Orchestrator, guardrails,</text>
+<text x="700.0" y="720.0" class="b" text-anchor="middle">intent router,</text>
+<text x="700.0" y="749.0" class="b" text-anchor="middle">Path A / Path B</text>
+<text x="1120.0" y="674.0" class="t" text-anchor="middle">Account-data adapter</text>
+<text x="1120.0" y="706.0" class="b" text-anchor="middle">Read-only; customer</text>
+<text x="1120.0" y="735.0" class="b" text-anchor="middle">only from the token</text>
+<text x="280.0" y="919.0" class="t" text-anchor="middle">Embeddings + reranker</text>
+<text x="280.0" y="951.0" class="b" text-anchor="middle">ml-service container</text>
+<text x="280.0" y="980.0" class="b" text-anchor="middle">(CPU): bge-m3 +</text>
+<text x="280.0" y="1009.0" class="b" text-anchor="middle">bge-reranker-v2-m3</text>
+<text x="700.0" y="934.0" class="t" text-anchor="middle">Ingestion job</text>
+<text x="700.0" y="966.0" class="b" text-anchor="middle">Scheduled; approved</text>
+<text x="700.0" y="995.0" class="b" text-anchor="middle">documents only</text>
+<text x="94" y="1188" class="z" text-anchor="start">Managed services</text>
+<text x="242.5" y="1276.5" class="t" text-anchor="middle">AI service</text>
+<text x="242.5" y="1308.5" class="b" text-anchor="middle">Bedrock / Foundry,</text>
+<text x="242.5" y="1337.5" class="b" text-anchor="middle">private endpoint;</text>
+<text x="242.5" y="1366.5" class="b" text-anchor="middle">bank's choice of LLM</text>
+<text x="547.5" y="1276.5" class="t" text-anchor="middle">PostgreSQL</text>
+<text x="547.5" y="1308.5" class="b" text-anchor="middle">RDS / Azure DB</text>
+<text x="547.5" y="1337.5" class="b" text-anchor="middle">+ pgvector; public</text>
+<text x="547.5" y="1366.5" class="b" text-anchor="middle">documents only</text>
+<text x="852.5" y="1246.5" class="t" text-anchor="middle">Monitoring</text>
+<text x="852.5" y="1278.5" class="b" text-anchor="middle">Logs, traces, metrics;</text>
+<text x="852.5" y="1307.5" class="b" text-anchor="middle">CloudWatch / Azure</text>
+<text x="852.5" y="1336.5" class="b" text-anchor="middle">Monitor or bank SIEM</text>
+<text x="852.5" y="1365.5" class="b" text-anchor="middle">+ optional Langfuse;</text>
+<text x="852.5" y="1394.5" class="b" text-anchor="middle">no personal figures</text>
+<text x="1157.5" y="1276.5" class="t" text-anchor="middle">Secrets + images</text>
+<text x="1157.5" y="1308.5" class="b" text-anchor="middle">Secrets Manager or</text>
+<text x="1157.5" y="1337.5" class="b" text-anchor="middle">Key Vault; image</text>
+<text x="1157.5" y="1366.5" class="b" text-anchor="middle">registry (ECR / ACR)</text>
+<text x="806" y="262" class="l" text-anchor="start">HTTPS</text>
+<text x="420" y="832" class="l" text-anchor="middle">embed question</text>
+<text x="622" y="1127" class="l" text-anchor="middle">write index</text>
+<text x="935" y="920" class="s" text-anchor="start">AI calls (prompts,</text>
+<text x="935" y="949" class="s" text-anchor="start">never figures),</text>
+<text x="935" y="978" class="s" text-anchor="start">search, logs, traces,</text>
+<text x="935" y="1007" class="s" text-anchor="start">metrics, secrets</text>
+<text x="1424" y="298" class="z" text-anchor="start">Bank data centre</text>
+<text x="1680.0" y="674.0" class="t" text-anchor="middle">Bank identity provider</text>
+<text x="1680.0" y="706.0" class="b" text-anchor="middle">OIDC, MFA;</text>
+<text x="1680.0" y="735.0" class="b" text-anchor="middle">issues the token</text>
+<text x="1680.0" y="999.0" class="t" text-anchor="middle">API gateway / ESB</text>
+<text x="1680.0" y="1031.0" class="b" text-anchor="middle">Existing bank interfaces</text>
+<text x="1680.0" y="1344.0" class="t" text-anchor="middle">Core banking / loans / DWH</text>
+<text x="1680.0" y="1376.0" class="b" text-anchor="middle">Systems of record</text>
+<text x="1370" y="636" class="l" text-anchor="middle">verify token</text>
+<text x="1460" y="830" class="s" text-anchor="start">private link: VPN,</text>
+<text x="1460" y="859" class="s" text-anchor="start">Direct Connect or</text>
+<text x="1460" y="888" class="s" text-anchor="start">ExpressRoute</text>
+<text x="1620" y="162" class="l" text-anchor="middle">log in on the bank's page</text>
+<text x="1000.0" y="1535" class="n" text-anchor="middle">Only the load balancer is public; the private subnets take no inbound traffic  ·  the AI service is reached through a private endpoint</text>
+<text x="1000.0" y="1580" class="n" text-anchor="middle">Account figures pass through the backend in memory only; nothing personal is stored in the database or written to logs</text>
+<text x="1000.0" y="1625" class="n" text-anchor="middle">The private link carries only the adapter's read-only calls and token-key lookups  ·  the same container images as on-prem</text>
+</svg>
