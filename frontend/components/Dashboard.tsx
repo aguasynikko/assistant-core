@@ -114,7 +114,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   // Phones: the number and account move under the name, and Available is left out (Current stays).
   const phoneHidden = "hidden sm:table-cell";
   const panel = "min-w-0 rounded-[var(--radius-panel)] border border-border bg-white";
-  const alertCls = "border-negative/40 border-l-[3px] border-l-negative bg-white *:[svg]:text-negative";
+  const alertCls = "px-4 py-3 border-negative/40 border-l-[3px] border-l-negative bg-white *:[svg]:text-negative";
 
   return (
     <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
