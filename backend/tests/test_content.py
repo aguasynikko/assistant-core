@@ -251,6 +251,15 @@ def test_site_guide_has_the_assistant_greetings_in_both_languages(tenant_id):
 
 
 @pytest.mark.parametrize("tenant_id", TENANTS)
+def test_each_account_loan_type_has_exactly_one_product_document(tenant_id):
+    """Online banking names a loan and links its help from the catalog's `loan_type`, not from code."""
+    docs = ContentCatalog(str(REAL_TENANTS), tenant_id).list()
+    for loan_type in ("housing", "salary", "auto", "sme"):   # db/migrations/002_accounts.sql loans.type
+        matches = [d for d in docs if d["loan_type"] == loan_type]
+        assert [d["doc_type"] for d in matches] == ["product"], (loan_type, [d["slug"] for d in matches])
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
 def test_site_guide_has_the_suggested_questions_heading_in_both_languages(tenant_id):
     from app.site_guide import render
     from app.tenants import load_tenant

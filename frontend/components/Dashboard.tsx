@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CircleAlert, Lock, MessageSquare, RefreshCw } from "lucide-react";
 import { ASSISTANT_DOCK_ID, openChat } from "./OpenChatButton";
 import type { Tenant } from "@/lib/tenant";
-import { hrefFor, slugifyHeading, type DocMeta } from "@/lib/content";
+import { formatDate, hrefFor, slugifyHeading, type DocMeta } from "@/lib/content";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,34 +20,38 @@ type Loan = {
   next_due_date: string | null; next_due_amount: string | null; status: string; as_of: string;
 };
 
-const LOAN_NAMES: Record<string, string> = { housing: "Housing Loan", salary: "Salary Loan", auto: "Auto Loan", sme: "SME Business Loan" };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 const peso = (v: string | number) =>
   `₱${Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Times in the tenant's time zone (from config), independent of the viewer's computer.
-function local(iso: string, t: Tenant) {
+function inTenantZone(iso: string, t: Tenant) {
   const d = new Date(new Date(iso).getTime() + t.utc_offset_hours * 3600_000);
-  return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), min: d.getUTCMinutes() };
+  return { date: d.toISOString().slice(0, 10), h: d.getUTCHours(), min: d.getUTCMinutes() };
 }
-const day = (iso: string, t: Tenant) => { const x = local(iso, t); return `${MONTHS[x.m]} ${x.d}`; };
-const stamp = (iso: string, t: Tenant) => {
-  const x = local(iso, t);
-  return `${MONTHS[x.m]} ${x.d}, ${x.y}, ${x.h % 12 || 12}:${String(x.min).padStart(2, "0")} ${x.h < 12 ? "AM" : "PM"} ${t.timezone_label}`;
+/** "Sep 30" */
+const postedDay = (iso: string, t: Tenant) => formatDate(inTenantZone(iso, t).date, { short: true, year: false });
+/** "Sep 30, 2026, 8:00 AM PHT" */
+const asOfTime = (iso: string, t: Tenant) => {
+  const x = inTenantZone(iso, t);
+  return `${formatDate(x.date, { short: true })}, ${x.h % 12 || 12}:${String(x.min).padStart(2, "0")} ${x.h < 12 ? "AM" : "PM"} ${t.timezone_label}`;
 };
-const dateOnly = (s: string) => { const [y, m, d] = s.split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+/** A due date ("2026-10-15") as "Oct 15, 2026". */
+const dueDate = (date: string) => formatDate(date, { short: true });
+
+/** The product document that explains this loan type (docs.yaml `loan_type`). */
+const loanDoc = (type: string, docs: DocMeta[]) => docs.find((d) => d.loan_type === type);
+const loanName = (type: string, docs: DocMeta[]) => loanDoc(type, docs)?.title ?? `${type.charAt(0).toUpperCase()}${type.slice(1)} loan`;
 
 /** The loan's own product document, at its repayment section when it has one. */
 function repaymentHelp(type: string, docs: DocMeta[]) {
-  const doc = docs.find((d) => d.slug === `${type}-loan`) ?? docs.find((d) => d.product === `${type}_loan`);
+  const doc = loanDoc(type, docs);
   if (!doc) return null;
   const section = doc.headings?.find((h) => /repay/i.test(h));
   return { title: doc.title, href: `${hrefFor(doc)}${section ? `#${slugifyHeading(section)}` : ""}` };
 }
 
 function greeting(t: Tenant) {
-  const h = local(new Date().toISOString(), t).h;
+  const h = inTenantZone(new Date().toISOString(), t).h;
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
@@ -123,7 +127,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
             <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
-            <p className="num mt-1 text-sm text-muted-foreground">{asOf ? `Balances as of ${stamp(asOf, tenant)}` : error ? "Balances not available" : "Loading your accounts…"}</p>
+            <p className="num mt-1 text-sm text-muted-foreground">{asOf ? `Balances as of ${asOfTime(asOf, tenant)}` : error ? "Balances not available" : "Loading your accounts…"}</p>
           </div>
           {/* Below xl: moves focus to the In-app assistant stacked under the accounts. From xl it sits beside them, so no button. */}
           <button
@@ -170,11 +174,11 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
           return (
             <Alert key={l.loan_id} className={alertCls}>
               <CircleAlert aria-hidden />
-              <AlertTitle className="font-semibold text-negative">Your {LOAN_NAMES[l.type] ?? l.type} payment is past due</AlertTitle>
+              <AlertTitle className="font-semibold text-negative">Your {loanName(l.type, docs)} payment is past due</AlertTitle>
               <AlertDescription className="num text-foreground">
                 <p>
                   {l.next_due_amount && l.next_due_date
-                    ? `${peso(l.next_due_amount)} on loan •••• ${l.number_last4} was due on ${dateOnly(l.next_due_date)}. `
+                    ? `${peso(l.next_due_amount)} on loan •••• ${l.number_last4} was due on ${dueDate(l.next_due_date)}. `
                     : `A payment on loan •••• ${l.number_last4} is overdue. `}
                   Please pay as soon as you can. If you can’t pay the full amount, {callUs} to talk about your options.
                 </p>
@@ -200,7 +204,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
               {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
             </p>
             <p className={`num mt-1 text-2xl font-bold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? peso(next.next_due_amount!) : "—"}</p>
-            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dateOnly(next.next_due_date!)}</p>}
+            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
           </div>
         </section>
 
@@ -247,7 +251,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                 const credit = Number(t.amount) >= 0;
                 return (
                   <TableRow key={i}>
-                    <TableCell className="px-4 py-3 text-muted-foreground">{day(t.posted_at, tenant)}</TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{postedDay(t.posted_at, tenant)}</TableCell>
                     <TableCell className="whitespace-normal px-4 py-3">
                       {t.description}
                       <span className="block text-[13px] text-muted-foreground sm:hidden">{productOf(t.account_id)} •••• {t.number_last4}</span>
@@ -272,7 +276,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             {loans.map((l) => (
               <li key={l.loan_id} className="bg-white px-5 py-4">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold">{LOAN_NAMES[l.type] ?? l.type}</span>
+                  <span className="font-semibold">{loanName(l.type, docs)}</span>
                   <Badge
                     variant="outline"
                     className={`ml-auto font-semibold uppercase tracking-wide ${l.status === "past_due" ? "border-negative/40 bg-negative/5 text-negative" : "border-positive/40 bg-positive/5 text-positive"}`}
@@ -289,7 +293,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                       <dt className="text-muted-foreground">Next payment</dt>
                       <dd className="text-right font-semibold">{peso(l.next_due_amount)}</dd>
                       <dt className="text-muted-foreground">Due date</dt>
-                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dateOnly(l.next_due_date)}</dd>
+                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dueDate(l.next_due_date)}</dd>
                     </>
                   )}
                 </dl>

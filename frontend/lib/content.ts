@@ -14,6 +14,8 @@ export type DocMeta = {
   effective_date: string | null;
   /** One figure quoted word for word from the document (docs.yaml), e.g. the rate. */
   key_figure: { label: string; value: string } | null;
+  /** The accounts loan type (housing, salary…) this product document explains (docs.yaml). */
+  loan_type: string | null;
   headings?: string[];
 };
 
@@ -65,10 +67,14 @@ export function citationHref(c: { source_uri?: string; section?: string | null }
 export const citationSection = (c: { section?: string | null }) =>
   (c.section ?? "").split(";")[0].replace(/\s*…$/, "").split(" > ").pop()?.trim() ?? "";
 
-export function formatDate(iso: string | null) {
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-08-01" → "August 1, 2026"; `short`: "Aug 1, 2026"; `year: false`: "August 1". */
+export function formatDate(iso: string | null, { short = false, year = true } = {}) {
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
-  return `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${d}, ${y}`;
+  const month = short ? MONTHS[m - 1].slice(0, 3) : MONTHS[m - 1];
+  return year ? `${month} ${d}, ${y}` : `${month} ${d}`;
 }
 
 /** The customer group whose cards include this document (for the active tab and breadcrumb). */
