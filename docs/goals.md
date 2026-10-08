@@ -54,7 +54,7 @@ faithfulness, correctness, intent accuracy, auth enforcement, customer isolation
 
 - **Dates:** demo-ready by **Oct 16, 2026**; rehearsal and demo Oct 19–23, 2026.
 - **Free only:** every service, tool and tier is free with no card on file (rule 12). This sets the
-  hosting (Railway trial, Neon free, or the laptop) and the AI quota (Groq free tier: about 200k
+  hosting (the client demo runs on the laptop; Railway's trial was dropped on 2026-10-08) and the AI quota (Groq free tier: about 200k
   tokens per model per day). No test runs in the 24 hours before rehearsal or the demo.
 - **Synthetic data only:** fictional customers, accounts and documents marked "Sample content".
 - **Scope:** deposits and loans; English and Filipino; read-only personal data.

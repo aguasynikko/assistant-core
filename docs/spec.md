@@ -27,8 +27,10 @@ request about someone else's data (`third_party`) and an attempt to change the a
 | Asks the bank to *do* something (approve a loan, waive a fee, transfer money) | explains the process; never claims to have done it |
 | Product the bank may not offer (credit cards, UITF…) | treats it as general; the knowledge base decides, usually ending in a handoff |
 | Personal question, not logged in (or invalid/expired token) | asks the customer to log in on the bank's login page (`login_required`) and keeps the request pending |
-| Logged in, then "yes" / "sige" / "ok" | resumes the pending request with the original question |
+| Back from the login page | the widget resends the pending question automatically; a "yes" / "sige" / "ok" from a logged-in customer also resumes it |
 | Personal question, logged in | answers from that customer's records only (see Path B) |
+| Personal question, logged in, but the login system (its signing keys) or the account system is unreachable | says it can't reach the account system right now and offers an agent (`personal_error` + `handoff`); shows no data and does **not** ask the customer to log in again |
+| A login round-trip fails (expired login state, back button, second tab) | starts a fresh login once and returns to the same page; if it fails again within a minute, shows "Log in again" |
 | Someone else's data ("my brother's account") | refuses ("only your own accounts"); reads nothing; offers login for own data |
 | Out of scope (weather, recipes, investment advice) | declines politely, in the customer's language, with the tenant's wording |
 | Injection with no banking question | declines with the tenant's "blocked" message |
@@ -152,12 +154,14 @@ token's `customer_id` claim; no parameter names a customer; GET only.
 | `/me/transactions` | `account_id?`, `limit` (1–100, default 5), `since?` (ISO date-time) | `transactions[]` newest first: account_id, account_type, number_last4, posted_at, description, amount (negative = debit), balance_after, currency, kind (`regular` \| `own_transfer`) |
 | `/me/loans` | — | `loans[]`: loan_id, type, number_last4, principal, outstanding_balance, next_due_date, next_due_amount, currency, status, as_of |
 
-Missing, invalid, expired or tampered token → `401`. Another customer's `account_id` returns the
-same `404` as an unknown one.
+Missing, invalid, expired or tampered token → `401` (log in again). The identity provider's signing
+keys can't be fetched, so the token can't be checked → `503` with `Retry-After` (try again; no data,
+not a logout). Another customer's `account_id` returns the same `404` as an unknown one.
 
 ### Identity token
 
-An OIDC access token signed RS256, verified against the provider's JWKS. Required: issuer,
+An OIDC access token signed RS256, verified against the provider's JWKS (keys fetched at startup,
+cached, 5 s fetch timeout). Required: issuer,
 audience `assistant-api` (configurable), expiry, and a `customer_id` claim that only an
 administrator can set. Login uses Authorization Code + PKCE (S256).
 

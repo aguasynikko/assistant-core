@@ -1,7 +1,7 @@
 # Architecture (demo, as built)
 
 How the AI customer assistant is built today: the demo stack that runs with Docker Compose on a
-laptop (and, in Phase 6, on a host such as Railway). What the assistant must *do* is in
+laptop. The client demo runs on that laptop (Phase 6 hosting was skipped on 2026-10-08). What the assistant must *do* is in
 [spec.md](spec.md); why and by when is in [goals.md](goals.md); how this moves into a bank's data
 centre is in [on-prem.md](on-prem.md). Terms follow [GLOSSARY.md](../GLOSSARY.md); decisions are in
 [adr/](adr/).
@@ -31,8 +31,8 @@ flowchart LR
 | `frontend` | `frontend/` (Next.js 16, App Router, Tailwind 4, next-auth 4) | Content-first demo bank site (products, help centre, segment pages, online-banking dashboard) and the chat widget. Its server routes hold the access token in an encrypted httpOnly cookie and attach it to backend and account-service calls; browser JavaScript never sees it. |
 | `backend` | `backend/app/` (FastAPI, Python 3.12) | `/chat` (SSE), `/health`, `/tenant`, `/tenant/logo`, `/content/*`. Runs the orchestrator, router, Path A, Path B, guardrails and tracing. |
 | `ml-service` | `ml-service/` | `POST /embed` (bge-m3, 1024 dims) and `POST /rerank` (bge-reranker-v2-m3). Models load int8-quantized on CPU by default (`ML_QUANTIZE`). |
-| `postgres` | `db/migrations/` | Knowledge index (`documents`, `chunks` with pgvector + full-text) and the synthetic `accounts` schema. Neon in shared dev and deployment. |
-| `account-service` | `account-service/account_service/` | Mock core banking: `GET /me/balances`, `/me/transactions`, `/me/loans`. Validates the JWT itself and reads the customer only from its `customer_id` claim. GET only. |
+| `postgres` | `db/migrations/` | Knowledge index (`documents`, `chunks` with pgvector + full-text) and the synthetic `accounts` schema. Local container for the demo; Neon (same schema) was used for shared development. |
+| `account-service` | `account-service/account_service/` | Mock core banking: `GET /me/balances`, `/me/transactions`, `/me/loans`. Validates the JWT itself and reads the customer only from its `customer_id` claim. GET only. `401` = log in again; `503` = Keycloak's signing keys unreachable, try again. |
 | `keycloak` | `keycloak/realm-export.json` | Realm `demo-bank`, public client `chat-widget` (Auth Code + PKCE), audience `assistant-api`, `customer_id` attribute mapped into the access token, 4 test users. Dev-only client `assistant-dev-cli` (password grant) for terminal tests. |
 | `ingestion` | `ingestion/ingest/` | Offline CLI: tenant documents → Docling → chunks → embeddings → upsert. |
 | tools | `docker-compose.yml` profile `tools` | `ingestion`, `migrate`, `migrate-neon`, `refresh-demo-dates` (one-shot jobs). |
@@ -59,6 +59,8 @@ sequenceDiagram
         A-->>W: token… citations / handoff, done
     else personal, no valid token
         B-->>W: login_required (request saved as pending)
+    else personal, Keycloak keys unreachable
+        B-->>W: "can't reach the account system" + handoff
     else personal, valid token
         B->>P: fetch with the customer's token
         P->>S: GET /me/... (customer from the token claim)
@@ -75,7 +77,8 @@ Plain Python, no framework: **token check → route → dispatch**.
 
 1. The access token is the only source of identity. `app/auth.py` validates signature (RS256
    via JWKS), issuer, audience, expiry and the `customer_id` claim; an invalid token counts as
-   logged out.
+   logged out. If Keycloak's signing keys can't be fetched (`AuthUnavailable`), the token is not
+   trusted either, but the customer is not asked to log in again (see Path B).
 2. Typed digit runs of 8+ (account or card numbers, any separator) are replaced by
    `[number removed]` before routing, retrieval, the LLM and traces (`redact`).
 3. If a personal request is pending and the customer, now logged in, confirms ("yes", "sige"…),
@@ -85,6 +88,11 @@ Plain Python, no framework: **token check → route → dispatch**.
 
 Session state (`graph/session.py`) is an in-memory dict per `session_id`, 30-minute TTL: recent
 messages for router context, detected language, the pending route. It never holds account figures.
+
+Keycloak's signing keys (both `auth.py` files, backend and account-service): fetched at startup
+with retries while Keycloak boots (`warm_up_keys`), cached (key set 1 h; a key already looked up by
+`kid` stays cached), 5 s fetch timeout. So a Keycloak that is slow or briefly down does not stop
+logged-in customers; only a service that never got the keys depends on Keycloak being up.
 
 ### Router (`graph/router.py`, prompt `prompts/router.txt`)
 
@@ -110,22 +118,81 @@ messages for router context, detected language, the pending route. It never hold
    question fenced in `<customer_question>`, reply language stated, injection warning when flagged).
    Citation markers `[n]` become `citations` events; an answer that cites nothing → `handoff`.
 
-### Path B — personal questions (`graph/path_b.py`, `account_facts.py`, `personal_writer.py`, `tools/`)
+### Path B — personal questions (`graph/orchestrator.py` `_personal`, `path_b.py`, `account_facts.py`, `personal_writer.py`, `tools/`)
 
-- `third_party` → "only your own data", no tool call. No valid token → `login_required` + pending
-  route. Each `requested_info` maps to an enabled tool in the tenant config (`TOOL_FOR`).
-- Tools (`tools/account_tools.py`) are bound to one token and take **no customer parameter**
-  (rule 2). They call account-service, which re-validates the token. A 401 → ask to log in again.
-- **Basic answers** (`balance`, `transactions`, `loan_status`) are fixed EN/FIL templates with masked
-  numbers and an "as of" time.
-- **Computed facts** (ADR 0001): `money_in_out`, `largest_transactions`, `month_comparison`,
-  `next_payment`, `total_balance`. Code computes them in the tenant's time zone, leaving own-account
-  transfers out of combined totals. The answer model receives only placeholder names, their
-  meanings and direction words (`prompts/answer_personal.txt`); its draft must contain no digit
-  outside placeholders and no unknown placeholder, else the template is used. Code fills the
-  placeholders with exact values. `LLM_PERSONAL_REPLIES=false` → templates only.
-- `unsupported_calculation` → the nearest basic template, prefixed with "I can't calculate that".
-- The trace records the placeholder draft only; the filled reply is `[personal data: not logged]`.
+```mermaid
+flowchart TD
+    Q["Personal question<br/>router: requested_info, product, period, third_party"] --> TP{"someone else's<br/>data?"}
+    TP -->|yes| OWN["'I can only show your own data'<br/>no tool call · login offered if logged out"]
+    TP -->|no| EN{"tool enabled in<br/>tenant config?"}
+    EN -->|no| ERR["personal_error + handoff"]
+    EN -->|yes| TOK{"token?"}
+    TOK -->|"none / invalid / expired"| LOGIN["login_required<br/>route saved as pending"]
+    LOGIN -.->|"Keycloak login, widget resends the question<br/>(or the customer says 'yes')"| TOK
+    TOK -->|"keys unreachable<br/>(AuthUnavailable)"| ERR
+    TOK -->|valid| TOOLS["Read-only tools, bound to the token<br/>no customer parameter"]
+    TOOLS -->|"GET /me/... Bearer token"| AS["account-service<br/>checks the token again · own rows only · last 4 digits"]
+    AS -->|401| LOGIN
+    AS -->|"503 / error / timeout"| ERR
+    AS -->|records| KIND{"requested_info"}
+    KIND -->|"balance · transactions · loan_status"| TPL["Fixed EN/FIL template<br/>masked numbers, 'as of' time"]
+    KIND -->|"computed fact"| FACTS["Code computes the facts<br/>placeholders + direction words"]
+    FACTS --> LLM["Answer model writes with placeholders only<br/>(never sees a figure)"]
+    LLM -->|"draft passes the checks"| FILL["Code fills the placeholders<br/>with the exact values"]
+    LLM -->|"digit / unknown placeholder /<br/>timeout / quota"| FTPL["Template for that fact"]
+```
+
+**Order of checks** (each stops the turn):
+
+1. **Someone else's data** (`third_party`) → "only your own data" (`only_own_data`), no tool call.
+   A logged-out customer is also offered login, to see their own data.
+2. **Tool not enabled** for the tenant (`enabled_tools`; each `requested_info` maps to a tool via
+   `TOOL_FOR`) → `personal_error` + `handoff`.
+3. **No usable token** → `login_required` and the route is saved in the session as pending. After
+   the Keycloak round-trip the widget resends the original question automatically; a short "yes" /
+   "sige" from a logged-in customer also resumes it.
+4. **Keycloak's keys unreachable** (`AuthUnavailable`) → `personal_error` ("I can't reach the account
+   system right now…") + `handoff`, **no** login prompt: the customer is logged in, the bank side is
+   not answering.
+5. **Valid token** → the tools (`tools/account_tools.py`) are created for this one token and take
+   **no customer parameter** (rule 2). They call account-service, which validates the token again
+   and reads the customer from its `customer_id` claim.
+
+**Reading the data**
+
+| `requested_info` | Read | Reply |
+|---|---|---|
+| `balance` | `GET /me/balances` | Template: each deposit account, masked number, current and available balance, "as of" |
+| `transactions` | `GET /me/transactions?limit=5` (account type from `product`, if named) | Template: last 5, signed amounts, masked account |
+| `loan_status` | `GET /me/loans` | Template: each loan, outstanding balance, next payment, past-due warning |
+| `money_in_out`, `largest_transactions`, `month_comparison` | `GET /me/transactions?since=<start of last month or 30 days ago>&limit=100` | Computed fact, worded by the answer model |
+| `next_payment` | `GET /me/loans` | Computed fact, worded by the answer model |
+| `total_balance` | `GET /me/balances` | Computed fact, worded by the answer model |
+| `unsupported_calculation` | as `loan_status` if a loan is named, else `balance` | "I can't calculate that" + that template |
+
+**Computed facts (ADR 0001)** — `account_facts.py` computes every figure in the tenant's time zone
+("this month" = 1st to now, "so far"; "last month" = the whole previous month; "last 30 days" when
+asked); own-account transfers are left out of combined totals ("money in" / "money out",
+GLOSSARY.md). The answer model (`LLM_ANSWER_CHAIN`, `prompts/answer_personal.txt`, 15 s timeout)
+receives only placeholder names with their meanings and direction words such as "more money out
+than in" or "past due". `check_and_fill` rejects a draft with a digit outside placeholders, an
+unknown or malformed placeholder, no placeholder, or no text; then code fills the placeholders.
+A rejected draft, a timeout or a model/quota failure → the EN/FIL template for that fact, filled the
+same way. `LLM_PERSONAL_REPLIES=false` → templates only. `done` reports `writer` (`llm` |
+`template`) and `writer_fallback`.
+
+**Failures**
+
+| What happens | Reply |
+|---|---|
+| account-service says `401` (token rejected there) | `login_required` (`reason: rejected_by_account_service`), route kept pending |
+| account-service `503`, error or timeout (10 s) | `personal_error` + `handoff`, no data |
+| Keycloak unreachable at the backend | `personal_error` + `handoff`, no login prompt |
+| Answer model fails while wording a fact | Template for that fact (the figures are still exact) |
+
+**Privacy (rule 5)** — no figure reaches the LLM, the session or the trace: the `path_b` span records
+the requested info, product and period; the personal LLM call is traced as the placeholder draft;
+the filled reply is `[personal data: not logged]`.
 
 ### LLM access (`backend/app/llm.py`)
 
@@ -211,10 +278,18 @@ The website pages (`/products/<slug>`, `/help/<slug>`) are rendered from the sam
 ## Frontend (`frontend/`)
 
 - Pages: home, `/[segment]` (Personal, Business, Agri, Government), `/products/<slug>`,
-  `/help`, `/help/<slug>`, `/dashboard` (mock online banking).
+  `/help`, `/help/<slug>`, `/dashboard` (mock online banking), `/login-error`.
 - Server routes: `/api/chat` (relays to the backend, attaches the token, drops it within 10 s of
   expiry), `/api/me/[resource]` (balances, transactions, loans for the dashboard), `/api/auth/*`
   (next-auth with a Keycloak provider; logout ends the Keycloak session).
+- Login round-trip from the chat: on `login_required` the widget shows "Log in securely", keeps the
+  question as pending in `sessionStorage`, and resends it once the customer is back and logged in.
+- Failed logins (e.g. "State cookie was missing" after the back button): next-auth's sign-in and
+  error pages both point to `/login-error`, which starts a fresh login once (at most once a minute,
+  so it can't loop) and returns to the page the login began on (same-site paths only,
+  `lib/loginRetry.ts`); otherwise it shows a "Log in again" button.
+- Dashboard: loads balances, transactions and loans in parallel; a failed load is retried once
+  after 1.5 s (not on `401`) before "We couldn't load your accounts" is shown.
 - The chat history lives in the tab's `sessionStorage`, tagged with an opaque owner key; another
   customer's or an expired customer's chat is wiped.
 

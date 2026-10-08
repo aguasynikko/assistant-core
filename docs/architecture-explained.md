@@ -62,7 +62,7 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
 
 - **Comparison:** shipping containers — each app is sealed in a box that runs the same way on any computer.
 - **What it does:** packages all the parts; one command (`docker compose up -d`) starts them all.
-- **Why it matters:** the system runs the same on a laptop, on Railway, or on the bank's own servers.
+- **Why it matters:** the system runs the same on the demo laptop, on a single server, or on the bank's own servers.
 
 ---
 
@@ -90,6 +90,7 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
   2. The customer signs in (for example, as test user Maria).
   3. Keycloak gives back a **digital pass (token)**, valid for 15 minutes, that says "this is customer cust-001" and carries a tamper-proof signature.
   4. The website's server keeps the pass in an **encrypted cookie**; the browser's code never sees it.
+  5. If a login breaks halfway (for example, the customer pressed Back), the website quietly starts a fresh login once and brings the customer back to the same page. If it breaks again, it shows a "Log in again" button.
 - **Standards used:** OIDC with PKCE — the same secure login standard banks use.
 - **Why it matters:** **only this pass decides who the customer is.** On-prem, Keycloak is replaced by the bank's own login system.
 
@@ -107,7 +108,7 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
   4. Asks the **question sorter** ④ what kind of question it is.
   5. Sends it down the right path: ⑤ general, ⑨ personal, or a polite decline for off-topic questions and trick attempts.
   6. **Streams** the answer back word by word (like typing).
-  7. Remembers the short conversation in memory — **never balances** — so a "yes" after logging in can resume the question.
+  7. Remembers the short conversation in memory — **never balances** — so the question asked before logging in can continue after it.
 - **Why it matters:** all the rules are enforced here. One file (`llm.py`) is the **only** place that talks to any AI, which makes AI providers easy to swap.
 
 ### ④ Question sorter (router)
@@ -147,7 +148,7 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
 - **Comparison:** the filing cabinet with two drawers.
 - **What it holds:**
   - **Drawer 1 — knowledge index:** the 21 documents and their 55 sections, with meaning numbers and searchable words. Every row is labelled with the bank (`tenant_id`); only "active" versions are searched.
-  - **Drawer 2 — fake accounts:** 4 customers, 6 accounts, 18 transactions, 4 loans.
+  - **Drawer 2 — fake accounts:** 4 customers, 6 accounts, 39 transactions (two months), 4 loans.
 - **Why it matters:** one standard, free database does both the searching and the account storage.
 
 ### ⑧ Answer writer (AI models via LiteLLM → Groq)
@@ -166,13 +167,20 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
 ### ⑨ Path B — account tools
 
 - **Comparison:** a teller who will only open **your** file, and only after the guard ② has checked your ID.
-- **What it does:**
-  1. **Asking for someone else's data?** → "I can only show your own accounts" — no data.
-  2. **Not logged in?** → "Please log in" plus a **Log in securely** button; the question is saved as pending.
+- **What it does, in order:**
+  1. **Asking for someone else's data?** → "I can only show your own accounts" — nothing is read.
+  2. **Not logged in?** → "Please log in" plus a **Log in securely** button; the question is saved. After the login, the website **asks it again automatically**.
   3. **Logged in?** → uses one of three read-only tools: get balance, get transactions, get loan status. **These tools have no "customer number" input at all** — they only pass along the customer's login pass.
-  4. Fills a **fixed template** in English or Filipino, e.g. "Regular Savings (••••6781): PHP 48,340.75, as of Sep 30, 2026, 8:00 AM PHT".
-  5. The numbers **never go to the AI and are never recorded.**
-- **Why it matters:** the bot cannot be talked into showing the wrong person's data — there is no way to ask for it.
+  4. **Simple questions** (balance, last transactions, loan status) → a **fixed template** in English or Filipino, e.g. "Regular Savings (••••6781): PHP 48,340.75, as of Sep 30, 2026, 8:00 AM PHT".
+  5. **Questions that need a calculation** — money in and out this month, the largest transactions, this month vs last month, the next loan payment, the total across accounts:
+     - **the code does the maths** (in Philippine time; transfers between the customer's own accounts are not counted twice);
+     - the **AI writes the sentence with blanks** such as `{money_out}` and words like "more money out than in" — **it never sees a number**;
+     - the code **checks the sentence** (no numbers of its own, no unknown blanks) and **fills in the exact figures**;
+     - if the AI is busy or breaks a rule, the **fixed template** answers instead. The figures are exact either way.
+  6. Anything else ("how much interest will I earn by December?") → "I can't calculate that" plus the closest simple answer.
+  7. **Login or account system not answering?** → "Sorry, I can't reach the account system right now" and an offer to talk to an agent. No data is shown, and a logged-in customer is **not** asked to log in again.
+  8. The figures **never go to the AI and are never recorded.**
+- **Why it matters:** the bot cannot be talked into showing the wrong person's data — there is no way to ask for it — and the AI can make the reply sound natural without ever handling the customer's money figures.
 
 ### ⑩ Account system (account-service)
 
@@ -184,6 +192,7 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
   4. Shows only the **last 4 digits** of account numbers.
   5. Is **read-only** — there is no way to change anything.
   6. Asking for another customer's account gets the same "not found" as an account that doesn't exist, so nothing leaks.
+  7. If it can't reach the login server to check the pass, it says "try again" rather than "log in again", and shows nothing. It keeps the login server's keys once it has them, so a short login-server hiccup doesn't interrupt customers.
 - **Why it matters:** it is the stand-in for the bank's core banking system. On-prem it becomes a small **adapter** to the bank's real systems.
 
 ---
@@ -215,7 +224,7 @@ in the order it is used. For every part you get: **what it is**, an **everyday c
 4. If it is personal and they are not logged in, they go to **Keycloak** ② and get a login pass.
 5. The **backend** ③ checks the pass, masks typed numbers, and asks the **sorter** ④.
 6. **General question** → **search helper** ⑥ + **database** ⑦ → best 5 sections → **answer writer** ⑧ → answer with sources.
-7. **Personal question** → **account tools** ⑨ → **account system** ⑩ checks the pass again → own data only → template reply.
+7. **Personal question** → **account tools** ⑨ → **account system** ⑩ checks the pass again → own data only → template reply, or an AI-worded reply with the figures filled in by code.
 8. **Records** ⑪ log what happened — without personal numbers.
 
 ## One sentence for your report

@@ -7,7 +7,7 @@
 | `frontend` | http://localhost:3000 | Demo bank website and chat widget (Next.js) |
 | `backend` | http://localhost:8000 | Chat API with streaming answers (FastAPI) |
 | `ml-service` | http://localhost:8001 | Embeddings and reranker |
-| `account-service` | http://localhost:8002 | Mock account API. Accepts only a valid token |
+| `account-service` | http://localhost:8002 | Mock account API. Accepts only a valid token (`401` otherwise; `503` if the login system's keys can't be fetched) |
 | `keycloak` | http://localhost:8080 | Login system (OIDC). Admin console: user `admin`, password `KEYCLOAK_ADMIN_PASSWORD` from `.env` |
 | `postgres` | localhost:5432 (`POSTGRES_PORT` changes it) | Database with pgvector |
 | `ingestion`, `migrate`, `migrate-neon` | — | One-time jobs. Start them with `docker compose run --rm` |
@@ -21,6 +21,7 @@
 | `/products/<slug>` | One product document |
 | `/help`, `/help/<slug>` | Help centre with search, and the FAQ, fee and policy documents |
 | `/dashboard` | Mock online banking. You must log in |
+| `/login-error` | Shown when a login fails halfway. It starts a fresh login once, then offers a "Log in again" button |
 
 The website pages and the assistant use the same documents. Thus the website and the answers always agree.
 

@@ -10,7 +10,9 @@ flowchart LR
     G -->|out of scope| O[Polite refusal]
     A --> R1[Answer with sources]
     B -->|no login| L[login_required]
+    B -->|someone else's data| N[Refusal: only your own data]
     B -->|valid token| R2[Answer from the customer's own records]
+    B -->|account system unreachable| E[Sorry message and agent offer]
 ```
 
 ## Path A: general questions
@@ -23,11 +25,13 @@ flowchart LR
 ## Path B: personal questions
 
 1. The router finds the requested information: balance, transactions, loan status, or a computed fact (money in and out, largest transactions, this month vs last month, next loan payment, total balance).
-2. If the customer is not logged in, the assistant asks the customer to log in (`login_required` event). It keeps the question until the customer comes back.
-3. The customer logs in on the Keycloak page. The frontend sends the question again with the access token.
-4. The backend checks the token. It then calls a read-only tool. The account service checks the same token.
-5. Balance, transactions and loan status use a fixed template in English or Filipino. It shows the exact figure, the account number with the last 4 digits only, and an "as of" time.
-6. For a computed fact, code calculates the figures. The language model writes the sentence with placeholders such as `{money_out}` and never sees a figure. Code then puts the exact figures in. If the model writes a number itself, or is not available, the fixed template answers ([ADR 0001](../adr/0001-llm-writes-personal-replies-without-figures.md)).
+2. If the customer asks about someone else's data, the assistant refuses. It reads nothing.
+3. If the customer is not logged in, the assistant asks the customer to log in (`login_required` event). It keeps the question until the customer comes back.
+4. The customer logs in on the Keycloak page. The frontend sends the question again with the access token. If the login fails halfway (for example after the back button), the site starts a fresh login once.
+5. The backend checks the token. It then calls a read-only tool. The account service checks the same token.
+6. Balance, transactions and loan status use a fixed template in English or Filipino. It shows the exact figure, the account number with the last 4 digits only, and an "as of" time.
+7. For a computed fact, code calculates the figures. The language model writes the sentence with placeholders such as `{money_out}` and never sees a figure. Code then puts the exact figures in. If the model writes a number itself, or is not available, the fixed template answers ([ADR 0001](../adr/0001-llm-writes-personal-replies-without-figures.md)).
+8. If the login system or the account system does not answer, the assistant says it can't reach the account system right now and offers an agent. It shows no data, and it does not ask a logged-in customer to log in again.
 
 ## Security rules
 
