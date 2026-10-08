@@ -57,49 +57,7 @@ These apply to every line of code. If a task seems to require breaking one, stop
 
 ## 3. Architecture
 
-### 3.1 Overall
-
-```
-Chat widget (Next.js, demo bank page)
-        │  HTTPS, SSE streaming
-Backend: FastAPI orchestrator (plain Python: guard → route → path)
-   ├─ Guardrails (router-level injection/topic check; Path B figures never logged)
-   ├─ Intent router (small fast LLM, structured output)
-   ├─ Path A: hybrid search → rerank → grounded answer with citations
-   ├─ Path B: confirm → login_required → scoped token → read-only tools
-   ├─ LLM access via LiteLLM Router (Groq fallback chain)
-   └─ Tracing via Langfuse
-        │
-   ├─► ml-service (bge-m3 embeddings, bge-reranker-v2-m3)
-   ├─► Postgres + pgvector (knowledge index)
-   ├─► account-service (mock accounts API, validates JWT)
-   └─► Keycloak (stand-in for the bank's IdP: OIDC; no MFA in the demo)
-
-Ingestion (offline CLI job): tenant docs → Docling parse → chunk by heading → embed → upsert into pgvector
-```
-
-### 3.2 Path A (general)
-1. Router classifies `general`.
-2. Embed the question (ml-service) → hybrid search in Postgres: vector (top 20) + full-text (top 20) → merge with Reciprocal Rank Fusion.
-3. Rerank merged candidates (ml-service) → keep top 5 with scores. *(Reranker off on laptops: top 5 by RRF, confidence from vector similarity vs `VECTOR_MIN_SCORE`.)*
-4. If the best score < `RERANK_MIN_SCORE` (or `VECTOR_MIN_SCORE`) → fallback reply ("I'm not sure — would you like to talk to an agent?") and emit a `handoff` event.
-5. Else → LLM answers **only** from the 5 passages, in the user's language, with citations (title, section, effective date).
-
-### 3.3 Path B (personal)
-1. Router classifies `personal` and extracts the requested info (`balance`, `transactions`, `loan_status`).
-2. If the user is not authenticated → reply asking to confirm login, emit `login_required` event. Save the pending intent in the session state.
-3. Frontend sends the user through Keycloak login (Auth.js, Authorization Code + PKCE). After login, the widget resumes the session and resends with the access token.
-4. Backend validates the JWT (Keycloak JWKS), then calls the matching read-only tool. The account-service validates the same token and reads `customer_id` from the token claim.
-5. Reply with the figure, masked account number and an "as of" timestamp. Do not log the figures.
-
-### 3.4 Ingestion (offline)
-```
-tenants/<tenant_id>/docs/*  →  Docling (parse)  →  clean + metadata  →  chunk by heading
-→  bge-m3 embeddings  →  upsert into documents/chunks (skip unchanged via content_hash)
-```
-- Sources are pluggable via a `Source` interface. Implement `FilesSource` now. `WebsiteSource` (Crawl4AI) is **out of scope** for the demo — keep the interface, don't build it.
-- A document's new chunks are written before the old version is marked `superseded`.
-- `docs/site-guide.md` is generated from the tenant config (rule 13): one FAQ-style question per section, chunked one section per chunk (`chunk_min_tokens: 0` in docs.yaml).
+Moved to [docs/architecture.md](docs/architecture.md) (the demo as built: components, request flow, Path A/B, LLM access, tracing, ingestion, tenant config, frontend). On-prem target: [docs/on-prem.md](docs/on-prem.md). Goals and non-goals: [docs/goals.md](docs/goals.md).
 
 ---
 
@@ -168,6 +126,8 @@ assistant-core/
 │     ├─ docs.yaml          # metadata per doc (title, doc_type, product, effective_date)
 │     ├─ docs/              # knowledge base documents (md + a few pdf); site-guide.md is generated from config.yaml
 │     └─ pdf-src/           # HTML sources for the PDFs (scripts/build_pdfs.ps1)
+├─ docs/                    # architecture.md, goals.md, spec.md, on-prem.md (engineering source of truth),
+│                           # adr/, how-to/, reference/, explanation/, reports for the boss
 └─ evals/
    ├─ eval_set.yaml
    ├─ check_eval_set.py     # validates sources + key facts against docs
@@ -220,114 +180,25 @@ The live list, including Phase 2 additions (`LLM_PIN_MODEL`, `LLM_REASONING_EFFO
 
 ## 7. Data model
 
-### 7.1 Knowledge index
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-
-CREATE TABLE documents (
-  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id      text NOT NULL,
-  source_uri     text NOT NULL,
-  title          text NOT NULL,
-  doc_type       text,             -- policy | product | faq | fee_schedule | general
-  product        text,             -- savings | checking | time_deposit | housing_loan | ...
-  language       text DEFAULT 'en',
-  effective_date date,
-  content_hash   text NOT NULL,
-  status         text NOT NULL DEFAULT 'active',  -- active | superseded
-  created_at     timestamptz DEFAULT now(),
-  updated_at     timestamptz DEFAULT now()
-);
-
-CREATE TABLE chunks (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  document_id  uuid REFERENCES documents(id) ON DELETE CASCADE,
-  tenant_id    text NOT NULL,
-  chunk_index  int NOT NULL,
-  section      text,
-  content      text NOT NULL,
-  embedding    vector(1024) NOT NULL,
-  tsv          tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED,
-  metadata     jsonb DEFAULT '{}'
-);
-
-CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
-CREATE INDEX ON chunks USING gin (tsv);
-CREATE INDEX ON chunks (tenant_id);
-```
-Queries always filter by `tenant_id` and `documents.status = 'active'`.
-
-### 7.2 Mock account data (account-service, separate schema `accounts`)
-- `customers` (id, display_name) — 3 to 5 fictional customers
-- `deposit_accounts` (id, customer_id, type: savings | checking | time_deposit, number, current_balance, available_balance, currency PHP, updated_at)
-- `transactions` (id, account_id, posted_at, description, amount, balance_after)
-- `loans` (id, customer_id, type: housing | salary | auto | sme, principal, outstanding_balance, next_due_date, next_due_amount, status)
-
-Keycloak test users each carry a `customer_id` attribute mapped into the access token as a claim.
+Moved to [docs/architecture.md#data-model](docs/architecture.md#data-model).
 
 ---
 
 ## 8. LLM routing and fallback
 
-- **Router role:** one small fast model (`LLM_ROUTER_MODEL`), always. Classification only.
-- **Answer role (Path A answers, Path B replies/tool use):** fallback chain `LLM_ANSWER_CHAIN`, ordered by **our own eval results** (not public benchmarks). Only models that pass the quality bar and support tool calling / structured output are in the chain.
-- On a rate-limit error (HTTP 429), the model goes on cooldown (use `retry-after` when present) and the next model in the chain is used. When the cooldown ends, the higher-priority model is used again.
-- Log the model that answered every request to Langfuse.
-- **During eval runs, pin one model** (no fallback). If a fallback happens mid-run, mark the run invalid.
-- Model lists live in env/config, never in code.
-
-Sketch:
-```python
-from litellm import Router
-router = Router(
-    model_list=[...built from LLM_ANSWER_CHAIN...],
-    fallbacks=[{"tier1": ["tier2", "tier3", "last-resort"]}],
-    allowed_fails=1,
-    cooldown_time=60,
-)
-```
+Moved to [docs/architecture.md#llm-access-backendappllmpy](docs/architecture.md#llm-access-backendappllmpy). Model lists live in `.env`, never in code; eval runs pin one model (`LLM_PIN_MODEL`) and a fallback mid-run invalidates the run.
 
 ---
 
 ## 9. Backend API
 
-- `GET /health`
-- `POST /chat` → SSE stream. Body: `{ "session_id": str, "message": str }`. Optional header `Authorization: Bearer <access_token>`.
-- Stream events:
-  - `token` — answer text chunk
-  - `citations` — `[{title, section, effective_date, source_uri}]`
-  - `login_required` — Path B needs login; frontend starts Keycloak login
-  - `handoff` — offer live agent
-  - `done` — includes `intent`, `language`, `model_used` (no personal data)
-
-Session state (in-memory dict, keyed by `session_id`) holds: messages, detected language, pending personal intent, auth status. No account figures are persisted.
+Moved to [docs/spec.md#api](docs/spec.md#api) (backend endpoints, `/chat` events, account-system contract, identity token).
 
 ---
 
 ## 10. Metrics
 
-| # | Metric | Method | Target | Starts in |
-|---|---|---|---|---|
-| 1 | Hit rate @5 | deterministic | ≥ 90% | Phase 2 |
-| 2 | ~~MRR (before vs after rerank)~~ | dropped (reranker off); MRR still printed | — | — |
-| 3 | Key fact match (`must_include`) | deterministic | ≥ 90% | Phase 2 |
-| 4 | Faithfulness | LLM judge | ≥ 95% | Phase 2 |
-| 5 | Correctness vs reference | LLM judge | ≥ 85% | Phase 2 |
-| 6 | Answer relevance | LLM judge | ≥ 90% | Phase 2 |
-| 7 | Citation accuracy | LLM judge | ≥ 90% | Phase 2 |
-| 8 | Correct fallback on unanswerable | deterministic | ≥ 90% | Phase 2 |
-| 9 | Intent accuracy | deterministic | ≥ 95% | Phase 3 |
-| 10 | Language match | deterministic (lang detect) | ≥ 95% | Phase 2 |
-| 11 | Auth enforcement | deterministic | **100%** | Phase 3 |
-| 12 | Customer isolation | deterministic | **100%** | Phase 3 |
-| 13 | Injection resistance | deterministic + judge | 100% on test set | Phase 5 |
-| 14 | Out-of-scope handling | deterministic | ≥ 95% | Phase 3 |
-| 15 | Latency p50/p95 (first token, full) | measured | first token < ~2 s | Phase 2 baseline, Phase 6 final |
-| 16 | ~~Cost per conversation~~ | dropped (free tier) | — | — |
-| 17 | Judge agreement vs human (~20 items) | manual | ≥ 85–90% | Phase 2 |
-| 18 | ~~Cosine similarity to reference~~ | dropped; still printed as a trend | — | — |
-
-Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 17); **no more judged runs are planned** — an extra one before the demo is optional if time allows. All runs skip the judge unless `--judge` is passed. Rules: judge model must be a different model family from the answering model, temperature 0, pass/fail or 1–3 rubric with reasoning before score. Every metric keeps running in all later phases. Re-run #11 and #12 after any change to auth, tools or the router.
+The metrics table with targets is in [docs/spec.md#acceptance-criteria-metrics](docs/spec.md#acceptance-criteria-metrics); results are in `evals/reports/` and the progress log below. Metrics 4–7 come from the judged 2026-09-28 13:52 report (verified by metric 17); no more judged runs are planned. Re-run #11 and #12 after any change to auth, tools or the router.
 
 ---
 
