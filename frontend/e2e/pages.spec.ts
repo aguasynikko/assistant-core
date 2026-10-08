@@ -14,8 +14,11 @@ async function withContrast(page: Page) {
   await page.evaluate(`window.__contrast = (${contrastScript})()`);
 }
 
-// Page buttons share the launcher's label (one label everywhere); the launcher is rendered last.
-const launcher = (page: Page) => page.getByRole("button", { name: /virtual assistant/i }).last();
+// Page buttons share the launcher's label (one label everywhere), so pick the Sheet trigger itself.
+// It only renders once the widget has hydrated: a role/name match could hit an Announcement button
+// ("… asks the virtual assistant") first and send its question.
+const launcher = (page: Page) =>
+  page.locator('[data-slot="sheet-trigger"]').and(page.getByRole("button", { name: /virtual assistant/i }));
 
 // ---- Checks the redesign switches on (expected failures until then) ----
 
