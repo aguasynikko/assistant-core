@@ -1,0 +1,136 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectReadable } from "./checks";
+
+// Logged-in online banking with a stubbed session and synthetic account data: no Keycloak, no
+// account-service, no LLM. Runs on any port. The real login is covered by demo.spec.ts.
+
+const AS_OF = "2026-09-30T00:00:00Z"; // 8:00 AM PHT
+const DATA = {
+  balances: {
+    accounts: [
+      { account_id: "a1", type: "savings", product_name: "Regular Savings", number_last4: "6781", current_balance: "48340.75", available_balance: "48340.75", currency: "PHP", as_of: AS_OF },
+      { account_id: "a2", type: "checking", product_name: "Checking Account", number_last4: "1234", current_balance: "12000.00", available_balance: "11500.00", currency: "PHP", as_of: AS_OF },
+    ],
+  },
+  transactions: {
+    transactions: [
+      { account_id: "a1", number_last4: "6781", posted_at: "2026-09-29T02:00:00Z", description: "Payroll credit", amount: "25000.00" },
+      { account_id: "a1", number_last4: "6781", posted_at: "2026-09-28T02:00:00Z", description: "Electric bill", amount: "-3200.50" },
+    ],
+  },
+  loans: {
+    loans: [
+      { loan_id: "l1", type: "auto", number_last4: "3341", principal: "800000", outstanding_balance: "512000.00", next_due_date: "2026-09-15", next_due_amount: "18500.00", status: "past_due", as_of: AS_OF },
+      { loan_id: "l2", type: "housing", number_last4: "9902", principal: "2500000", outstanding_balance: "2100000.00", next_due_date: "2026-10-15", next_due_amount: "21000.00", status: "current", as_of: AS_OF },
+    ],
+  },
+};
+
+async function loggedIn(page: Page, me: (resource: string) => { status: number; body: unknown } = (r) => ({ status: 200, body: DATA[r as keyof typeof DATA] })) {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { user: { name: "Test Customer" }, loggedIn: true, expires: "2099-01-01T00:00:00.000Z" } }));
+  await page.route("**/api/me/**", (route) => {
+    const resource = new URL(route.request().url()).pathname.split("/").pop()!;
+    const { status, body } = me(resource);
+    return route.fulfill({ status, json: body });
+  });
+  // Never reach the real chat API from these checks.
+  await page.route("**/api/chat", (route) => route.abort());
+}
+
+test("wide screens: the In-app assistant is docked beside the accounts, no launcher", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard");
+  const dock = page.getByRole("complementary", { name: /assistant/i });
+  await expect(dock).toBeVisible();
+  await expect(dock.getByLabel("Your question")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const accounts = await page.getByRole("region", { name: "Deposit accounts" }).boundingBox();
+  const side = await dock.boundingBox();
+  expect(side!.x, "assistant sits to the right of the accounts").toBeGreaterThanOrEqual(accounts!.x + accounts!.width);
+  expect(side!.y, "assistant starts level with the accounts").toBeLessThan(accounts!.y + accounts!.height);
+  // No floating launcher competing with the docked assistant.
+  await expect(page.getByRole("button", { name: /virtual assistant/i })).toHaveCount(await page.locator("main").getByRole("button", { name: /virtual assistant/i }).count());
+});
+
+test("narrow screens: the In-app assistant stacks below the accounts", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/dashboard");
+  const dock = page.getByRole("complementary", { name: /assistant/i });
+  await expect(dock.getByLabel("Your question")).toBeAttached();
+  const loans = await page.getByRole("region", { name: "Loans" }).boundingBox();
+  const side = await dock.boundingBox();
+  expect(side!.y).toBeGreaterThanOrEqual(loans!.y + loans!.height);
+  // Tables fit the phone: no sideways scrolling, masked numbers and current balances still shown.
+  const scrolling = await page.locator("main table").evaluateAll((ts) => ts.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth).length);
+  expect(scrolling, "tables scroll sideways at 375px").toBe(0);
+  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("•••• 6781").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("₱48,340.75").filter({ visible: true })).toBeVisible();
+  await expectReadable(page, 375);
+  await expectReadable(page, 768);
+});
+
+test("accounts, transactions and loans are tables with masked numbers and an 'as of' time", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Balances as of Sep 30, 2026, 8:00 AM PHT")).toBeVisible();
+
+  const accounts = page.getByRole("region", { name: "Deposit accounts" }).getByRole("table");
+  await expect(accounts.getByRole("columnheader")).toHaveText(["Account", "Number", "Available", "Current"]);
+  await expect(accounts.getByRole("row", { name: /Regular Savings/ })).toContainText("•••• 6781");
+  await expect(accounts.getByRole("row", { name: /Regular Savings/ })).toContainText("₱48,340.75");
+
+  const txs = page.getByRole("region", { name: "Recent transactions" }).getByRole("table");
+  await expect(txs.getByRole("row", { name: /Electric bill/ })).toContainText("−₱3,200.50");
+  await expect(txs.getByRole("row", { name: /Payroll credit/ })).toContainText("+₱25,000.00");
+
+  const loans = page.getByRole("region", { name: "Loans" });
+  await expect(loans.getByText("Past due", { exact: true })).toBeVisible();
+  await expect(loans.getByText("Current", { exact: true })).toBeVisible();
+  // Nothing on the page shows a full account number.
+  await expect(page.locator("main")).not.toContainText(/\d{4}[- ]?\d{4}[- ]?\d{4}/);
+});
+
+test("a past-due loan shows an alert with next steps and a link to the repayment help", async ({ page }) => {
+  await loggedIn(page);
+  await page.goto("/dashboard");
+  const alert = page.locator("main").getByRole("alert").filter({ hasText: /past due/i });
+  await expect(alert).toContainText("Auto Loan");
+  await expect(alert).toContainText("₱18,500.00");
+  await expect(alert).toContainText("Sep 15, 2026");
+  await expect(alert).toContainText(/\(02\) 8888-0000|call/i);
+  const link = alert.getByRole("link");
+  await expect(link).toHaveAttribute("href", /^\/(products|help)\/auto-loan#repayment/);
+});
+
+test("no alert when every loan is current", async ({ page }) => {
+  await loggedIn(page, (r) => ({ status: 200, body: r === "loans" ? { loans: [DATA.loans.loans[1]] } : DATA[r as keyof typeof DATA] }));
+  await page.goto("/dashboard");
+  await expect(page.getByRole("region", { name: "Loans" }).getByText("Current", { exact: true })).toBeVisible();
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+});
+
+test("an error tells the customer what to try next, and Retry loads the accounts", async ({ page }) => {
+  let fail = true;
+  await loggedIn(page, (r) => (fail ? { status: 502, body: { error: "unavailable" } } : { status: 200, body: DATA[r as keyof typeof DATA] }));
+  await page.goto("/dashboard");
+  const alert = page.locator("main").getByRole("alert");
+  await expect(alert).toContainText(/couldn.t load/i);
+  await expect(alert).toContainText("(02) 8888-0000");
+  fail = false;
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(1); // only the past-due alert remains
+  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("•••• 6781").filter({ visible: true })).toBeVisible();
+});
+
+test("an expired session asks the customer to log in again", async ({ page }) => {
+  await loggedIn(page, () => ({ status: 401, body: { error: "login required" } }));
+  await page.goto("/dashboard");
+  const alert = page.locator("main").getByRole("alert");
+  await expect(alert).toContainText(/session/i);
+  await expect(alert.getByRole("button", { name: "Log in again" })).toBeVisible();
+});

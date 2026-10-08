@@ -128,7 +128,7 @@ test("no skipped heading levels", async ({ page }) => {
   }
 });
 
-test.fixme("online banking login card doesn't mention test customers — on in #17", async ({ page }) => {
+test("online banking login card doesn't mention test customers — #17", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page.getByRole("button", { name: "Log in to online banking" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/test customer/i);
