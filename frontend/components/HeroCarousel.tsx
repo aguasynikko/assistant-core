@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from "./Icons";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { openChat } from "./OpenChatButton";
 import type { Tenant } from "@/lib/tenant";
 
@@ -21,7 +21,7 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
   if (!banners.length) return null;
   const b = banners[i];
   const go = (d: number) => setI((x) => (x + d + banners.length) % banners.length);
-  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-brand-accent px-5 py-2.5 font-semibold text-foreground hover:brightness-95";
+  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-primary-foreground px-5 py-2.5 font-semibold text-primary hover:bg-primary-foreground/90";
 
   return (
     <section
@@ -38,15 +38,15 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
           <h1 className="text-3xl font-bold leading-tight sm:text-[2.6rem]">{b.title}</h1>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-primary-foreground/80">{b.text}</p>
           {b.href ? (
-            <a href={b.href} className={`mt-7 ${cta}`}>{b.cta} <ChevronRightIcon className="h-4 w-4" /></a>
+            <a href={b.href} className={`mt-7 ${cta}`}>{b.cta} <ChevronRight className="h-4 w-4" /></a>
           ) : (
-            <button onClick={() => openChat(b.ask)} className={`mt-7 ${cta}`}>{b.cta} <ChevronRightIcon className="h-4 w-4" /></button>
+            <button onClick={() => openChat(b.ask)} className={`mt-7 ${cta}`}>{b.cta} <ChevronRight className="h-4 w-4" /></button>
           )}
         </div>
         {banners.length > 1 && (
           <div className="mt-10 flex items-center gap-3">
             <button onClick={() => go(-1)} aria-label="Previous highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-primary-foreground/30 hover:bg-primary-foreground/10">
-              <ChevronLeftIcon className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" />
             </button>
             <div className="flex gap-1.5">
               {banners.map((_, j) => (
@@ -60,10 +60,10 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
               ))}
             </div>
             <button onClick={() => go(1)} aria-label="Next highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-primary-foreground/30 hover:bg-primary-foreground/10">
-              <ChevronRightIcon className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" />
             </button>
             <button onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play highlights" : "Pause highlights"} className="grid h-8 w-8 place-items-center rounded-[4px] border border-primary-foreground/30 hover:bg-primary-foreground/10">
-              {paused ? <PlayIcon className="h-4 w-4" /> : <PauseIcon className="h-4 w-4" />}
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
             </button>
           </div>
         )}

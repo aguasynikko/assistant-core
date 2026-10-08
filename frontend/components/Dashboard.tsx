@@ -2,7 +2,7 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { ChatIcon, InfoIcon, LockIcon } from "./Icons";
+import { Info, Lock, MessageSquare } from "lucide-react";
 import { openChat } from "./OpenChatButton";
 import type { Tenant } from "@/lib/tenant";
 
@@ -63,7 +63,7 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
       <div className="mx-auto grid max-w-6xl place-items-center px-4 py-16">
         <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-border border-t-[3px] border-t-primary bg-white p-8">
           <div className="flex items-center gap-3">
-            <LockIcon className="h-6 w-6 text-primary" />
+            <Lock className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold">Online banking</h1>
           </div>
           <p className="mt-3 leading-relaxed text-muted-foreground">
@@ -73,10 +73,10 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
             onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
           >
-            <LockIcon className="h-4 w-4" /> Log in to online banking
+            <Lock className="h-4 w-4" /> Log in to online banking
           </button>
           <p className="mt-4 flex gap-2 border-t border-border pt-4 text-[13px] text-muted-foreground">
-            <InfoIcon className="mt-px h-4 w-4 shrink-0" />Demo: use one of the test customers (e.g. maria).
+            <Info className="mt-px h-4 w-4 shrink-0" />Demo: use one of the test customers (e.g. maria).
           </p>
         </div>
       </div>
@@ -106,7 +106,7 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
           onClick={() => openChat()}
           className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted"
         >
-          <ChatIcon className="h-4 w-4" /> Ask about your accounts
+          <MessageSquare className="h-4 w-4" /> Ask about your accounts
         </button>
       </div>
 

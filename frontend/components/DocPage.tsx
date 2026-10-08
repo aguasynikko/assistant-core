@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import ChatWidget from "./ChatWidget";
 import DocBlocks from "./DocBlocks";
-import { ChevronRightIcon, DocIcon, InfoIcon } from "./Icons";
+import { ChevronRight, FileText, Info } from "lucide-react";
 import OpenChatButton from "./OpenChatButton";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
@@ -40,7 +40,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
               {doc.effective_date && <span className="num text-muted-foreground">Effective {formatDate(doc.effective_date)}</span>}
               {doc.is_pdf && (
                 <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
-                  <DocIcon className="h-4 w-4" /> Download PDF
+                  <FileText className="h-4 w-4" /> Download PDF
                 </a>
               )}
               <OpenChatButton
@@ -52,7 +52,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
               </OpenChatButton>
             </div>
             <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-brand-accent bg-muted px-3 py-2 text-[13px] text-muted-foreground">
-              <InfoIcon className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
+              <Info className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
             </p>
           </div>
         </section>
@@ -98,7 +98,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
                       <span className="block font-semibold text-primary group-hover:underline">{d.title}</span>
                       {d.effective_date && <span className="num mt-0.5 block text-[13px] text-muted-foreground">Effective {formatDate(d.effective_date)}</span>}
                     </span>
-                    <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   </a>
                 ))}
               </div>

@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
-import { ChatIcon, ChevronRightIcon, CloseIcon, DocIcon, HeadsetIcon, LockIcon, MailIcon, PhoneIcon, RefreshIcon, SendIcon } from "./Icons";
+import { ChevronRight, FileText, Headset, Lock, Mail, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { citationHref } from "@/lib/content";
 import type { Tenant } from "@/lib/tenant";
@@ -203,7 +203,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-[var(--radius-panel)] border border-primary-foreground/20 bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-lg shadow-black/20 hover:bg-primary/90"
         aria-label={`Open the ${tenant.short_name} virtual assistant`}
       >
-        <ChatIcon className="h-5 w-5" />
+        <MessageSquare className="h-5 w-5" />
         Ask {tenant.short_name}
       </button>
     );
@@ -220,23 +220,23 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       {/* Header */}
       <div className="border-b-[3px] border-brand-accent bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
-          <ChatIcon className="h-6 w-6 shrink-0" />
+          <MessageSquare className="h-6 w-6 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{tenant.short_name} Virtual Assistant</div>
             <div className="truncate text-[13px] text-primary-foreground/70">English · Filipino</div>
           </div>
           <button onClick={newChat} title="New chat" aria-label="New chat" className={iconButton}>
-            <RefreshIcon className="h-5 w-5" />
+            <RotateCcw className="h-5 w-5" />
           </button>
           <button onClick={() => update((s) => ({ ...s, open: false }))} title="Close" aria-label="Close chat" className={iconButton}>
-            <CloseIcon className="h-5 w-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
       </div>
       {loggedIn && (
         <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-[13px]">
           <span className="flex min-w-0 items-center gap-1.5 text-foreground">
-            <LockIcon className="h-4 w-4 shrink-0 text-positive" />
+            <Lock className="h-4 w-4 shrink-0 text-positive" />
             <span className="truncate">Secure session · {auth?.user?.name}</span>
           </span>
           <button onClick={logout} className="shrink-0 font-semibold text-primary hover:underline">Log out</button>
@@ -259,7 +259,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
               {(suggestions ?? (loggedIn ? tenant.app_suggestions : tenant.suggestions)).map((q) => (
                 <button key={q} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
                   <span>{q}</span>
-                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </button>
               ))}
             </div>
@@ -285,7 +285,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
                       const href = citationHref(c);
                       return (
                         <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-foreground">
-                          <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                           <span>
                             {href ? <a href={href} className="font-semibold text-primary hover:underline">{c.title}</a> : c.title}
                             {c.effective_date ? <span className="num text-muted-foreground"> · Effective {c.effective_date}</span> : null}
@@ -299,7 +299,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
               {m.login && !loggedIn && (
                 <div className="mt-2 rounded-[6px] border border-border border-l-[3px] border-l-primary bg-white p-3.5">
                   <div className="flex items-center gap-2 font-semibold text-primary">
-                    <LockIcon className="h-4 w-4" /> Secure login required
+                    <Lock className="h-4 w-4" /> Secure login required
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
                     You’ll sign in on the {tenant.short_name} login page. We never ask for your password or OTP in chat.
@@ -308,21 +308,21 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
                     onClick={() => signIn("keycloak", { callbackUrl: window.location.pathname })}
                     className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                   >
-                    <LockIcon className="h-4 w-4" /> Log in securely
+                    <Lock className="h-4 w-4" /> Log in securely
                   </button>
                 </div>
               )}
               {m.handoff && (
                 <div className="mt-2 rounded-[6px] border border-border border-l-[3px] border-l-brand-accent bg-white p-3.5">
                   <div className="flex items-center gap-2 font-semibold">
-                    <HeadsetIcon className="h-4 w-4 text-primary" /> Talk to an agent
+                    <Headset className="h-4 w-4 text-primary" /> Talk to an agent
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">A live agent can help with this. (Demo: the handoff is simulated.)</p>
                   <ul className="num mt-2 space-y-1 text-[13px]">
                     {support.hotline && (
-                      <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0 text-primary" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
+                      <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0 text-primary" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
                     )}
-                    {support.email && <li className="flex items-center gap-2"><MailIcon className="h-4 w-4 shrink-0 text-primary" />{support.email}</li>}
+                    {support.email && <li className="flex items-center gap-2"><Mail className="h-4 w-4 shrink-0 text-primary" />{support.email}</li>}
                   </ul>
                 </div>
               )}
@@ -348,7 +348,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             aria-label="Send"
             className="grid w-11 shrink-0 place-items-center rounded-[4px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-35"
           >
-            <SendIcon className="h-4 w-4" />
+            <SendHorizontal className="h-4 w-4" />
           </button>
         </div>
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
