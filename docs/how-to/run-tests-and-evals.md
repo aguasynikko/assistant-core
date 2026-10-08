@@ -40,7 +40,7 @@ The GitHub workflow `.github/workflows/ci.yml` runs the lint, the backend, accou
 
 The check walks the Checkpoint 4 scenarios in a real browser against the running system (frontend on port 3000, Keycloak on port 8080, documents ingested). It also checks every page type at 375, 768 and 1440 px: no sideways scrolling, one h1.
 
-> **CAUTION:** Do not run the full check in the 24 hours before a rehearsal or a demo. Each run asks the LLM 2 questions and the router approximately 8, from the same free Groq quota. Wait a minute between runs: back to back, gpt-oss-120b hits its limit of 8,000 tokens per minute, the answer falls back to gpt-oss-20b (often without sources) and the English FAQ check fails.
+> **CAUTION:** Do not run the full check in the 24 hours before a rehearsal or a demo. Each run makes 3 answer-model calls (2 FAQ answers and 1 LLM-written personal reply) and about 8 router calls, from the same free Groq quota. Wait a minute between runs: back to back, gpt-oss-120b hits its limit of 8,000 tokens per minute, the answer falls back to gpt-oss-20b (often without sources) and the English FAQ check fails.
 
 ```bash
 cd frontend

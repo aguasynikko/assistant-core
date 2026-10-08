@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectReadable, WIDTHS } from "./checks";
 
-// Checkpoint 4 scenarios in one conversation, in order. Only the two FAQ questions are answered
+// Checkpoint 4 scenarios in one conversation, in order. The two FAQ questions and one personal reply (ADR 0001) are worded
 // by the LLM (the limit is 3 per run); the rest are fixed templates or the retrieval fallback,
 // which cost router calls only.
 
