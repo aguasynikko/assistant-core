@@ -14,7 +14,8 @@ let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
   await page.goto("/");
-  await page.getByRole("button", { name: /virtual assistant/i }).click();
+  // The launcher renders last; Announcements that ask the Assistant share its accessible name.
+  await page.getByRole("button", { name: /virtual assistant/i }).last().click();
 });
 test.afterAll(async () => page.close());
 
