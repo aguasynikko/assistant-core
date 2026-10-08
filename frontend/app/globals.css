@@ -113,6 +113,8 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .typing span { animation: none; opacity: 0.6; }
+  /* Sheets and menus (shadcn/tw-animate-css) open instantly. */
+  [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="dropdown-menu-content"] { transition: none; animation: none; }
 }
 
 .no-scrollbar { scrollbar-width: none; }

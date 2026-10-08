@@ -1,7 +1,9 @@
 import LoginMenu from "./LoginMenu";
+import NavSheet from "./NavSheet";
 import type { Tenant } from "@/lib/tenant";
 
 // Shared header: utility links, logo, one tab per customer group (from the tenant config), login menu.
+// Below lg the tabs move into a menu sheet.
 export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?: string }) {
   const tabs = [
     ...tenant.segments.map((s) => ({ key: s.id, label: s.label, href: `/${s.id}` })),
@@ -34,16 +36,11 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
             </a>
           ))}
         </nav>
-        <LoginMenu channels={tenant.login_channels} note={tenant.login_note} />
+        <div className="flex shrink-0 items-center gap-2">
+          <LoginMenu channels={tenant.login_channels} note={tenant.login_note} />
+          <NavSheet tabs={tabs} utility={tenant.utility_links} active={active} />
+        </div>
       </div>
-      {/* Tabs scroll sideways on small screens */}
-      <nav aria-label="Main" className="no-scrollbar flex gap-5 overflow-x-auto border-t border-border px-4 text-sm font-semibold lg:hidden">
-        {tabs.map((t) => (
-          <a key={t.key} href={t.href} aria-current={active === t.key ? "page" : undefined} className={`shrink-0 py-2.5 ${tab(t.key)}`}>
-            {t.label}
-          </a>
-        ))}
-      </nav>
     </header>
   );
 }

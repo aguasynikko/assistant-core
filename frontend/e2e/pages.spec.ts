@@ -132,3 +132,96 @@ test.fixme("online banking login card doesn't mention test customers — on in #
   await expect(page.getByRole("button", { name: "Log in to online banking" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/test customer/i);
 });
+
+// ---- #16: navigation, help centre, tables, page endings ----
+
+test("phones: a menu button opens every navigation item, nothing clipped", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const items = await page.getByRole("navigation", { name: "Main" }).getByRole("link").allInnerTexts();
+  expect(items.length).toBeGreaterThan(3);
+
+  await page.setViewportSize({ width: 375, height: 740 });
+  // No navigation strip that cuts items off.
+  const clipped = await page.locator("nav").evaluateAll((navs) =>
+    navs.filter((n) => n.getBoundingClientRect().width > 0 && n.scrollWidth > n.clientWidth).map((n) => n.ariaLabel),
+  );
+  expect(clipped, "navigation clipped at 375px").toEqual([]);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  const sheet = page.getByRole("dialog");
+  for (const item of items) await expect(sheet.getByRole("link", { name: item, exact: true })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+});
+
+test("Login menu offers the online banking channels", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Log in" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem").first()).toBeVisible();
+  await expect(menu).toContainText(/business/i); // the unavailable channel is still shown
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
+
+test("help search placeholder is at least 4.5:1", async ({ page }) => {
+  await page.goto("/help");
+  await withContrast(page);
+  const ratio = await page.getByLabel("Search the help centre").evaluate((el) => {
+    // @ts-expect-error injected by withContrast
+    const c = window.__contrast;
+    return c.ratio(getComputedStyle(el, "::placeholder").color, c.backgroundOf(el));
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test("help centre: one column per group, no empty cells", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/help");
+  const groups = page.locator("main section[aria-labelledby^='group-']");
+  expect(await groups.count()).toBeGreaterThan(1);
+  for (const g of await groups.all()) {
+    const lefts = await g.getByRole("link").evaluateAll((as) => [...new Set(as.map((a) => Math.round(a.getBoundingClientRect().left)))]);
+    expect(lefts, "help links in more than one column").toHaveLength(1);
+  }
+});
+
+// Every document with a rate or fee table (Markdown and PDF sources).
+const TABLE_PAGES = [
+  "/products/time-deposit", "/products/auto-loan", "/products/agri-production-loan", "/products/sme-loan",
+  "/products/housing-loan", "/help/fee-schedule", "/help/maintaining-balance-and-fees", "/help/dispute-process",
+  "/help/dormancy-policy", "/help/branch-and-service-hours", "/help/account-opening-requirements",
+];
+
+test("rate and fee tables fit at 375 px without sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  for (const path of TABLE_PAGES) {
+    await page.goto(path);
+    const tables = page.locator("main table");
+    expect(await tables.count(), `${path} has no table`).toBeGreaterThan(0);
+    const problems = await tables.evaluateAll((ts) =>
+      ts.flatMap((t) => {
+        const box = t.parentElement!;
+        const out: string[] = [];
+        if (box.scrollWidth > box.clientWidth) out.push(`table scrolls sideways (${box.scrollWidth} > ${box.clientWidth})`);
+        for (const cell of t.querySelectorAll("th, td")) {
+          if (cell.scrollWidth > cell.clientWidth + 1) out.push(`clipped cell "${cell.textContent}"`);
+          if (cell.tagName === "TH" && parseFloat(getComputedStyle(cell).fontSize) < 13) out.push(`small header "${cell.textContent}"`);
+        }
+        return out;
+      }),
+    );
+    expect(problems, path).toEqual([]);
+  }
+});
+
+test("document pages end with a related-help block", async ({ page }) => {
+  // Short pages without a product family, and a product page.
+  for (const path of ["/help/branch-and-service-hours", "/help/lost-card-replacement", "/help/fee-schedule", "/products/time-deposit"]) {
+    await page.goto(path);
+    const related = page.getByRole("region", { name: /related/i });
+    await expect(related, path).toBeVisible();
+    expect(await related.getByRole("link").count(), path).toBeGreaterThanOrEqual(2);
+  }
+});
