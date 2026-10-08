@@ -40,12 +40,12 @@ class Tenant(BaseModel):
     enabled_tools: list[str]
     support: dict[str, str]
     disclaimer: str
-    tagline: str = ""
+    hero: dict[str, str] = {}
+    assistant_label: str = "Ask the virtual assistant"
     utility_links: list[dict[str, str]] = []
-    banners: list[dict[str, str]] = []
-    quick_links: list[dict[str, str]] = []
+    tasks: list[dict[str, str]] = []
+    announcements: list[dict[str, str]] = []
     security: dict[str, Any] = {}
-    features: list[dict[str, str]] = []
     login_channels: list[dict[str, Any]] = []
     login_note: str = ""
     segments: list[dict[str, Any]] = []
@@ -63,8 +63,8 @@ class Tenant(BaseModel):
         """Branding safe to expose to the browser."""
         return self.model_dump(include={"tenant_id", "name", "short_name", "colors", "greeting_en",
                                         "greeting_fil", "languages", "default_language", "disclaimer",
-                                        "tagline", "utility_links", "banners", "quick_links", "security", "segments", "suggestions", "support",
-                                        "features", "login_channels", "login_note",
+                                        "hero", "assistant_label", "utility_links", "tasks", "announcements", "security",
+                                        "segments", "suggestions", "support", "login_channels", "login_note",
                                         "app_suggestions", "utc_offset_hours", "timezone_label"})
 
 

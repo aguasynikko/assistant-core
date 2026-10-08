@@ -1,6 +1,6 @@
 """Renders what the website shows from the tenant config into a knowledge document.
 
-The website's product cards, banners, login options, security notes and contacts come from
+The website's home page, product cards, announcements, login options, security notes and contacts come from
 tenants/<id>/config.yaml; the assistant only knows what is in tenants/<id>/docs/. This module
 writes docs/site-guide.md from the config so the two can't disagree. Written as one FAQ-style
 question per section (and chunked one section per chunk), because questions retrieve best
@@ -69,8 +69,10 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
     if eff:
         out += [f"Effective date: {eff:%B} {eff.day}, {eff.year}", ""]
     out += [f"> {tenant.disclaimer}", ""]
-    intro = f"{name}: {tenant.tagline}" if tenant.tagline else name
-    out += [f"{intro} This guide covers what the {name} website shows: products for each customer group, "
+    hero = tenant.hero
+    if hero.get("title"):
+        out += [f"{name}: {hero['title']}. {hero.get('text', '')}".rstrip(), ""]
+    out += [f"This guide covers what the {name} website shows: products for each customer group, "
             "online banking, the virtual assistant, security reminders and how to contact us. "
             "Rates, fees, requirements and application steps are in each product's own document.", ""]
 
@@ -84,9 +86,11 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
         out += [f"- **{c['title']}** — {c['text']}{_card_source(c, catalog)}" for c in seg["products"]]
         out.append("")
 
-    if tenant.banners:
-        out += [f"## Featured: What is featured on the {name} home page?", ""]
-        out += [f"- **{b['title']}** — {b['text']}" for b in tenant.banners]
+    if tenant.announcements:
+        out += [f"## Announcements: What are the latest announcements from {name}?", ""]
+        for a in tenant.announcements:
+            d = date.fromisoformat(a["date"])
+            out.append(f"- {d:%B} {d.day}, {d.year}: **{a['title']}** — {a['text']}")
         out.append("")
 
     if tenant.login_channels or tenant.login_note:
@@ -98,13 +102,10 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
             out.append(f"- **{ch['title']}**{status} — {ch['text']}")
         out.append("")
 
-    if tenant.features or tenant.greeting_en:
+    if tenant.greeting_en:
         out += [f"## Virtual assistant: What can the {name} virtual assistant (chatbot) do, "
-                "and which languages does it understand?", ""]
-        if tenant.greeting_en:
-            out += [tenant.greeting_en, ""]
-        out += [f"- **{f['title']}** — {f['text']}" for f in tenant.features]
-        out.append("")
+                "and which languages does it understand?", "", tenant.greeting_en, "",
+                f"To open it, select **{tenant.assistant_label}** on any page of the website.", ""]
 
     sec = tenant.security
     if sec.get("title"):
@@ -131,7 +132,7 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
         out.append("")
 
     links = [(l["label"], "", l["href"]) for l in tenant.utility_links]
-    links += [(q["label"], q.get("sub", ""), q["href"]) for q in tenant.quick_links]
+    links += [(t["label"], t.get("text", ""), t["href"]) for t in tenant.tasks]
     if links:
         out += [f"## Website: Where can I find things on the {name} website?", ""]
         merged: dict[tuple[str, str], str] = {}   # same link in two places: keep one, with its subtitle

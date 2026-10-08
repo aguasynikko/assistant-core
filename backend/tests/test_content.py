@@ -138,7 +138,7 @@ def test_real_pdf_download():
 
 
 @pytest.mark.parametrize("tenant_id", TENANTS)
-def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves(tenant_id):
+def test_every_card_announcement_task_and_utility_link_in_the_tenant_config_resolves(tenant_id):
     """No dead links: cards point at listed docs (and existing sections), links at real pages."""
     from app.tenants import load_tenant
     tenant = load_tenant(str(REAL_TENANTS), tenant_id)
@@ -150,14 +150,48 @@ def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves(tenant
             if card.get("section"):
                 assert card["section"] in [b["id"] for b in catalog.blocks(slug) if b["type"] == "heading"], card
     segment_pages = {f"/{s['id']}" for s in tenant.segments}
-    links = [b["href"] for b in tenant.banners if b.get("href")] + [l["href"] for l in tenant.utility_links]
-    links += [q["href"] for q in tenant.quick_links] + [l["href"] for l in tenant.security.get("links", [])]
+    links = [a["href"] for a in tenant.announcements if a.get("href")] + [l["href"] for l in tenant.utility_links]
+    links += [t["href"] for t in tenant.tasks] + [l["href"] for l in tenant.security.get("links", [])]
     for href in links:
         path = href.split("#")[0]
         if path.startswith(("/products/", "/help/")):
             assert path.rsplit("/", 1)[1] in catalog.docs, href
         else:
             assert path in segment_pages | {"/", "/help", "/dashboard"}, href
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_home_has_tasks_and_dated_announcements_that_each_link_or_ask(tenant_id):
+    from datetime import date
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    assert tenant.tasks and all(t["label"] and t["href"] for t in tenant.tasks)
+    assert tenant.announcements
+    for a in tenant.announcements:
+        date.fromisoformat(a["date"])              # a real date, e.g. "2026-09-01"
+        assert a["title"] and a["text"], a
+        assert bool(a.get("href")) != bool(a.get("ask")), f"link to a page or ask the assistant, not both: {a}"
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_utility_bar_holds_only_links_not_in_the_main_navigation(tenant_id):
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    main_nav = {f"/{s['id']}" for s in tenant.segments} | {"/help", "/dashboard"}   # SiteHeader tabs
+    assert not [l for l in tenant.utility_links if l["href"].split("#")[0] in main_nav]
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_site_guide_dates_each_announcement_and_names_the_assistant_button(tenant_id):
+    from datetime import date
+    from app.site_guide import render
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    guide = render(tenant, ContentCatalog(str(REAL_TENANTS), tenant_id))
+    for a in tenant.announcements:
+        d = date.fromisoformat(a["date"])
+        assert f"{d:%B} {d.day}, {d.year}" in guide and a["title"] in guide, a
+    assert tenant.assistant_label in guide
 
 
 # ---------------------------------------------------------------- website content is in the knowledge base
@@ -167,7 +201,8 @@ def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves(tenant
 # one carries the same content) and time zone settings.
 _NOT_CONTENT = {"tenant_id", "colors", "languages", "default_language", "suggestions", "app_suggestions",
                 "utc_offset_hours", "timezone_label", "greeting_fil",
-                "id", "href", "icon", "doc", "section", "ask", "cta", "available", "audience"}
+                "id", "href", "icon", "doc", "section", "ask", "cta", "available", "audience",
+                "date"}   # announcement dates are written out in words (checked below)
 
 
 def _website_texts(value, key=None):
