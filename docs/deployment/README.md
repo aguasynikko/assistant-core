@@ -215,11 +215,33 @@ Collect the bank's approved public documents (product sheets, fee schedules, FAQ
 their metadata in `docs.yaml` (title, type, product, effective date), ingest them, and name an owner
 and review cycle per document. Ingestion supersedes old versions safely.
 
-### 5. Logging and monitoring
+### 5. Monitoring (logs, traces, metrics)
 
-Point traces and logs to the bank's tools (self-hosted Langfuse, the SIEM, or the cloud provider's
-monitoring). Keep the rule that no personal figures are logged, and verify it with
-`evals/check_traces.py` adapted to the bank's log store.
+Every setup has one **Monitoring** block, the same in all three diagrams. What changes is only
+where it runs:
+
+| Setup | Where monitoring runs |
+|---|---|
+| On-prem | The bank's SIEM / logging; optional self-hosted Langfuse for AI traces |
+| Hybrid | Same as on-prem: on the bank's servers (only the AI model is in the cloud) |
+| Cloud | CloudWatch / Azure Monitor or the bank's SIEM; optional self-hosted Langfuse in the cloud account |
+
+What it covers:
+
+| Kind | What | Why |
+|---|---|---|
+| Logs | Service logs, errors, rejected logins, refused requests | Operations, security monitoring, the bank's retention rules |
+| Traces | Per message: how it was routed, which documents were found, which model answered, tokens, time per step | Investigating a wrong or slow answer; tuning quality |
+| Metrics | Time to first words and full answer; error rate; router and model fallbacks; agent handoff rate; login prompts; template vs AI-worded personal replies; tokens and cost per day; retrieval confidence | Service levels, capacity, cost control, answer quality over time |
+
+**Langfuse is optional.** It is an open-source tool built for AI conversations (it shows each step
+of a trace), useful for the pilot and for tuning answers; the bank's SIEM alone meets the logging
+rules. In a bank setup it is always **self-hosted**: the demo's Langfuse Cloud would send data
+outside the bank. Customer feedback (thumbs up/down) is planned after the demo.
+
+**The same rule everywhere:** no personal figures in logs, traces or metrics; typed account numbers
+are masked; personal replies are traced as placeholder drafts only. Verify it with
+`evals/check_traces.py` adapted to the bank's log store before any pilot user.
 
 ## Security and compliance
 

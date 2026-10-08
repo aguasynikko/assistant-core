@@ -95,12 +95,13 @@
 <text x="265.0" y="693.5" class="b" text-anchor="middle">Outbound HTTPS only;</text>
 <text x="265.0" y="722.5" class="b" text-anchor="middle">allowlist: the AI endpoint;</text>
 <text x="265.0" y="751.5" class="b" text-anchor="middle">nothing comes in</text>
-<text x="265.0" y="969.0" class="t" text-anchor="middle">Observability</text>
-<text x="265.0" y="1001.0" class="b" text-anchor="middle">Self-hosted Langfuse</text>
-<text x="265.0" y="1030.0" class="b" text-anchor="middle">or bank logging / SIEM;</text>
-<text x="265.0" y="1059.0" class="b" text-anchor="middle">no personal figures</text>
+<text x="265.0" y="954.0" class="t" text-anchor="middle">Monitoring</text>
+<text x="265.0" y="986.0" class="b" text-anchor="middle">Logs, traces, metrics;</text>
+<text x="265.0" y="1015.0" class="b" text-anchor="middle">bank SIEM / logging</text>
+<text x="265.0" y="1044.0" class="b" text-anchor="middle">+ optional Langfuse;</text>
+<text x="265.0" y="1073.0" class="b" text-anchor="middle">no personal figures</text>
 <text x="418" y="534" class="l" text-anchor="start">AI calls: prompts only, never account figures</text>
-<text x="390" y="862" class="l" text-anchor="middle">traces</text>
+<text x="400" y="862" class="l" text-anchor="middle">logs, traces, metrics</text>
 <text x="1404" y="588" class="z" text-anchor="start">Bank core systems</text>
 <text x="1670.0" y="669.0" class="t" text-anchor="middle">Bank identity provider</text>
 <text x="1670.0" y="701.0" class="b" text-anchor="middle">OIDC (or SAML via bridge),</text>

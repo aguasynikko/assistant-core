@@ -18,7 +18,7 @@
 <polyline points="880,700 938,700" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
 <polyline points="560,790 560,825 280,825 280,858" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
 <polyline points="520,960 462,960" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
-<polyline points="700,1060 700,1120 545,1120 545,1208" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
+<polyline points="700,1060 700,1120 545,1120 545,1203" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
 <polyline points="880,760 910,760 910,1148" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
 <polyline points="1680,1080 1680,1278" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
 <polyline points="1300,650 1438,650" fill="none" stroke="#1a1a1a" stroke-width="3" marker-end="url(#a)"/>
@@ -31,10 +31,10 @@
 <rect x="940" y="610" width="360" height="180" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
 <rect x="100" y="860" width="360" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
 <rect x="520" y="860" width="360" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
-<rect x="100" y="1210" width="280" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
-<rect x="405" y="1210" width="280" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
-<rect x="710" y="1210" width="280" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
-<rect x="1015" y="1210" width="285" height="200" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="100" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="405" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="710" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+<rect x="1015" y="1205" width="285" height="225" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
 <rect x="1440" y="620" width="480" height="160" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
 <rect x="1440" y="940" width="480" height="140" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
 <rect x="1440" y="1280" width="480" height="150" rx="14" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
@@ -68,29 +68,31 @@
 <text x="700.0" y="966.0" class="b" text-anchor="middle">Scheduled; approved</text>
 <text x="700.0" y="995.0" class="b" text-anchor="middle">documents only</text>
 <text x="94" y="1188" class="z" text-anchor="start">Managed services</text>
-<text x="240.0" y="1269.0" class="t" text-anchor="middle">AI service</text>
-<text x="240.0" y="1301.0" class="b" text-anchor="middle">Bedrock / Foundry,</text>
-<text x="240.0" y="1330.0" class="b" text-anchor="middle">private endpoint;</text>
-<text x="240.0" y="1359.0" class="b" text-anchor="middle">bank's choice of LLM</text>
-<text x="545.0" y="1269.0" class="t" text-anchor="middle">PostgreSQL</text>
-<text x="545.0" y="1301.0" class="b" text-anchor="middle">RDS / Azure DB</text>
-<text x="545.0" y="1330.0" class="b" text-anchor="middle">+ pgvector; public</text>
-<text x="545.0" y="1359.0" class="b" text-anchor="middle">documents only</text>
-<text x="850.0" y="1269.0" class="t" text-anchor="middle">Monitoring</text>
-<text x="850.0" y="1301.0" class="b" text-anchor="middle">CloudWatch, Azure</text>
-<text x="850.0" y="1330.0" class="b" text-anchor="middle">Monitor or Langfuse;</text>
-<text x="850.0" y="1359.0" class="b" text-anchor="middle">no personal figures</text>
-<text x="1157.5" y="1269.0" class="t" text-anchor="middle">Secrets + images</text>
-<text x="1157.5" y="1301.0" class="b" text-anchor="middle">Secrets Manager or</text>
-<text x="1157.5" y="1330.0" class="b" text-anchor="middle">Key Vault; image</text>
-<text x="1157.5" y="1359.0" class="b" text-anchor="middle">registry (ECR / ACR)</text>
+<text x="242.5" y="1276.5" class="t" text-anchor="middle">AI service</text>
+<text x="242.5" y="1308.5" class="b" text-anchor="middle">Bedrock / Foundry,</text>
+<text x="242.5" y="1337.5" class="b" text-anchor="middle">private endpoint;</text>
+<text x="242.5" y="1366.5" class="b" text-anchor="middle">bank's choice of LLM</text>
+<text x="547.5" y="1276.5" class="t" text-anchor="middle">PostgreSQL</text>
+<text x="547.5" y="1308.5" class="b" text-anchor="middle">RDS / Azure DB</text>
+<text x="547.5" y="1337.5" class="b" text-anchor="middle">+ pgvector; public</text>
+<text x="547.5" y="1366.5" class="b" text-anchor="middle">documents only</text>
+<text x="852.5" y="1246.5" class="t" text-anchor="middle">Monitoring</text>
+<text x="852.5" y="1278.5" class="b" text-anchor="middle">Logs, traces, metrics;</text>
+<text x="852.5" y="1307.5" class="b" text-anchor="middle">CloudWatch / Azure</text>
+<text x="852.5" y="1336.5" class="b" text-anchor="middle">Monitor or bank SIEM</text>
+<text x="852.5" y="1365.5" class="b" text-anchor="middle">+ optional Langfuse;</text>
+<text x="852.5" y="1394.5" class="b" text-anchor="middle">no personal figures</text>
+<text x="1157.5" y="1276.5" class="t" text-anchor="middle">Secrets + images</text>
+<text x="1157.5" y="1308.5" class="b" text-anchor="middle">Secrets Manager or</text>
+<text x="1157.5" y="1337.5" class="b" text-anchor="middle">Key Vault; image</text>
+<text x="1157.5" y="1366.5" class="b" text-anchor="middle">registry (ECR / ACR)</text>
 <text x="806" y="262" class="l" text-anchor="start">HTTPS</text>
 <text x="420" y="832" class="l" text-anchor="middle">embed question</text>
 <text x="622" y="1127" class="l" text-anchor="middle">write index</text>
 <text x="935" y="920" class="s" text-anchor="start">AI calls (prompts,</text>
 <text x="935" y="949" class="s" text-anchor="start">never figures),</text>
-<text x="935" y="978" class="s" text-anchor="start">search, traces,</text>
-<text x="935" y="1007" class="s" text-anchor="start">secrets</text>
+<text x="935" y="978" class="s" text-anchor="start">search, logs, traces,</text>
+<text x="935" y="1007" class="s" text-anchor="start">metrics, secrets</text>
 <text x="1424" y="298" class="z" text-anchor="start">Bank data centre</text>
 <text x="1680.0" y="674.0" class="t" text-anchor="middle">Bank identity provider</text>
 <text x="1680.0" y="706.0" class="b" text-anchor="middle">OIDC, MFA;</text>
