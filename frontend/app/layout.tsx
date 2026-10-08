@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getTenant();
-  return { title: { default: tenant.name, template: `%s · ${tenant.name}` }, description: `${tenant.name} — virtual assistant demo`, icons: { icon: "/logo" },
+  return { title: { default: tenant.name, template: `%s · ${tenant.name}` }, description: tenant.hero?.text ?? tenant.name, icons: { icon: "/logo" },
     // A fictional bank: keep the demo site out of search results.
     robots: { index: false, follow: false } };
 }
