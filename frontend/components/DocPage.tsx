@@ -27,43 +27,43 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active={segment?.id ?? (area === "help" ? "help" : undefined)} />
       <main className="flex-1">
-        <section className="border-b border-line bg-white">
+        <section className="border-b border-border bg-white">
           <div className="mx-auto max-w-6xl px-4 py-8">
-            <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-              <a href="/" className="hover:text-brand hover:underline">Home</a>
+            <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+              <a href="/" className="hover:text-primary hover:underline">Home</a>
               {" › "}
-              {segment ? <a href={`/${segment.id}`} className="hover:text-brand hover:underline">{segment.label}</a> : <a href="/help" className="hover:text-brand hover:underline">Help centre</a>}
-              {" › "}<span className="text-ink">{doc.title}</span>
+              {segment ? <a href={`/${segment.id}`} className="hover:text-primary hover:underline">{segment.label}</a> : <a href="/help" className="hover:text-primary hover:underline">Help centre</a>}
+              {" › "}<span className="text-foreground">{doc.title}</span>
             </nav>
             <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight sm:text-[2.1rem]">{doc.title}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-              {doc.effective_date && <span className="num text-muted">Effective {formatDate(doc.effective_date)}</span>}
+              {doc.effective_date && <span className="num text-muted-foreground">Effective {formatDate(doc.effective_date)}</span>}
               {doc.is_pdf && (
-                <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
+                <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
                   <DocIcon className="h-4 w-4" /> Download PDF
                 </a>
               )}
               <OpenChatButton
                 ask={`Can you summarize the key points of the ${doc.title}?`}
                 icon={false}
-                className="inline-flex items-center gap-1.5 rounded-[4px] border border-line px-3 py-1.5 text-[13px] font-semibold text-brand hover:border-brand"
+                className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-3 py-1.5 text-[13px] font-semibold text-primary hover:border-primary"
               >
                 Ask the assistant about this page
               </OpenChatButton>
             </div>
-            <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-accent bg-subtle px-3 py-2 text-[13px] text-muted">
+            <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-primary-accent bg-muted px-3 py-2 text-[13px] text-muted-foreground">
               <InfoIcon className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
             </p>
           </div>
         </section>
 
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_16rem]">
-          <article className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-white p-5 sm:p-8">
+          <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white p-5 sm:p-8">
             {toc.length >= 3 && (
-              <details className="mb-6 rounded-[4px] border border-line p-4 text-sm lg:hidden">
+              <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
                 <summary className="cursor-pointer font-semibold">On this page</summary>
                 <ul className="mt-2 space-y-1.5">
-                  {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="text-brand hover:underline">{t.text}</a></li>)}
+                  {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="text-primary hover:underline">{t.text}</a></li>)}
                 </ul>
               </details>
             )}
@@ -74,10 +74,10 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
             <div className="sticky top-28 space-y-6">
               {toc.length >= 3 && (
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-wide text-muted">On this page</div>
-                  <ul className="mt-3 space-y-2.5 border-l border-line text-sm">
+                  <div className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">On this page</div>
+                  <ul className="mt-3 space-y-2.5 border-l border-border text-sm">
                     {toc.map((t) => (
-                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-ink/75 hover:border-accent hover:text-brand">{t.text}</a></li>
+                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-primary-accent hover:text-primary">{t.text}</a></li>
                     ))}
                   </ul>
                 </div>
@@ -89,16 +89,16 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         {relatedDocs.length > 0 && (
           <section aria-labelledby="related-h" className="mx-auto max-w-6xl px-4 pb-12">
             <div>
-              <h2 id="related-h" className="border-b-2 border-brand pb-2 text-lg font-bold">Related</h2>
+              <h2 id="related-h" className="border-b-2 border-primary pb-2 text-lg font-bold">Related</h2>
               {/* gap-px over a border-coloured background draws the dividers */}
-              <div className="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-px border-b border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
                 {relatedDocs.map((d) => d && (
-                  <a key={d.slug} href={hrefFor(d)} className="group flex min-w-0 items-start justify-between gap-2 bg-white px-4 py-4 hover:bg-subtle">
+                  <a key={d.slug} href={hrefFor(d)} className="group flex min-w-0 items-start justify-between gap-2 bg-white px-4 py-4 hover:bg-muted">
                     <span className="min-w-0">
-                      <span className="block font-semibold text-brand group-hover:underline">{d.title}</span>
-                      {d.effective_date && <span className="num mt-0.5 block text-[13px] text-muted">Effective {formatDate(d.effective_date)}</span>}
+                      <span className="block font-semibold text-primary group-hover:underline">{d.title}</span>
+                      {d.effective_date && <span className="num mt-0.5 block text-[13px] text-muted-foreground">Effective {formatDate(d.effective_date)}</span>}
                     </span>
-                    <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                    <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   </a>
                 ))}
               </div>

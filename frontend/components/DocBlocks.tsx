@@ -4,25 +4,25 @@ import type { Block } from "@/lib/content";
 // Renders a document's blocks (from the backend) as a readable page.
 export default function DocBlocks({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="max-w-[72ch] space-y-4 text-base leading-relaxed text-ink">
+    <div className="max-w-[72ch] space-y-4 text-base leading-relaxed text-foreground">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "heading":
             return b.level <= 2 ? (
-              <h2 key={i} id={b.id} className="scroll-mt-28 border-b border-line pb-1.5 pt-6 text-xl font-bold text-brand first:pt-0">{b.text}</h2>
+              <h2 key={i} id={b.id} className="scroll-mt-28 border-b border-border pb-1.5 pt-6 text-xl font-bold text-primary first:pt-0">{b.text}</h2>
             ) : (
-              <h3 key={i} id={b.id} className="scroll-mt-28 pt-2 font-semibold text-ink">{b.text}</h3>
+              <h3 key={i} id={b.id} className="scroll-mt-28 pt-2 font-semibold text-foreground">{b.text}</h3>
             );
           case "paragraph":
             return <p key={i}><Inline text={b.text} /></p>;
           case "note":
             return (
-              <p key={i} className="border-l-[3px] border-accent bg-subtle px-4 py-3 text-[15px]"><Inline text={b.text} /></p>
+              <p key={i} className="border-l-[3px] border-primary-accent bg-muted px-4 py-3 text-[15px]"><Inline text={b.text} /></p>
             );
           case "list": {
             const Tag = b.ordered ? "ol" : "ul";
             return (
-              <Tag key={i} className={`space-y-1.5 pl-6 ${b.ordered ? "list-decimal" : "list-disc"} marker:text-muted`}>
+              <Tag key={i} className={`space-y-1.5 pl-6 ${b.ordered ? "list-decimal" : "list-disc"} marker:text-muted-foreground`}>
                 {b.items.map((it, j) => (
                   <li key={j}>
                     <Inline text={it.text} />
@@ -38,12 +38,12 @@ export default function DocBlocks({ blocks }: { blocks: Block[] }) {
           }
           case "table":
             return (
-              <div key={i} className="overflow-x-auto border border-line">
+              <div key={i} className="overflow-x-auto border border-border">
                 <table className="num w-full min-w-[28rem] border-collapse text-left text-[15px]">
-                  <thead className="border-b-2 border-brand bg-subtle">
-                    <tr>{b.header.map((h, j) => <th key={j} scope="col" className="px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-ink"><Inline text={h} /></th>)}</tr>
+                  <thead className="border-b-2 border-primary bg-muted">
+                    <tr>{b.header.map((h, j) => <th key={j} scope="col" className="px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-foreground"><Inline text={h} /></th>)}</tr>
                   </thead>
-                  <tbody className="divide-y divide-line bg-white">
+                  <tbody className="divide-y divide-border bg-white">
                     {b.rows.map((r, j) => (
                       <tr key={j}>
                         {r.map((c, k) => <td key={k} className="px-4 py-2.5 align-top"><Inline text={c} /></td>)}

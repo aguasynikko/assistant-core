@@ -20,10 +20,10 @@ export default function AuthBar() {
   if (data?.loggedIn) {
     return (
       <div className="flex items-center gap-3 text-sm">
-        <a href="/dashboard" className="hidden items-center gap-1.5 text-ink/70 hover:text-brand sm:inline-flex">
+        <a href="/dashboard" className="hidden items-center gap-1.5 text-foreground/70 hover:text-primary sm:inline-flex">
           <LockIcon className="h-4 w-4 text-emerald-600" /> {data.user?.name}
         </a>
-        <button onClick={logout} className="rounded-lg px-3 py-2 font-medium text-brand ring-1 ring-brand/25 transition hover:bg-brand/5">
+        <button onClick={logout} className="rounded-lg px-3 py-2 font-medium text-primary ring-1 ring-primary/25 transition hover:bg-primary/5">
           Log out
         </button>
       </div>
@@ -32,7 +32,7 @@ export default function AuthBar() {
   return (
     <button
       onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-contrast transition hover:brightness-110"
+      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
     >
       <LockIcon className="h-4 w-4" /> Log in
     </button>

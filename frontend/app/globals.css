@@ -1,38 +1,81 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Tenant colours are set as CSS variables on <body> (app/layout.tsx) from the backend's tenant config.
-   Neutral and status colours are the same for every tenant. */
+/* Tenant colours are set as CSS variables on <html> (app/layout.tsx) from the backend's tenant config.
+   shadcn's semantic tokens below point at them, so components re-theme per tenant (CLAUDE.md rule 7).
+   Light only: no dark mode (design decision 2026-10-08). */
+:root {
+  --background: var(--brand-surface);
+  --foreground: var(--brand-text);
+  --card: #ffffff;
+  --card-foreground: var(--brand-text);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-text);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-contrast);
+  --secondary: #f1f3f6;
+  --secondary-foreground: var(--brand-text);
+  --muted: #f1f3f6;              /* table headers, quiet panels */
+  --muted-foreground: #5a6472;   /* secondary text */
+  --accent: #f1f3f6;             /* hover/selected rows in menus (shadcn's meaning, not the brand accent) */
+  --accent-foreground: var(--brand-text);
+  --destructive: #b42318;
+  --border: #d5dbe3;
+  --input: #c3cad4;
+  --ring: var(--brand-accent);
+  --radius: 0.375rem;            /* 6px */
+}
+
 @theme inline {
-  --color-brand: var(--brand-primary);
-  --color-brand-contrast: var(--brand-primary-contrast);
-  --color-accent: var(--brand-accent);
-  --color-surface: var(--brand-surface);
-  --color-ink: var(--brand-text);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  --color-line: #d5dbe3;        /* borders and dividers */
-  --color-subtle: #f1f3f6;      /* table headers, assistant messages */
-  --color-muted: #5a6472;       /* secondary text */
+  /* Brand accent: decoration only (bars, underlines, icons) — too light to carry or sit behind text. */
+  --color-brand-accent: var(--brand-accent);
   --color-positive: #1d6b44;    /* credits, current */
-  --color-negative: #b42318;    /* past due, errors */
+  --color-negative: var(--destructive); /* past due, errors */
   --color-warning: #8a5a00;
 
   --font-sans: var(--font-body), "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --radius-panel: 6px;
+  --font-heading: var(--font-sans);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-panel: var(--radius);
 }
 
-html {
-  scroll-behavior: smooth;
-  font-size: 15px;
+@layer base {
+  * { @apply border-border; }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    font-size: 15px;
+  }
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { text-wrap: balance; }
 }
-
-body {
-  background: var(--brand-surface);
-  color: var(--brand-text);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-h1, h2, h3 { text-wrap: balance; }
 
 /* One visible focus style everywhere. */
 :where(a, button, input, summary, [tabindex]):focus-visible {
@@ -43,7 +86,7 @@ h1, h2, h3 { text-wrap: balance; }
 /* Amounts and dates line up in columns. */
 .num { font-variant-numeric: tabular-nums; }
 
-/* Chat typing indicator (the only animation). */
+/* Chat typing indicator. */
 @keyframes blink {
   0%, 80%, 100% { opacity: 0.2; }
   40% { opacity: 1; }
@@ -58,4 +101,3 @@ h1, h2, h3 { text-wrap: balance; }
 }
 
 .no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }

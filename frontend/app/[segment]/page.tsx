@@ -19,12 +19,12 @@ export default async function SegmentPage({ params }: { params: Promise<{ segmen
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active={s.id} />
       <main className="flex-1">
-        <section className="bg-brand text-brand-contrast">
+        <section className="bg-primary text-primary-foreground">
           <div className="mx-auto max-w-6xl px-4 py-10">
-            <nav aria-label="Breadcrumb" className="text-[13px] text-brand-contrast/70"><a href="/" className="hover:text-brand-contrast hover:underline">Home</a> <span aria-hidden>›</span> {s.label}</nav>
+            <nav aria-label="Breadcrumb" className="text-[13px] text-primary-foreground/70"><a href="/" className="hover:text-primary-foreground hover:underline">Home</a> <span aria-hidden>›</span> {s.label}</nav>
             <h1 className="mt-2 max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">{s.title}</h1>
-            <p className="mt-3 max-w-xl text-[17px] text-brand-contrast/80">{s.blurb}</p>
-            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-brand-contrast/40 px-4 py-2 text-sm font-semibold hover:bg-brand-contrast/10">
+            <p className="mt-3 max-w-xl text-[17px] text-primary-foreground/80">{s.blurb}</p>
+            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-primary-foreground/40 px-4 py-2 text-sm font-semibold hover:bg-primary-foreground/10">
               Questions? Ask the assistant
             </OpenChatButton>
           </div>

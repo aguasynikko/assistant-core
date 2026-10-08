@@ -21,13 +21,13 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
   if (!banners.length) return null;
   const b = banners[i];
   const go = (d: number) => setI((x) => (x + d + banners.length) % banners.length);
-  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-accent px-5 py-2.5 font-semibold text-ink hover:brightness-95";
+  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-primary-accent px-5 py-2.5 font-semibold text-foreground hover:brightness-95";
 
   return (
     <section
       aria-roledescription="carousel"
       aria-label="Highlights"
-      className="bg-brand text-brand-contrast"
+      className="bg-primary text-primary-foreground"
       onMouseEnter={() => setHold(true)}
       onMouseLeave={() => setHold(false)}
       onFocus={() => setHold(true)}
@@ -36,7 +36,7 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
       <div className="mx-auto flex min-h-[300px] max-w-6xl flex-col justify-center px-4 pb-16 pt-12 md:min-h-[340px]">
         <div aria-live={paused ? "polite" : "off"} className="max-w-2xl">
           <h1 className="text-3xl font-bold leading-tight sm:text-[2.6rem]">{b.title}</h1>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-brand-contrast/80">{b.text}</p>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-primary-foreground/80">{b.text}</p>
           {b.href ? (
             <a href={b.href} className={`mt-7 ${cta}`}>{b.cta} <ChevronRightIcon className="h-4 w-4" /></a>
           ) : (
@@ -45,7 +45,7 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
         </div>
         {banners.length > 1 && (
           <div className="mt-10 flex items-center gap-3">
-            <button onClick={() => go(-1)} aria-label="Previous highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-brand-contrast/30 hover:bg-brand-contrast/10">
+            <button onClick={() => go(-1)} aria-label="Previous highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-primary-foreground/30 hover:bg-primary-foreground/10">
               <ChevronLeftIcon className="h-4 w-4" />
             </button>
             <div className="flex gap-1.5">
@@ -55,14 +55,14 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
                   onClick={() => setI(j)}
                   aria-label={`Highlight ${j + 1} of ${banners.length}`}
                   aria-current={j === i}
-                  className={`h-1 w-7 ${j === i ? "bg-accent" : "bg-brand-contrast/30 hover:bg-brand-contrast/50"}`}
+                  className={`h-1 w-7 ${j === i ? "bg-primary-accent" : "bg-primary-foreground/30 hover:bg-primary-foreground/50"}`}
                 />
               ))}
             </div>
-            <button onClick={() => go(1)} aria-label="Next highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-brand-contrast/30 hover:bg-brand-contrast/10">
+            <button onClick={() => go(1)} aria-label="Next highlight" className="grid h-8 w-8 place-items-center rounded-[4px] border border-primary-foreground/30 hover:bg-primary-foreground/10">
               <ChevronRightIcon className="h-4 w-4" />
             </button>
-            <button onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play highlights" : "Pause highlights"} className="grid h-8 w-8 place-items-center rounded-[4px] border border-brand-contrast/30 hover:bg-brand-contrast/10">
+            <button onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play highlights" : "Pause highlights"} className="grid h-8 w-8 place-items-center rounded-[4px] border border-primary-foreground/30 hover:bg-primary-foreground/10">
               {paused ? <PlayIcon className="h-4 w-4" /> : <PauseIcon className="h-4 w-4" />}
             </button>
           </div>

@@ -200,7 +200,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     return (
       <button
         onClick={() => update((s) => ({ ...s, open: true }))}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-[var(--radius-panel)] border border-brand-contrast/20 bg-brand px-4 py-3 font-semibold text-brand-contrast shadow-lg shadow-black/20 hover:bg-brand/90"
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-[var(--radius-panel)] border border-primary-foreground/20 bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-lg shadow-black/20 hover:bg-primary/90"
         aria-label={`Open the ${tenant.short_name} virtual assistant`}
       >
         <ChatIcon className="h-5 w-5" />
@@ -209,21 +209,21 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     );
   }
 
-  const iconButton = "grid h-9 w-9 place-items-center rounded-[4px] text-brand-contrast/85 hover:bg-brand-contrast/10 hover:text-brand-contrast";
+  const iconButton = "grid h-9 w-9 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground";
 
   return (
     <div
       role="dialog"
       aria-label={`${tenant.short_name} virtual assistant`}
-      className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl shadow-black/25 sm:bottom-5 sm:right-5 sm:h-[640px] sm:max-h-[88vh] sm:w-[400px] sm:rounded-[8px] sm:border sm:border-line"
+      className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl shadow-black/25 sm:bottom-5 sm:right-5 sm:h-[640px] sm:max-h-[88vh] sm:w-[400px] sm:rounded-[8px] sm:border sm:border-border"
     >
       {/* Header */}
-      <div className="border-b-[3px] border-accent bg-brand px-4 py-3 text-brand-contrast">
+      <div className="border-b-[3px] border-primary-accent bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
           <ChatIcon className="h-6 w-6 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{tenant.short_name} Virtual Assistant</div>
-            <div className="truncate text-[13px] text-brand-contrast/70">English · Filipino</div>
+            <div className="truncate text-[13px] text-primary-foreground/70">English · Filipino</div>
           </div>
           <button onClick={newChat} title="New chat" aria-label="New chat" className={iconButton}>
             <RefreshIcon className="h-5 w-5" />
@@ -234,19 +234,19 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         </div>
       </div>
       {loggedIn && (
-        <div className="flex items-center justify-between gap-2 border-b border-line bg-subtle px-4 py-2 text-[13px]">
-          <span className="flex min-w-0 items-center gap-1.5 text-ink">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-[13px]">
+          <span className="flex min-w-0 items-center gap-1.5 text-foreground">
             <LockIcon className="h-4 w-4 shrink-0 text-positive" />
             <span className="truncate">Secure session · {auth?.user?.name}</span>
           </span>
-          <button onClick={logout} className="shrink-0 font-semibold text-brand hover:underline">Log out</button>
+          <button onClick={logout} className="shrink-0 font-semibold text-primary hover:underline">Log out</button>
         </div>
       )}
 
       {/* Messages */}
       <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]" aria-live="polite">
         <AssistantRow name={tenant.short_name}>
-          <div className="rounded-[6px] bg-subtle px-3.5 py-2.5 leading-relaxed">
+          <div className="rounded-[6px] bg-muted px-3.5 py-2.5 leading-relaxed">
             {loggedIn
               ?`Hi ${auth?.user?.name}! I can check your balances, transactions and loans, or answer questions about ${tenant.short_name}'s products. English or Filipino is fine.`
               : tenant.greeting_en}
@@ -254,12 +254,12 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         </AssistantRow>
         {state.messages.length === 0 && (
           <div>
-            <div className="mb-2 text-[13px] font-semibold text-muted">Suggested questions</div>
-            <div className="divide-y divide-line overflow-hidden rounded-[6px] border border-line">
+            <div className="mb-2 text-[13px] font-semibold text-muted-foreground">Suggested questions</div>
+            <div className="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
               {(suggestions ?? (loggedIn ? tenant.app_suggestions : tenant.suggestions)).map((q) => (
-                <button key={q} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-brand hover:bg-subtle">
+                <button key={q} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
                   <span>{q}</span>
-                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
+                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </button>
               ))}
             </div>
@@ -267,28 +267,28 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         )}
         {state.messages.map((m, i) =>
           m.role === "user" ? (
-            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-[6px] bg-brand px-3.5 py-2.5 leading-relaxed text-brand-contrast">
+            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-[6px] bg-primary px-3.5 py-2.5 leading-relaxed text-primary-foreground">
               <span className="sr-only">You: </span>{m.text}
             </div>
           ) : (
             <AssistantRow key={i} name={tenant.short_name}>
-              <div className="rounded-[6px] bg-subtle px-3.5 py-2.5 leading-relaxed">
+              <div className="rounded-[6px] bg-muted px-3.5 py-2.5 leading-relaxed">
                 {m.text ? <RichText text={m.text} /> : (
-                  <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
+                  <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted-foreground" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
                 )}
               </div>
               {m.citations && m.citations.length > 0 && (
-                <div className="mt-2 border-l-2 border-line pl-3">
-                  <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Sources</div>
+                <div className="mt-2 border-l-2 border-border pl-3">
+                  <div className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Sources</div>
                   <ul className="mt-1 space-y-1">
                     {m.citations.map((c, j) => {
                       const href = citationHref(c);
                       return (
-                        <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-ink">
-                          <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                        <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-foreground">
+                          <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                           <span>
-                            {href ? <a href={href} className="font-semibold text-brand hover:underline">{c.title}</a> : c.title}
-                            {c.effective_date ? <span className="num text-muted"> · Effective {c.effective_date}</span> : null}
+                            {href ? <a href={href} className="font-semibold text-primary hover:underline">{c.title}</a> : c.title}
+                            {c.effective_date ? <span className="num text-muted-foreground"> · Effective {c.effective_date}</span> : null}
                           </span>
                         </li>
                       );
@@ -297,32 +297,32 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
                 </div>
               )}
               {m.login && !loggedIn && (
-                <div className="mt-2 rounded-[6px] border border-line border-l-[3px] border-l-brand bg-white p-3.5">
-                  <div className="flex items-center gap-2 font-semibold text-brand">
+                <div className="mt-2 rounded-[6px] border border-border border-l-[3px] border-l-primary bg-white p-3.5">
+                  <div className="flex items-center gap-2 font-semibold text-primary">
                     <LockIcon className="h-4 w-4" /> Secure login required
                   </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
                     You’ll sign in on the {tenant.short_name} login page. We never ask for your password or OTP in chat.
                   </p>
                   <button
                     onClick={() => signIn("keycloak", { callbackUrl: window.location.pathname })}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast hover:bg-brand/90"
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                   >
                     <LockIcon className="h-4 w-4" /> Log in securely
                   </button>
                 </div>
               )}
               {m.handoff && (
-                <div className="mt-2 rounded-[6px] border border-line border-l-[3px] border-l-accent bg-white p-3.5">
+                <div className="mt-2 rounded-[6px] border border-border border-l-[3px] border-l-accent bg-white p-3.5">
                   <div className="flex items-center gap-2 font-semibold">
-                    <HeadsetIcon className="h-4 w-4 text-brand" /> Talk to an agent
+                    <HeadsetIcon className="h-4 w-4 text-primary" /> Talk to an agent
                   </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">A live agent can help with this. (Demo: the handoff is simulated.)</p>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">A live agent can help with this. (Demo: the handoff is simulated.)</p>
                   <ul className="num mt-2 space-y-1 text-[13px]">
                     {support.hotline && (
-                      <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0 text-brand" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
+                      <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0 text-primary" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
                     )}
-                    {support.email && <li className="flex items-center gap-2"><MailIcon className="h-4 w-4 shrink-0 text-brand" />{support.email}</li>}
+                    {support.email && <li className="flex items-center gap-2"><MailIcon className="h-4 w-4 shrink-0 text-primary" />{support.email}</li>}
                   </ul>
                 </div>
               )}
@@ -332,7 +332,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       </div>
 
       {/* Input */}
-      <form onSubmit={submit} className="border-t border-line bg-white px-3 pb-2 pt-3">
+      <form onSubmit={submit} className="border-t border-border bg-white px-3 pb-2 pt-3">
         <div className="flex items-stretch gap-2">
           <label htmlFor="chat-input" className="sr-only">Your question</label>
           <input
@@ -341,17 +341,17 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             onChange={(e) => setInput(e.target.value)}
             maxLength={2000}
             placeholder="Type your question… / Itanong dito…"
-            className="min-w-0 flex-1 rounded-[4px] border border-line bg-white px-3 py-2.5 text-[15px] outline-none placeholder:text-ink/40 focus:border-brand focus:ring-1 focus:ring-brand"
+            className="min-w-0 flex-1 rounded-[4px] border border-border bg-white px-3 py-2.5 text-[15px] outline-none placeholder:text-foreground/40 focus:border-primary focus:ring-1 focus:ring-primary"
           />
           <button
             disabled={busy || !input.trim()}
             aria-label="Send"
-            className="grid w-11 shrink-0 place-items-center rounded-[4px] bg-brand text-brand-contrast hover:bg-brand/90 disabled:opacity-35"
+            className="grid w-11 shrink-0 place-items-center rounded-[4px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-35"
           >
             <SendIcon className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-center text-[11px] leading-snug text-muted">{tenant.disclaimer}</p>
+        <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
       </form>
     </div>
   );
@@ -360,7 +360,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 function AssistantRow({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div className="max-w-[94%]">
-      <div className="mb-1 text-[12px] font-semibold text-muted">{name} Assistant</div>
+      <div className="mb-1 text-[12px] font-semibold text-muted-foreground">{name} Assistant</div>
       <div className="min-w-0">{children}</div>
     </div>
   );

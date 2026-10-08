@@ -4,21 +4,21 @@ import type { Tenant } from "@/lib/tenant";
 // Footer: bank, customer groups, customer care and security note — all from the tenant config.
 export default function SiteFooter({ tenant }: { tenant: Tenant }) {
   const support = tenant.support ?? {};
-  const heading = "text-[13px] font-semibold uppercase tracking-wide text-brand-contrast";
+  const heading = "text-[13px] font-semibold uppercase tracking-wide text-primary-foreground";
   return (
-    <footer id="contact" className="scroll-mt-24 border-t-[3px] border-accent bg-brand text-[15px] text-brand-contrast/80">
+    <footer id="contact" className="scroll-mt-24 border-t-[3px] border-primary-accent bg-primary text-[15px] text-primary-foreground/80">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="min-w-0">
-          <div className="text-lg font-semibold text-brand-contrast">{tenant.name}</div>
-          {tenant.tagline && <p className="mt-1.5 text-brand-contrast/70">{tenant.tagline}</p>}
+          <div className="text-lg font-semibold text-primary-foreground">{tenant.name}</div>
+          {tenant.tagline && <p className="mt-1.5 text-primary-foreground/70">{tenant.tagline}</p>}
         </div>
         <nav aria-label="Customer groups" className="min-w-0">
           <div className={heading}>Banking for</div>
           <ul className="mt-3 space-y-1.5">
             {tenant.segments.map((s) => (
-              <li key={s.id}><a href={`/${s.id}`} className="hover:text-brand-contrast hover:underline">{s.label}</a></li>
+              <li key={s.id}><a href={`/${s.id}`} className="hover:text-primary-foreground hover:underline">{s.label}</a></li>
             ))}
-            <li><a href="/help" className="hover:text-brand-contrast hover:underline">Help centre</a></li>
+            <li><a href="/help" className="hover:text-primary-foreground hover:underline">Help centre</a></li>
           </ul>
         </nav>
         <div className="min-w-0">
@@ -36,8 +36,8 @@ export default function SiteFooter({ tenant }: { tenant: Tenant }) {
           </div>
         )}
       </div>
-      <div className="border-t border-brand-contrast/15">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-[13px] text-brand-contrast/60">{tenant.disclaimer}</p>
+      <div className="border-t border-primary-foreground/15">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-[13px] text-primary-foreground/60">{tenant.disclaimer}</p>
       </div>
     </footer>
   );

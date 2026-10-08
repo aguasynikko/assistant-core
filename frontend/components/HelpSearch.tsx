@@ -24,40 +24,40 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
     <div>
       <label htmlFor="help-search" className="block text-sm font-semibold">Search the help centre</label>
       <div className="relative mt-2 max-w-2xl">
-        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <input
           id="help-search"
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="e.g. dormant, fees, lost card, OTP"
-          className="w-full rounded-[4px] border border-line bg-white py-3 pl-11 pr-4 text-base outline-none placeholder:text-ink/40 focus:border-brand focus:ring-1 focus:ring-brand"
+          className="w-full rounded-[4px] border border-border bg-white py-3 pl-11 pr-4 text-base outline-none placeholder:text-foreground/40 focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </div>
 
       {groups.length === 0 && (
-        <p className="mt-8 text-muted">No topics match “{q}”. Try another word, or ask the assistant.</p>
+        <p className="mt-8 text-muted-foreground">No topics match “{q}”. Try another word, or ask the assistant.</p>
       )}
 
       <div className="mt-10 space-y-10">
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`group-${g.id}`}>
-            <h2 id={`group-${g.id}`} className="border-b-2 border-brand pb-2 text-lg font-bold">{g.title}</h2>
+            <h2 id={`group-${g.id}`} className="border-b-2 border-primary pb-2 text-lg font-bold">{g.title}</h2>
             {/* gap-px over a border-coloured background draws the dividers */}
-            <div className="grid gap-px border-b border-line bg-line sm:grid-cols-2">
+            <div className="grid gap-px border-b border-border bg-border sm:grid-cols-2">
               {g.items.map(({ doc, hits }) => (
-                <a key={doc.slug} href={hrefFor(doc)} className="group flex min-w-0 items-start gap-3 bg-white px-4 py-4 hover:bg-subtle">
-                  <DocIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+                <a key={doc.slug} href={hrefFor(doc)} className="group flex min-w-0 items-start gap-3 bg-white px-4 py-4 hover:bg-muted">
+                  <DocIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-brand group-hover:underline">{doc.title}</span>
-                    {doc.effective_date && <span className="num block text-[13px] text-muted">Effective {formatDate(doc.effective_date)}</span>}
+                    <span className="block font-semibold text-primary group-hover:underline">{doc.title}</span>
+                    {doc.effective_date && <span className="num block text-[13px] text-muted-foreground">Effective {formatDate(doc.effective_date)}</span>}
                     {(hits.length ? hits : doc.headings ?? []).slice(0, 3).length > 0 && (
-                      <span className="mt-1.5 block truncate text-[13px] text-muted">
+                      <span className="mt-1.5 block truncate text-[13px] text-muted-foreground">
                         {(hits.length ? hits : doc.headings ?? []).slice(0, 3).join(" · ")}
                       </span>
                     )}
                   </span>
-                  <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+                  <ChevronRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 </a>
               ))}
               {g.items.length % 2 === 1 && <span aria-hidden className="hidden bg-white sm:block" />}

@@ -9,15 +9,15 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
     { key: "banking", label: "Online banking", href: "/dashboard" },
   ];
   const tab = (key: string) =>
-    `border-b-2 transition-colors ${active === key ? "border-accent text-brand" : "border-transparent text-ink/75 hover:text-brand"}`;
+    `border-b-2 transition-colors ${active === key ? "border-primary-accent text-primary" : "border-transparent text-foreground/75 hover:text-primary"}`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
+    <header className="sticky top-0 z-30 border-b border-border bg-white">
       {tenant.utility_links.length > 0 && (
-        <div className="hidden bg-brand text-[13px] text-brand-contrast/80 sm:block">
+        <div className="hidden bg-primary text-[13px] text-primary-foreground/80 sm:block">
           <div className="mx-auto flex max-w-6xl items-center justify-end gap-6 px-4 py-1.5">
             {tenant.utility_links.map((l) => (
-              <a key={l.label} href={l.href} className="hover:text-brand-contrast hover:underline">{l.label}</a>
+              <a key={l.label} href={l.href} className="hover:text-primary-foreground hover:underline">{l.label}</a>
             ))}
           </div>
         </div>
@@ -37,7 +37,7 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
         <LoginMenu channels={tenant.login_channels} note={tenant.login_note} />
       </div>
       {/* Tabs scroll sideways on small screens */}
-      <nav aria-label="Main" className="no-scrollbar flex gap-5 overflow-x-auto border-t border-line px-4 text-sm font-semibold lg:hidden">
+      <nav aria-label="Main" className="no-scrollbar flex gap-5 overflow-x-auto border-t border-border px-4 text-sm font-semibold lg:hidden">
         {tabs.map((t) => (
           <a key={t.key} href={t.href} aria-current={active === t.key ? "page" : undefined} className={`shrink-0 py-2.5 ${tab(t.key)}`}>
             {t.label}

@@ -34,8 +34,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "--brand-text": colors.text,
   } as React.CSSProperties;
   return (
-    <html lang="en" className={body.variable}>
-      <body style={style} className="min-h-screen">
+    <html lang="en" className={body.variable} style={style}>
+      <body className="min-h-screen">
         <Providers>{children}</Providers>
       </body>
     </html>

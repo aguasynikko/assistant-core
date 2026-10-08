@@ -21,7 +21,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  if (status === "loading") return <span className="h-9 w-28 rounded-[4px] bg-subtle" />;
+  if (status === "loading") return <span className="h-9 w-28 rounded-[4px] bg-muted" />;
   const loggedIn = Boolean(data?.loggedIn);
 
   return (
@@ -31,7 +31,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
         aria-expanded={open}
         aria-haspopup="menu"
         className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold sm:px-4 ${
-          loggedIn ? "border border-brand/40 bg-white text-brand hover:bg-subtle" : "bg-brand text-brand-contrast hover:bg-brand/90"
+          loggedIn ? "border border-primary/40 bg-white text-primary hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"
         }`}
       >
         <LockIcon className="h-4 w-4" />
@@ -40,22 +40,22 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-line bg-white text-sm shadow-lg shadow-black/10">
+        <div role="menu" className="absolute right-0 z-40 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-border bg-white text-sm shadow-lg shadow-black/10">
           {loggedIn ? (
-            <div className="divide-y divide-line">
-              <a role="menuitem" href="/dashboard" className="flex items-center gap-3 px-4 py-3 hover:bg-subtle">
-                <CardIcon className="h-5 w-5 shrink-0 text-brand" />
-                <span><span className="block font-semibold">My accounts</span><span className="text-xs text-muted">Balances, transactions, loans</span></span>
+            <div className="divide-y divide-border">
+              <a role="menuitem" href="/dashboard" className="flex items-center gap-3 px-4 py-3 hover:bg-muted">
+                <CardIcon className="h-5 w-5 shrink-0 text-primary" />
+                <span><span className="block font-semibold">My accounts</span><span className="text-xs text-muted-foreground">Balances, transactions, loans</span></span>
               </a>
-              <button role="menuitem" onClick={logout} className="w-full px-4 py-3 text-left font-semibold text-negative hover:bg-subtle">Log out</button>
+              <button role="menuitem" onClick={logout} className="w-full px-4 py-3 text-left font-semibold text-negative hover:bg-muted">Log out</button>
             </div>
           ) : (
             <>
-              <div className="border-b border-line px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted">Log in to</div>
-              <div className="divide-y divide-line">
+              <div className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Log in to</div>
+              <div className="divide-y divide-border">
                 {channels.map((ch) =>
                   ch.available === false ? (
-                    <div key={ch.title} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-3 text-ink/45">
+                    <div key={ch.title} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-3 text-foreground/45">
                       <CardIcon className="h-5 w-5 shrink-0" />
                       <span><span className="block font-semibold">{ch.title}</span><span className="text-xs">{ch.text}</span></span>
                     </div>
@@ -64,17 +64,17 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
                       role="menuitem"
                       key={ch.title}
                       onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-subtle"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted"
                     >
-                      <LockIcon className="h-5 w-5 shrink-0 text-brand" />
-                      <span className="min-w-0 flex-1"><span className="block font-semibold text-brand">{ch.title}</span><span className="text-xs text-muted">{ch.text}</span></span>
-                      <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
+                      <LockIcon className="h-5 w-5 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1"><span className="block font-semibold text-primary">{ch.title}</span><span className="text-xs text-muted-foreground">{ch.text}</span></span>
+                      <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                     </button>
                   ),
                 )}
               </div>
               {note && (
-                <p className="flex gap-2 border-t border-line bg-subtle px-4 py-3 text-xs leading-snug text-muted">
+                <p className="flex gap-2 border-t border-border bg-muted px-4 py-3 text-xs leading-snug text-muted-foreground">
                   <InfoIcon className="mt-px h-4 w-4 shrink-0" />{note}
                 </p>
               )}
