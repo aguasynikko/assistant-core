@@ -39,7 +39,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-border bg-white p-0 shadow-none ring-0"
+        className="w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-border bg-white p-0 shadow-none ring-0 duration-150"
       >
         {loggedIn ? (
           <div className="divide-y divide-border">

@@ -98,8 +98,35 @@
   .row-card:hover :is(.row-link, .row-more) { color: var(--primary); text-decoration: underline; }
 }
 
-/* A document section opened from an assistant Source link. #18 turns this into a brief highlight. */
-.source-target:target { background: color-mix(in oklch, var(--brand-accent) 18%, white); }
+/* Motion: four uses only, each explaining a change — the Assistant drawer (sheet.tsx), a new message
+   appearing, a menu or "On this page" opening, and the cited section a Source link opened. Transform
+   and opacity, 150–250 ms, decelerating; all off under prefers-reduced-motion (below). */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(0.375rem); } }
+.msg-in { animation: rise-in 200ms var(--ease-out); }
+
+@keyframes drop-in { from { opacity: 0; transform: translateY(-0.25rem); } }
+details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
+
+/* A document section opened from an assistant Source link: a tint fades in (250 ms), holds while
+   the eye lands, then fades (250 ms) to a faint mark that stays while the section is targeted. */
+.source-target { position: relative; isolation: isolate; }
+.source-target:target::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.5rem;
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklch, var(--brand-accent) 22%, white);
+  opacity: 0.4;
+  animation: source-highlight 2s linear;
+}
+@keyframes source-highlight {
+  0% { opacity: 0; }
+  12.5%, 87.5% { opacity: 1; }
+  100% { opacity: 0.4; }
+}
 
 /* Amounts and dates line up in columns. */
 .num { font-variant-numeric: tabular-nums; }
@@ -116,8 +143,10 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .typing span { animation: none; opacity: 0.6; }
-  /* Sheets and menus (shadcn/tw-animate-css) open instantly. */
-  [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="dropdown-menu-content"] { transition: none; animation: none; }
+  /* Sheets, menus, messages and the cited section appear without moving or fading. */
+  [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="dropdown-menu-content"],
+  .msg-in, details[open] > :not(summary), .source-target:target::before { transition: none; animation: none; }
+  .source-target:target::before { opacity: 1; }
 }
 
 .no-scrollbar { scrollbar-width: none; }

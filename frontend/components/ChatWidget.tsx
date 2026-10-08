@@ -363,7 +363,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
         )}
         {state.messages.map((m, i) =>
           m.role === "user" ? (
-            <article key={i} aria-label="You">
+            <article key={i} aria-label="You" className={i >= last - 1 ? "msg-in" : undefined}>
               <MessageRow align="end">
                 <Bubble variant="muted" align="end">
                   <BubbleContent className="rounded-[6px] text-[15px] text-foreground">{m.text}</BubbleContent>
@@ -371,7 +371,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
               </MessageRow>
             </article>
           ) : (
-            <article key={i} aria-label={`${tenant.short_name} Assistant`}>
+            <article key={i} aria-label={`${tenant.short_name} Assistant`} className={i >= last - 1 ? "msg-in" : undefined}>
               <MessageRow align="start">
                 <MessageContent className="gap-3">
                   {(m.text || m.streaming) && (
@@ -493,7 +493,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
         side="right"
         showCloseButton={false}
         initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
-        className="overflow-hidden border-border bg-white"
+        className="overflow-hidden border-border bg-white shadow-none"
       >
       {panel}
       </SheetContent>

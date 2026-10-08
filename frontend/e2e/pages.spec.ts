@@ -280,3 +280,40 @@ test("document pages end with a related-help block", async ({ page }) => {
     expect(await related.getByRole("link").count(), path).toBeGreaterThanOrEqual(2);
   }
 });
+
+// ---- #18: motion ----
+
+// Whether an element (or its pseudo-element) has a timed animation or transition.
+function moving(el: Element, pseudo?: string) {
+  const s = getComputedStyle(el, pseudo);
+  const timed = (v: string) => v.split(",").some((d) => parseFloat(d) > 0);
+  return (s.animationName !== "none" && timed(s.animationDuration)) || (s.transitionProperty !== "none" && timed(s.transitionDuration));
+}
+
+for (const reduce of [false, true]) {
+  test(`motion: drawer, new message, menus and cited section ${reduce ? "stay still under reduced motion" : "animate by default"}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: reduce ? "reduce" : "no-preference" });
+    await page.route("**/api/chat", (route) => route.fulfill(sse([["token", { text: "It is PHP 2,000." }], ["done", {}]])));
+    const expectMotion = (what: string, value: boolean) => expect(value, what).toBe(!reduce);
+
+    await page.goto("/");
+    await launcher(page).click();
+    const dialog = page.getByRole("dialog");
+    expectMotion("drawer", await dialog.evaluate(moving));
+    await page.getByLabel("Your question").fill("Magkano?");
+    await page.getByRole("button", { name: "Send" }).click();
+    expectMotion("new message", await dialog.getByRole("article", { name: "You" }).evaluate(moving));
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("button", { name: "Log in" }).click();
+    expectMotion("menu", await page.getByRole("menu").evaluate(moving));
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto("/products/housing-loan#requirements");
+    expectMotion("cited section", await page.locator("#requirements").evaluate(moving, "::before"));
+    await page.locator("summary", { hasText: "On this page" }).click();
+    expectMotion("On this page", await page.locator("details[open] > :not(summary)").first().evaluate(moving));
+  });
+}
