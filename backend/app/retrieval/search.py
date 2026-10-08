@@ -68,7 +68,7 @@ def text_search(conn: psycopg.Connection, tenant: str, question: str, k: int = 2
     if not query:
         return []
     rows = conn.execute(
-        f"""SELECT {_COLUMNS}, ts_rank_cd(c.tsv, q) AS score
+        f"""SELECT {_COLUMNS}, ts_rank(c.tsv, q) AS score
             FROM chunks c JOIN documents d ON d.id = c.document_id,
                  to_tsquery('simple', %(q)s) q
             WHERE c.tenant_id = %(tenant)s AND d.tenant_id = %(tenant)s AND d.status = 'active'
