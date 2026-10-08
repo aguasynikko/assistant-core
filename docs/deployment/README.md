@@ -8,9 +8,9 @@ follow [GLOSSARY.md](../../GLOSSARY.md).
 
 | Setup | In one sentence | Details |
 |---|---|---|
-| **On-prem setup** | Every part, including the AI models, runs on the bank's own servers; nothing leaves its data centre. | [on-prem.md](on-prem.md) |
-| **Hybrid setup** | The assistant runs on the bank's servers; only the AI model is used as a cloud service (AWS or Azure). | [hybrid.md](hybrid.md) |
-| **Cloud setup** | The whole assistant runs in the bank's own cloud account; the bank's core systems stay where they are. | [cloud.md](cloud.md) |
+| **On-prem setup** | Every part, including the AI models, runs on the bank's own servers; nothing leaves its data centre. | [on-prem/](on-prem/README.md) |
+| **Hybrid setup** | The assistant runs on the bank's servers; only the AI model is used as a cloud service (AWS or Azure). | [hybrid/](hybrid/README.md) |
+| **Cloud setup** | The whole assistant runs in the bank's own cloud account; the bank's core systems stay where they are. | [cloud/](cloud/README.md) |
 
 ```mermaid
 flowchart LR
@@ -62,7 +62,7 @@ October 2026 list prices, before MTC fees ([cost basis](#cost-basis-shared-by-al
 - **Already runs core workloads on AWS or Azure** (as UnionBank does on AWS) → **cloud**.
 - **High traffic with a premium model**: on-prem becomes cheaper from roughly 10,000–26,000
   messages a day; against value-tier models it stays more expensive at any realistic volume, so
-  there the case for on-prem is data policy, not price ([break-even](on-prem.md#break-even)).
+  there the case for on-prem is data policy, not price ([break-even](on-prem/README.md#break-even)).
 
 LandBank's platform is not known yet; the [discovery checklist](#discovery-checklist) settles it.
 
