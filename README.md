@@ -142,6 +142,28 @@ cd ingestion; python -m pytest tests
 cd account-service; python -m pytest   # security tests; need local Postgres + migrations
 ```
 
+### Browser check (Playwright)
+
+Walks the Checkpoint 4 scenarios in a real browser against the running stack (frontend :3000,
+Keycloak :8080, docs ingested) and checks every page type at 375, 768 and 1440 px (no sideways
+scrolling, one h1). Checks the redesign (issue #9) will switch on are marked `fixme`, each naming
+its ticket.
+
+> **Don't run it in the 24 h before rehearsal or the demo.** Each run asks the LLM 2 questions
+> and the router ~8, from the same Groq free-tier daily quota the demo uses. Leave a minute
+> between runs: back to back, gpt-oss-120b hits its 8k tokens/minute limit, the answer falls back
+> to gpt-oss-20b (often without citations) and the English FAQ check fails.
+
+```powershell
+cd frontend
+npx playwright install chromium     # once per machine (skip if ~/.cache/ms-playwright has chromium-1243)
+npm run e2e                                         # against http://localhost:3000
+$env:E2E_BASE_URL="https://<frontend-url>"; npm run e2e   # against another deployment
+npx playwright test pages.spec.ts                   # page checks only, no LLM calls
+```
+
+A failure leaves a trace in `frontend/test-results/` (`npx playwright show-trace <trace.zip>`).
+
 ### Evals
 
 Needs `postgres` and `ml-service` running and the docs ingested:

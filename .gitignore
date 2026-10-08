@@ -35,3 +35,7 @@ Thumbs.db
 
 # Eval run artefacts (reports are committed; raw dumps are not)
 evals/reports/*.jsonl
+
+# Playwright output
+frontend/test-results/
+frontend/playwright-report/
