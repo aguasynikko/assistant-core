@@ -9,9 +9,9 @@ export default function DocBlocks({ blocks }: { blocks: Block[] }) {
         switch (b.type) {
           case "heading":
             return b.level <= 2 ? (
-              <h2 key={i} id={b.id} className="scroll-mt-28 border-b border-border pb-1.5 pt-6 text-xl font-bold text-primary first:pt-0">{b.text}</h2>
+              <h2 key={i} id={b.id} className="source-target scroll-mt-28 border-b border-border pb-1.5 pt-6 text-xl font-bold text-primary first:pt-0">{b.text}</h2>
             ) : (
-              <h3 key={i} id={b.id} className="scroll-mt-28 pt-2 font-semibold text-foreground">{b.text}</h3>
+              <h3 key={i} id={b.id} className="source-target scroll-mt-28 pt-2 font-semibold text-foreground">{b.text}</h3>
             );
           case "paragraph":
             return <p key={i}><Inline text={b.text} /></p>;

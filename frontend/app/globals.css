@@ -98,6 +98,9 @@
   .row-card:hover :is(.row-link, .row-more) { color: var(--primary); text-decoration: underline; }
 }
 
+/* A document section opened from an assistant Source link. #18 turns this into a brief highlight. */
+.source-target:target { background: color-mix(in oklch, var(--brand-accent) 18%, white); }
+
 /* Amounts and dates line up in columns. */
 .num { font-variant-numeric: tabular-nums; }
 

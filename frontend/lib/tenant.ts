@@ -16,6 +16,9 @@ export type Tenant = {
   colors: Record<string, string>;
   greeting_en: string;
   greeting_fil: string;
+  /** Shown instead once the customer is logged in (and in online banking). */
+  app_greeting_en: string;
+  app_greeting_fil: string;
   languages: string[];
   default_language: string;
   disclaimer: string;
@@ -29,8 +32,10 @@ export type Tenant = {
   login_channels: LoginChannel[];
   login_note: string;
   segments: Segment[];
-  suggestions: string[];
-  app_suggestions: string[];
+  suggestions_en: string[];
+  suggestions_fil: string[];
+  app_suggestions_en: string[];
+  app_suggestions_fil: string[];
   utc_offset_hours: number;
   timezone_label: string;
   support: { hours?: string; hotline?: string; toll_free?: string; email?: string };
