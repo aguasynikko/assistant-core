@@ -15,7 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
-type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string };
+type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string; doc_type?: string | null };
 type Message = {
   role: "user" | "assistant";
   text: string;

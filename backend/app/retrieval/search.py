@@ -9,7 +9,7 @@ from datetime import date
 import numpy as np
 import psycopg
 
-_COLUMNS = """c.id::text, c.section, c.content, d.title, d.source_uri, d.effective_date"""
+_COLUMNS = """c.id::text, c.section, c.content, d.title, d.source_uri, d.effective_date, d.doc_type"""
 _SCOPE = """FROM chunks c JOIN documents d ON d.id = c.document_id
             WHERE c.tenant_id = %(tenant)s AND d.tenant_id = %(tenant)s AND d.status = 'active'"""
 
@@ -23,10 +23,11 @@ class Passage:
     source_uri: str
     effective_date: date | None
     score: float = 0.0          # search score (similarity / text rank), then rerank score
+    doc_type: str | None = None  # product | policy | faq | ... (the website links products to /products)
 
 
 def _rows_to_passages(rows) -> list[Passage]:
-    return [Passage(r[0], r[1], r[2], r[3], r[4], r[5], float(r[6])) for r in rows]
+    return [Passage(r[0], r[1], r[2], r[3], r[4], r[5], float(r[7]), r[6]) for r in rows]
 
 
 def vector_search(conn: psycopg.Connection, tenant: str, embedding, k: int = 20) -> list[Passage]:

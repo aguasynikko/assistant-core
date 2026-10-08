@@ -52,15 +52,14 @@ export const hrefFor = (doc: Pick<DocMeta, "slug" | "doc_type">) =>
 export const slugifyHeading = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 /**
- * Link for a chat citation: the document's page at the cited section. Citations carry no doc type,
- * so this points at /help; DocPage redirects products to /products (the #anchor is kept).
- * Section labels look like "Requirements" or "Eligibility > Age; Fees …" — the first one is used.
+ * Link for a chat citation: the document's page (/products or /help, by its doc type) at the cited
+ * section. Section labels look like "Requirements" or "Eligibility > Age; Fees …" — the first one is used.
  */
-export function citationHref(c: { source_uri?: string; section?: string | null }) {
+export function citationHref(c: { source_uri?: string; section?: string | null; doc_type?: string | null }) {
   const file = c.source_uri?.split("/").pop();
   if (!file) return null;
   const anchor = slugifyHeading(citationSection(c));
-  return `/help/${slugOf(file)}${anchor ? `#${anchor}` : ""}`;
+  return `${hrefFor({ slug: slugOf(file), doc_type: c.doc_type ?? null })}${anchor ? `#${anchor}` : ""}`;
 }
 
 /** The cited section's heading, as the document page shows it (see citationHref). */
