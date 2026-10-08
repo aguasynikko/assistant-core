@@ -7,6 +7,8 @@ import { AUTH_SECRET, KEYCLOAK } from "./config";
 export const authOptions: NextAuthOptions = {
   secret: AUTH_SECRET,
   session: { strategy: "jwt", maxAge: 30 * 60 },
+  // Failed logins go to our page, which starts a fresh login, instead of next-auth's error page.
+  pages: { error: "/login-error" },
   providers: [
     {
       id: "keycloak",

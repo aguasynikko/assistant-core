@@ -1,0 +1,49 @@
+"use client";
+
+import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { InfoIcon, LockIcon } from "./Icons";
+import { AUTO_RETRY_KEY, shouldAutoRetry } from "@/lib/loginRetry";
+
+// A failed login starts again by itself (at most once a minute, so it can't loop);
+// otherwise the customer gets a button.
+export default function LoginRetry({ returnTo }: { returnTo: string }) {
+  const [retrying, setRetrying] = useState(true);
+
+  useEffect(() => {
+    let last: string | null = null;
+    try { last = sessionStorage.getItem(AUTO_RETRY_KEY); } catch {}
+    if (shouldAutoRetry(last, Date.now())) {
+      try { sessionStorage.setItem(AUTO_RETRY_KEY, String(Date.now())); } catch {}
+      signIn("keycloak", { callbackUrl: returnTo });
+    } else {
+      setRetrying(false);
+    }
+  }, [returnTo]);
+
+  return (
+    <div className="mx-auto grid max-w-6xl place-items-center px-4 py-16">
+      <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-line border-t-[3px] border-t-brand bg-white p-8">
+        <div className="flex items-center gap-3">
+          <LockIcon className="h-6 w-6 text-brand" />
+          <h1 className="text-2xl font-bold">{retrying ? "Taking you to login…" : "Your login didn’t finish"}</h1>
+        </div>
+        {!retrying && (
+          <>
+            <p className="mt-3 leading-relaxed text-muted">Please log in again. Nothing was changed on your accounts.</p>
+            <button
+              onClick={() => signIn("keycloak", { callbackUrl: returnTo })}
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-brand px-5 py-3 font-semibold text-brand-contrast hover:bg-brand/90"
+            >
+              <LockIcon className="h-4 w-4" /> Log in again
+            </button>
+            <p className="mt-4 flex gap-2 border-t border-line pt-4 text-[13px] text-muted">
+              <InfoIcon className="mt-px h-4 w-4 shrink-0" />
+              <a href="/" className="underline hover:text-brand">Back to the home page</a>
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

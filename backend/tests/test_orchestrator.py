@@ -15,7 +15,7 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app.auth import AuthError
+from app.auth import AuthError, AuthUnavailable
 from app.graph.orchestrator import OrchestratorDeps, handle_message, is_confirmation, redact
 from app.graph.router import Route
 from app.graph.session import SessionStore
@@ -153,6 +153,27 @@ def test_token_rejected_by_account_service_asks_for_login_again():
     events = run(d, "balance?", "Bearer tok-revoked")
     assert dict(events)["login_required"]["reason"] == "rejected_by_account_service"
     assert "PHP" not in text_of(events)
+
+
+class DownVerifier:
+    def verify(self, token):
+        raise AuthUnavailable("signing keys unavailable")
+
+
+def test_keycloak_outage_does_not_ask_a_logged_in_customer_to_log_in_again():
+    d = deps(BALANCE)
+    d.verifier = DownVerifier()
+    events = run(d, "balance?", "Bearer tok-maria")
+    assert "login_required" not in names(events) and FakeTools.created == []
+    assert text_of(events) == TENANT.message("personal_error", "en")
+    assert dict(events)["done"]["handoff"] is True
+
+
+def test_keycloak_outage_on_someone_elses_data_refuses_without_a_login_offer():
+    d = deps(Route(intent="personal", requested_info="balance", third_party=True))
+    d.verifier = DownVerifier()
+    events = run(d, "my brother's balance?", "Bearer tok-maria")
+    assert "login_required" not in names(events) and FakeTools.created == []
 
 
 # ---------------------------------------------------------------- metric 12: customer isolation

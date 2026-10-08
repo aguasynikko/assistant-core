@@ -17,7 +17,7 @@ from pgvector.psycopg import register_vector
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
-from app.auth import jwks_verifier
+from app.auth import jwks_verifier, warm_up_keys
 from app.config import get_settings
 from app.content import ContentCatalog
 from app.content_api import router as content_router
@@ -80,8 +80,11 @@ async def lifespan(app: FastAPI):
     # background, so the first customer question isn't slow.
     app.state.ready = False
     warmup = asyncio.create_task(_warm_up(app, ml))
+    # Keycloak's signing keys too, so the first logged-in question doesn't wait on Keycloak.
+    keys = asyncio.create_task(warm_up_keys(app.state.flow.verifier.prefetch))
     yield
     warmup.cancel()
+    keys.cancel()
     app.state.tracer.flush()
     await ml.aclose()
     pool.close()

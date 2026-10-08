@@ -16,7 +16,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from app.auth import AuthError, TokenVerifier, bearer_token
+from app.auth import AuthError, AuthUnavailable, TokenVerifier, bearer_token, warm_up_keys
 from app.tools.account_tools import TOOL_SCHEMAS, AccountTools, LoginRequired
 
 ISSUER = "http://localhost:8080/realms/demo-bank"
@@ -62,6 +62,41 @@ def test_invalid_tokens_are_rejected(bad):
 ])
 def test_bearer_token_parsing(header, expected):
     assert bearer_token(header) == expected
+
+
+# ---------------------------------------------------------------- Keycloak slow or down
+
+def test_unreachable_keycloak_is_reported_as_unavailable_and_still_denies():
+    def down(_t):
+        raise jwt.PyJWKClientConnectionError("timed out")
+    with pytest.raises(AuthUnavailable) as caught:
+        TokenVerifier(ISSUER, AUDIENCE, down).verify(token())
+    assert isinstance(caught.value, AuthError)      # anything that catches AuthError still denies
+
+
+def test_unknown_signing_key_is_an_invalid_token_not_an_outage():
+    def unknown(_t):
+        raise jwt.PyJWKClientError("Unable to find a signing key that matches")
+    with pytest.raises(AuthError) as caught:
+        TokenVerifier(ISSUER, AUDIENCE, unknown).verify(token())
+    assert not isinstance(caught.value, AuthUnavailable)
+
+
+def test_key_warm_up_retries_until_the_keys_load():
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        if len(calls) < 3:
+            raise jwt.PyJWKClientConnectionError("starting")
+    assert asyncio.run(warm_up_keys(fetch, attempts=5, delay=0)) is True
+    assert len(calls) == 3
+
+
+def test_key_warm_up_gives_up_quietly():
+    def fetch():
+        raise jwt.PyJWKClientConnectionError("down")
+    assert asyncio.run(warm_up_keys(fetch, attempts=2, delay=0)) is False
 
 
 # ---------------------------------------------------------------- tool contract

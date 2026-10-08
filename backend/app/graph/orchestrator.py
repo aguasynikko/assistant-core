@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import AsyncIterator, Callable
 
-from app.auth import AuthError, TokenVerifier, bearer_token
+from app.auth import AuthError, AuthUnavailable, TokenVerifier, bearer_token
 from app.graph.account_facts import FACT_KINDS, TOOL_FOR, compute_facts, history_start
 from app.graph.path_a import PathADeps, answer_general
 from app.graph.path_b import FORMATTERS, LOAN_TYPES
@@ -83,6 +83,9 @@ async def handle_message(deps: OrchestratorDeps, session_id: str, message: str, 
         try:
             deps.verifier.verify(token)
             authenticated = True
+        except AuthUnavailable:
+            auth_reason = "auth_unavailable"      # Keycloak down/slow: not the customer's fault
+            log.warning("token not checked: signing keys unavailable")
         except AuthError as exc:
             auth_reason = "invalid_or_expired"
             log.info("token rejected: %s", exc)
@@ -164,12 +167,18 @@ async def _personal(deps: OrchestratorDeps, session: Session, route: Route, lang
     if route.third_party:
         # Never someone else's data. Offer login so they can see their own.
         yield "token", {"text": tenant.message("only_own_data", language)}
-        if token is None:
+        if token is None and auth_reason != "auth_unavailable":
             yield "login_required", {"requested_info": info, "reason": auth_reason}
         yield "done", {"intent": "personal", "language": language, "model_used": None, "handoff": False}
         return
 
     if TOOL_FOR.get(info, info) not in tenant.enabled_tools:
+        for event in _reply(tenant.message("personal_error", language), "personal", language, handoff=True):
+            yield event
+        return
+
+    if token is None and auth_reason == "auth_unavailable":
+        # They are logged in, but the token can't be checked right now: no data, and no second login.
         for event in _reply(tenant.message("personal_error", language), "personal", language, handoff=True):
             yield event
         return

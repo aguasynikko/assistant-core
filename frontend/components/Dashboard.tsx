@@ -54,10 +54,15 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
   useEffect(() => {
     if (!owner) return;
     let current = true;   // ignore a response that arrives after the customer changed
-    const get = (r: string) => fetch(`/api/me/${r}`, { cache: "no-store" }).then((x) => {
-      if (!x.ok) throw new Error(String(x.status));
-      return x.json();
-    });
+    // One retry after a short wait for a server-side hiccup (e.g. Keycloak busy on a loaded laptop);
+    // a 401 means the session really ended, so that is shown at once.
+    const get = (r: string, retry = true): Promise<any> => fetch(`/api/me/${r}`, { cache: "no-store" })
+      .catch(() => null)
+      .then((x) => {
+        if (x?.ok) return x.json();
+        if (retry && x?.status !== 401) return new Promise((ok) => setTimeout(ok, 1500)).then(() => get(r, false));
+        throw new Error(String(x?.status ?? "network"));
+      });
     Promise.all([get("balances"), get("transactions?limit=10"), get("loans")])
       .then(([b, t, l]) => { if (current) setLoaded({ owner, data: { accounts: b.accounts, txs: t.transactions, loans: l.loans } }); })
       .catch(() => { if (current) setFailedFor(owner); });
