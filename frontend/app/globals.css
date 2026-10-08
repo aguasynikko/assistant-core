@@ -109,8 +109,9 @@
 @keyframes drop-in { from { opacity: 0; transform: translateY(-0.25rem); } }
 details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
 
-/* A document section opened from an assistant Source link: a tint fades in (250 ms), holds while
-   the eye lands, then fades (250 ms) to a faint mark that stays while the section is targeted. */
+/* A document section opened from an assistant Source link: a tint fades in (250 ms), holds still
+   while the eye lands, then fades (250 ms, after a 1.5 s delay) to a faint mark that stays while
+   the section is targeted. Two short transitions, no long-running animation. */
 .source-target { position: relative; isolation: isolate; }
 .source-target:target::before {
   content: "";
@@ -119,14 +120,10 @@ details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
   z-index: -1;
   border-radius: var(--radius-sm);
   background: color-mix(in oklch, var(--brand-accent) 22%, white);
-  opacity: 0.4;
-  animation: source-highlight 2s linear;
+  animation: source-in 250ms var(--ease-out), source-settle 250ms var(--ease-out) 1.5s forwards;
 }
-@keyframes source-highlight {
-  0% { opacity: 0; }
-  12.5%, 87.5% { opacity: 1; }
-  100% { opacity: 0.4; }
-}
+@keyframes source-in { from { opacity: 0; } }
+@keyframes source-settle { to { opacity: 0.4; } }
 
 /* Amounts and dates line up in columns. */
 .num { font-variant-numeric: tabular-nums; }
@@ -146,7 +143,6 @@ details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
   /* Sheets, menus, messages and the cited section appear without moving or fading. */
   [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="dropdown-menu-content"],
   .msg-in, details[open] > :not(summary), .source-target:target::before { transition: none; animation: none; }
-  .source-target:target::before { opacity: 1; }
 }
 
 .no-scrollbar { scrollbar-width: none; }
