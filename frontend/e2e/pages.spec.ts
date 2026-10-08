@@ -163,6 +163,30 @@ test("an answer ends with a Source line linking to the cited section — #13", a
   await expect(page.locator("#requirements")).toBeInViewport();
 });
 
+test("thread follows a long answer; scrolled up, 'Latest message' jumps back — #13", async ({ page }) => {
+  const long = Array.from({ length: 60 }, (_, i) => `- Requirement ${i + 1}`).join("\n");
+  await page.route("**/api/chat", (route) => route.fulfill(sse([["token", { text: long }], ["done", {}]])));
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/");
+  await launcher(page).click();
+  await page.getByLabel("Your question").fill("List everything");
+  await page.getByRole("button", { name: "Send" }).click();
+  const dialog = page.getByRole("dialog");
+  const viewport = dialog.getByRole("region", { name: "Conversation" });
+  const latest = dialog.getByRole("button", { name: "Latest message" });
+  const atEnd = () => viewport.evaluate((v) => v.scrollHeight - v.scrollTop - v.clientHeight < 16);
+
+  await expect(dialog.getByRole("article", { name: /Assistant$/ }).last().getByText("Requirement 60")).toBeVisible();
+  await expect(latest).toBeHidden();
+  await viewport.hover();
+  await page.mouse.wheel(0, -2000); // the reader scrolls up: the thread stops following
+  await expect(latest).toBeVisible();
+  expect(await atEnd()).toBe(false);
+  await latest.click();
+  await expect.poll(atEnd).toBe(true);
+  await expect(latest).toBeHidden();
+});
+
 test("a failed answer offers Retry and an agent — #13", async ({ page }) => {
   let calls = 0;
   await page.route("**/api/chat", (route) =>

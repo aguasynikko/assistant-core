@@ -6,6 +6,7 @@ import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
 import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { ASSISTANT_DOCK_ID, OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { MessageScroller } from "@shadcn/react/message-scroller";
 import { citationHref, citationSection, formatDate } from "@/lib/content";
 import { languageNames, type Tenant } from "@/lib/tenant";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -116,7 +117,6 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
   // Screen readers hear "Typing…" and then the finished answer, once; never the streaming text.
   const [announcement, setAnnouncement] = useState("");
   const [confirmingNewChat, setConfirmingNewChat] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const newChatRef = useRef<HTMLButtonElement>(null);
   const resumed = useRef(false);
@@ -133,26 +133,6 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
-  // The thread follows streaming text while the reader is at its end; once they scroll up it stays
-  // put and offers "Latest message". Only the thread scrolls (scrollIntoView would also scroll
-  // every ancestor, pushing the header out of view). Braces matter: an effect returns nothing.
-  // ponytail: own follow/jump logic, not shadcn's MessageScroller, which needs @shadcn/react (not yet approved).
-  const following = useRef(true);
-  const [atEnd, setAtEnd] = useState(true);
-  const onScroll = () => {
-    const el = scroller.current;
-    if (!el) return;
-    following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-    setAtEnd(following.current);
-  };
-  const toEnd = (behavior: ScrollBehavior = "auto") => {
-    const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior });
-  };
-  useEffect(() => {
-    if (following.current) toEnd();
-  }, [state?.messages, state?.open]);
-
   const update = useCallback((fn: (s: Stored) => Stored) => setState((s) => (s ? fn(s) : s)), []);
   const patchLast = useCallback(
     (fn: (m: Message) => Message) =>
@@ -166,7 +146,6 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       if (!question) return;
       setBusy(true);
       setAnnouncement("Typing…");
-      following.current = true; // a new question brings the thread to its end
       let answer = "";
       update((s) => ({
         ...s,
@@ -342,8 +321,13 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       )}
 
       {/* Thread */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scroller} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain bg-white px-4 py-4 text-[15px] leading-relaxed">
+      {/* MessageScroller follows streaming text only while the reader is at the end; a new question
+          (scrollAnchor) brings the thread to it. Content is not a live region: the hidden status
+          region announces answers once (#12), so its default role="log" is overridden. */}
+      <MessageScroller.Provider autoScroll>
+      <MessageScroller.Root className="relative flex min-h-0 flex-1 flex-col">
+      <MessageScroller.Viewport aria-label="Conversation" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white">
+      <MessageScroller.Content role="presentation" className="flex flex-col gap-5 px-4 py-4 text-[15px] leading-relaxed">
         <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-2">
           <p>{greeting[0]}</p>
           <p lang="fil" className="text-muted-foreground">{greeting[1]}</p>
@@ -365,15 +349,18 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
         )}
         {state.messages.map((m, i) =>
           m.role === "user" ? (
-            <article key={i} aria-label="You" className={i >= last - 1 ? "msg-in" : undefined}>
+            <MessageScroller.Item key={i} messageId={`m${i}`} scrollAnchor>
+            <article aria-label="You" className={i >= last - 1 ? "msg-in" : undefined}>
               <MessageRow align="end">
                 <Bubble variant="muted" align="end">
                   <BubbleContent className="rounded-[6px] text-[15px] text-foreground">{m.text}</BubbleContent>
                 </Bubble>
               </MessageRow>
             </article>
+            </MessageScroller.Item>
           ) : (
-            <article key={i} aria-label={`${tenant.short_name} Assistant`} className={i >= last - 1 ? "msg-in" : undefined}>
+            <MessageScroller.Item key={i} messageId={`m${i}`}>
+            <article aria-label={`${tenant.short_name} Assistant`} className={i >= last - 1 ? "msg-in" : undefined}>
               <MessageRow align="start">
                 <MessageContent className="gap-3">
                   {(m.text || m.streaming) && (
@@ -433,15 +420,16 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
                 </MessageContent>
               </MessageRow>
             </article>
+            </MessageScroller.Item>
           ),
         )}
-      </div>
-      {!atEnd && (
-        <Button variant="outline" size="sm" onClick={() => toEnd("smooth")} className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white">
-          <ArrowDown data-icon="inline-start" aria-hidden /> Latest message
-        </Button>
-      )}
-      </div>
+      </MessageScroller.Content>
+      </MessageScroller.Viewport>
+      <MessageScroller.Button behavior="smooth" render={<Button variant="outline" size="sm" />} className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white inert:hidden">
+        <ArrowDown data-icon="inline-start" aria-hidden /> Latest message
+      </MessageScroller.Button>
+      </MessageScroller.Root>
+      </MessageScroller.Provider>
 
       {/* Input */}
       <form onSubmit={submit} className="border-t border-border bg-white px-3 pb-2 pt-3">
