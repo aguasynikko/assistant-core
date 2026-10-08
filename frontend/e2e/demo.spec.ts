@@ -14,8 +14,9 @@ let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
   await page.goto("/");
-  // The launcher renders last; Announcements that ask the Assistant share its accessible name.
-  await page.getByRole("button", { name: /virtual assistant/i }).last().click();
+  // The launcher is the Sheet trigger: Announcements that ask the Assistant share its accessible name,
+  // and before the widget hydrates `.last()` would click one (sending its question).
+  await page.locator('[data-slot="sheet-trigger"]').and(page.getByRole("button", { name: /virtual assistant/i })).click();
 });
 test.afterAll(async () => page.close());
 
