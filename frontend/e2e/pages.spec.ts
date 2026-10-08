@@ -68,24 +68,48 @@ test("Assistant: screen readers hear 'Typing…' then the answer once; New chat 
   await expect(dialog.getByRole("article", { name: "You" })).toHaveCount(0);
 });
 
+// The focused element's ring against what it sits on (needs withContrast).
+async function expectVisibleRing(page: Page) {
+  const r = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const s = getComputedStyle(el);
+    const ring = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0
+      ? s.outlineColor
+      : s.boxShadow.match(/rgba?\([^)]*\)/)?.[0];
+    if (!ring) return { label: el.outerHTML.slice(0, 80), ratio: 0 };
+    // @ts-expect-error injected by withContrast
+    const c = window.__contrast;
+    return { label: el.outerHTML.slice(0, 80), ratio: c.ratio(ring, c.backgroundOf(el.parentElement)) };
+  });
+  expect(r.ratio, `focus ring on ${r.label}`).toBeGreaterThanOrEqual(3);
+}
+
 test("focus ring is at least 3:1 against its background", async ({ page }) => {
   await page.goto("/");
   await withContrast(page);
   // Tab through the first links and buttons of the page; each focus indicator must stand out.
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
-    const r = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement;
-      const s = getComputedStyle(el);
-      const ring = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0
-        ? s.outlineColor
-        : s.boxShadow.match(/rgba?\([^)]*\)/)?.[0];
-      if (!ring) return { label: el.outerHTML.slice(0, 80), ratio: 0 };
-      // @ts-expect-error injected by withContrast
-      const c = window.__contrast;
-      return { label: el.outerHTML.slice(0, 80), ratio: c.ratio(ring, c.backgroundOf(el.parentElement)) };
-    });
-    expect(r.ratio, `focus ring on ${r.label}`).toBeGreaterThanOrEqual(3);
+    await expectVisibleRing(page);
+  }
+});
+
+test("focus ring is at least 3:1 on dark (primary) surfaces — #11", async ({ page }) => {
+  await page.goto("/");
+  await withContrast(page);
+  // Utility bar, hero and footer: no pointer has been used, so focus() shows the keyboard ring.
+  const dark = page.locator(".bg-primary").locator("a:visible, button:visible");
+  expect(await dark.count()).toBeGreaterThan(3);
+  for (const el of await dark.all()) {
+    await el.focus();
+    await expectVisibleRing(page);
+  }
+  // The Assistant's header, opened from the keyboard.
+  await launcher(page).focus();
+  await page.keyboard.press("Enter");
+  for (const name of ["New chat", "Close chat"]) {
+    await page.getByRole("dialog").getByRole("button", { name }).focus();
+    await expectVisibleRing(page);
   }
 });
 
@@ -122,7 +146,7 @@ test("Assistant greets and suggests questions in English and Filipino — #13", 
 test("an answer ends with a Source line linking to the cited section — #13", async ({ page }) => {
   await page.route("**/api/chat", (route) => route.fulfill(sse([
     ["token", { text: "Bring a valid ID and proof of income." }],
-    ["citations", { citations: [{ title: "Housing Loan", section: "Requirements", effective_date: "2026-08-01", source_uri: "housing-loan.pdf" }] }],
+    ["citations", { citations: [{ title: "Housing Loan", section: "Requirements", effective_date: "2026-08-01", source_uri: "docs/housing-loan.pdf", doc_type: "product" }] }],
     ["done", {}],
   ])));
   await page.goto("/");
@@ -133,7 +157,7 @@ test("an answer ends with a Source line linking to the cited section — #13", a
   await expect(answer.getByText(/^Sources?$/)).toBeVisible();
   await expect(answer).toContainText("Effective August 1, 2026");
   const link = answer.getByRole("link", { name: /Housing Loan.*Requirements/ });
-  await expect(link).toHaveAttribute("href", "/help/housing-loan#requirements");
+  await expect(link).toHaveAttribute("href", "/products/housing-loan#requirements"); // straight to the product page, no redirect
   await link.click();
   await expect(page).toHaveURL(/\/products\/housing-loan#requirements$/);
   await expect(page.locator("#requirements")).toBeInViewport();
@@ -189,6 +213,23 @@ test("online banking login card doesn't mention test customers — #17", async (
   await page.goto("/dashboard");
   await expect(page.getByRole("button", { name: "Log in to online banking" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/test customer/i);
+});
+
+test("page description is the bank's own text, not the demo's", async ({ page }) => {
+  await page.goto("/");
+  const description = await page.locator('meta[name="description"]').getAttribute("content");
+  expect(description?.length).toBeGreaterThan(20);
+  expect(description).not.toMatch(/virtual assistant/i);
+});
+
+test("home: each Customer group row shows one key figure, labelled with its product — #9", async ({ page }) => {
+  await page.goto("/");
+  const rows = page.getByRole("region", { name: "Products by customer group" }).getByRole("listitem");
+  expect(await rows.count()).toBeGreaterThan(1);
+  for (const row of await rows.all()) {
+    await expect(row.getByRole("definition")).toHaveCount(1);
+    await expect(row.getByRole("term")).toHaveText(/\S+ · \S+/); // "<product> · <label>"
+  }
 });
 
 // ---- #16: navigation, help centre, tables, page endings ----
@@ -286,18 +327,24 @@ test("document pages end with a related-help block", async ({ page }) => {
 
 // ---- #18: motion ----
 
-// Whether an element (or its pseudo-element) has a timed animation or transition.
+// The longest animation or transition on an element (or its pseudo-element), in seconds; 0 = still.
 function moving(el: Element, pseudo?: string) {
   const s = getComputedStyle(el, pseudo);
-  const timed = (v: string) => v.split(",").some((d) => parseFloat(d) > 0);
-  return (s.animationName !== "none" && timed(s.animationDuration)) || (s.transitionProperty !== "none" && timed(s.transitionDuration));
+  const longest = (v: string) => Math.max(...v.split(",").map((d) => parseFloat(d) || 0));
+  return Math.max(s.animationName !== "none" ? longest(s.animationDuration) : 0,
+    s.transitionProperty !== "none" ? longest(s.transitionDuration) : 0);
 }
 
 for (const reduce of [false, true]) {
   test(`motion: drawer, new message, menus and cited section ${reduce ? "stay still under reduced motion" : "animate by default"}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: reduce ? "reduce" : "no-preference" });
     await page.route("**/api/chat", (route) => route.fulfill(sse([["token", { text: "It is PHP 2,000." }], ["done", {}]])));
-    const expectMotion = (what: string, value: boolean) => expect(value, what).toBe(!reduce);
+    // Off under reduced motion; otherwise each animated change takes 250 ms at most.
+    const expectMotion = (what: string, seconds: number) => {
+      if (reduce) return expect(seconds, what).toBe(0);
+      expect(seconds, what).toBeGreaterThan(0);
+      expect(seconds, what).toBeLessThanOrEqual(0.25);
+    };
 
     await page.goto("/");
     await launcher(page).click();
