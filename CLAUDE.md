@@ -383,6 +383,7 @@ Also decided: first computed facts = money in vs money out over a period, larges
 - Option 1: move the Docker Compose stack to one VM with Caddy (HTTPS, domain)
 - On-prem: swap Groq for vLLM + open-weight model (config change in `llm.py` env), Keycloak for the bank's IdP, account-service adapters for real core banking API / DWH views / Qlik
 - Production metrics: thumbs up/down, handoff rate, containment rate
+- Balance and loan-status replies worded by the answer model from placeholders (same method as ADR 0001, template as fallback); transactions stay a template (a list). Decided 2026-10-08: templates kept for the demo (instant, 0 tokens, can't fail on quota)
 
 ---
 
