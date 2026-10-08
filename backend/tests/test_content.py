@@ -250,6 +250,19 @@ def test_site_guide_has_the_assistant_greetings_in_both_languages(tenant_id):
         assert greeting.strip() in section, greeting
 
 
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_site_guide_has_the_suggested_questions_heading_in_both_languages(tenant_id):
+    from app.site_guide import render
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    public = tenant.public()
+    en, fil = public["suggestions_heading_en"], public["suggestions_heading_fil"]
+    assert en.strip() and fil.strip() and en != fil
+    guide = render(tenant, ContentCatalog(str(REAL_TENANTS), tenant_id))
+    section = next(p for p in guide.split("\n## ") if p.startswith("Virtual assistant:"))
+    assert en in section and fil in section
+
+
 # ---------------------------------------------------------------- website content is in the knowledge base
 
 # Config values the website doesn't show as text, or that aren't facts: ids, links, icons,

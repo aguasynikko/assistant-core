@@ -111,7 +111,9 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
                 f"Sa Filipino: {tenant.greeting_fil}", "",
                 f"After you log in (and in online banking), it says: {tenant.app_greeting_en}", "",
                 f"Sa Filipino: {tenant.app_greeting_fil}", "",
-                f"To open it, select **{tenant.assistant_label}** on any page of the website.", ""]
+                f"To open it, select **{tenant.assistant_label}** on any page of the website. "
+                f"Before you ask anything, it lists **{tenant.suggestions_heading_en}** "
+                f"(Sa Filipino: {tenant.suggestions_heading_fil}) you can select.", ""]
 
     sec = tenant.security
     if sec.get("title"):

@@ -134,6 +134,10 @@ segments:
       - {title: Public Servant Salary Loan, text: "A salary-deduction loan for permanent government employees.", for_whom: "Permanent government employees, including teachers.", doc: public-servant-salary-loan.md}
       - {title: Salary Loan Take-out, text: "Move a loan from another lender into one deduction.", for_whom: "Public servants with salary loans from other lenders.", doc: public-servant-salary-loan.md, section: existing-loans-loan-take-out}
 
+# Heading above the suggested questions, English and Filipino (shown side by side).
+suggestions_heading_en: Suggested questions
+suggestions_heading_fil: Mga puwedeng itanong
+
 # Suggested questions in the assistant, English and Filipino. Logged out (public site): none
 # about the customer's own accounts, so a first try gets an answer instead of a login request.
 suggestions_en:

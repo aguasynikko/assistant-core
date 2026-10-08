@@ -36,10 +36,17 @@ export type Tenant = {
   suggestions_fil: string[];
   app_suggestions_en: string[];
   app_suggestions_fil: string[];
+  /** Heading above the suggested questions. */
+  suggestions_heading_en: string;
+  suggestions_heading_fil: string;
   utc_offset_hours: number;
   timezone_label: string;
   support: { hours?: string; hotline?: string; toll_free?: string; email?: string };
 };
+
+/** Display names of the language codes a tenant's `languages` may use. */
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", fil: "Filipino" };
+export const languageNames = (t: Pick<Tenant, "languages">) => t.languages.map((code) => LANGUAGE_NAMES[code] ?? code);
 
 export async function getTenant(): Promise<Tenant> {
   const r = await fetch(`${BACKEND_URL}/tenant`, { next: { revalidate: 60 } });

@@ -56,6 +56,8 @@ class Tenant(BaseModel):
     suggestions_fil: list[str] = []
     app_suggestions_en: list[str] = []
     app_suggestions_fil: list[str] = []
+    suggestions_heading_en: str = "Suggested questions"
+    suggestions_heading_fil: str = "Mga puwedeng itanong"
     utc_offset_hours: float = 0
     timezone_label: str = "UTC"
     messages: TenantMessages
@@ -70,7 +72,8 @@ class Tenant(BaseModel):
                                         "greeting_fil", "app_greeting_en", "app_greeting_fil", "languages", "default_language", "disclaimer",
                                         "hero", "assistant_label", "utility_links", "tasks", "announcements", "security",
                                         "segments", "suggestions_en", "suggestions_fil", "support", "login_channels", "login_note",
-                                        "app_suggestions_en", "app_suggestions_fil", "utc_offset_hours", "timezone_label"})
+                                        "app_suggestions_en", "app_suggestions_fil", "suggestions_heading_en", "suggestions_heading_fil",
+                                        "utc_offset_hours", "timezone_label"})
 
 
 def load_tenant(tenants_dir: str, tenant_id: str) -> Tenant:

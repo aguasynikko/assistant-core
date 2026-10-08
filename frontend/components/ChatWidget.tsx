@@ -7,7 +7,7 @@ import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageS
 import { createPortal } from "react-dom";
 import { ASSISTANT_DOCK_ID, OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { citationHref, citationSection, formatDate } from "@/lib/content";
-import type { Tenant } from "@/lib/tenant";
+import { languageNames, type Tenant } from "@/lib/tenant";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Message as MessageRow, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -306,7 +306,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
           <MessageSquare aria-hidden className="size-6 shrink-0" />
           <div className="min-w-0 flex-1">
             <Title className="truncate text-base font-semibold text-primary-foreground">{tenant.short_name} Virtual Assistant</Title>
-            <Description className="truncate text-[13px] text-primary-foreground/70">English · Filipino</Description>
+            <Description className="truncate text-[13px] text-primary-foreground/70">{languageNames(tenant).join(" · ")}</Description>
           </div>
           <button
             ref={newChatRef}
@@ -350,7 +350,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
         </article>
         {state.messages.length === 0 && (
           <div>
-            <div className="mb-2 text-[13px] font-semibold text-muted-foreground">Suggested questions · Mga puwedeng itanong</div>
+            <div className="mb-2 text-[13px] font-semibold text-muted-foreground">
+              {tenant.suggestions_heading_en} · <span lang="fil">{tenant.suggestions_heading_fil}</span>
+            </div>
             <div className="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
               {suggestions.flatMap((list, l) => list.map((q) => (
                 <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">

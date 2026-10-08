@@ -65,7 +65,7 @@ After you log in (and in online banking), it says: You're logged in. I can check
 
 Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang iyong balance, mga huling transaksyon at loan, o sagutin ang mga tanong tungkol sa mga produkto at serbisyo ng Demo Bank. Puwede kang magtanong sa English o Filipino.
 
-To open it, select **Ask the virtual assistant** on any page of the website.
+To open it, select **Ask the virtual assistant** on any page of the website. Before you ask anything, it lists **Suggested questions** (Sa Filipino: Mga puwedeng itanong) you can select.
 
 ## Security: Will Demo Bank ever ask for my OTP, password, PIN or card number?
 
