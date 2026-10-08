@@ -7,8 +7,10 @@ import { AUTH_SECRET, KEYCLOAK } from "./config";
 export const authOptions: NextAuthOptions = {
   secret: AUTH_SECRET,
   session: { strategy: "jwt", maxAge: 30 * 60 },
-  // Failed logins go to our page, which starts a fresh login, instead of next-auth's error page.
-  pages: { error: "/login-error" },
+  // Failed logins go to our page, which starts a fresh login, instead of next-auth's own pages:
+  // callback failures (e.g. "State cookie was missing") land on `signIn` with ?error=, others on `error`.
+  // The site always calls signIn("keycloak") directly, so next-auth's sign-in page is never needed.
+  pages: { signIn: "/login-error", error: "/login-error" },
   providers: [
     {
       id: "keycloak",
