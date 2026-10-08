@@ -105,7 +105,10 @@ def customer_markers(tokens: dict[str, str]) -> dict[str, set[str]]:
             m.add(php(t["amount"].lstrip("-")))
         markers[user] = m
     shared = {s for u in markers for s in markers[u] if sum(s in markers[v] for v in markers) > 1}
-    return {u: m - shared for u, m in markers.items()}
+    # A zero amount identifies nobody, but computed replies (totals, "less than last month") print it
+    # for any customer with no spending in the period; it must not count as someone's data.
+    zero = {php(0)}
+    return {u: m - shared - zero for u, m in markers.items()}
 
 
 REJECTIONS = {"figure_written", "unknown_placeholder", "no_placeholder", "malformed_placeholder", "empty"}
