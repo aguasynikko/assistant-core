@@ -10,7 +10,7 @@ export default function SiteFooter({ tenant }: { tenant: Tenant }) {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="min-w-0">
           <div className="text-lg font-semibold text-primary-foreground">{tenant.name}</div>
-          {tenant.tagline && <p className="mt-1.5 text-primary-foreground/70">{tenant.tagline}</p>}
+          {tenant.hero?.text && <p className="mt-1.5 text-primary-foreground/70">{tenant.hero.text}</p>}
         </div>
         <nav aria-label="Customer groups" className="min-w-0">
           <div className={heading}>Banking for</div>

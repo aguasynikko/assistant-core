@@ -60,11 +60,11 @@ announcements:
     href: /products/public-servant-salary-loan
   - date: "2026-09-01"
     title: Branch and service hours updated
-    text: Branch hours, cut-off times and holiday closures are listed on the Branch and Service Hours page.
+    text: Opening hours, cut-off times and holiday closures for all branches.
     href: /help/branch-and-service-hours
   - date: "2026-08-01"
     title: Housing loan terms effective August 1, 2026
-    text: Ask the virtual assistant what you need to apply for a housing loan.
+    text: Ask the virtual assistant what you need to apply.
     ask: What are the requirements for a housing loan?
 
 # Channels in the Login menu; `available: false` shows the channel greyed out.

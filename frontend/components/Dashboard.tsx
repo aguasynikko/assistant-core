@@ -106,7 +106,7 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
           onClick={() => openChat()}
           className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted"
         >
-          <MessageSquare className="h-4 w-4" /> Ask about your accounts
+          <MessageSquare className="h-4 w-4" /> {tenant.assistant_label}
         </button>
       </div>
 

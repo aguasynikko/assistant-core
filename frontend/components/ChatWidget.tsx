@@ -201,10 +201,9 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       <button
         onClick={() => update((s) => ({ ...s, open: true }))}
         className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-[var(--radius-panel)] border border-primary-foreground/20 bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-lg shadow-black/20 hover:bg-primary/90"
-        aria-label={`Open the ${tenant.short_name} virtual assistant`}
       >
         <MessageSquare className="h-5 w-5" />
-        Ask {tenant.short_name}
+        {tenant.assistant_label}
       </button>
     );
   }

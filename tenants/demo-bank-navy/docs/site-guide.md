@@ -45,8 +45,8 @@ Banking for public servants. Salary loans for teachers and government employees,
 
 - September 1, 2026: **AgriGrow Production Loan now available** — Production loans for farmers, fisherfolk and cooperatives, payable after harvest.
 - September 1, 2026: **Public Servant Salary Loan now available** — Salary loans for permanent government employees, repaid through payroll deduction.
-- September 1, 2026: **Branch and service hours updated** — Branch hours, cut-off times and holiday closures are listed on the Branch and Service Hours page.
-- August 1, 2026: **Housing loan terms effective August 1, 2026** — Ask the virtual assistant what you need to apply for a housing loan.
+- September 1, 2026: **Branch and service hours updated** — Opening hours, cut-off times and holiday closures for all branches.
+- August 1, 2026: **Housing loan terms effective August 1, 2026** — Ask the virtual assistant what you need to apply.
 
 ## Online banking: Which online banking services does Demo Bank have, and how do I log in?
 

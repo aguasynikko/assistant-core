@@ -48,7 +48,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
                 icon={false}
                 className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-3 py-1.5 text-[13px] font-semibold text-primary hover:border-primary"
               >
-                Ask the assistant about this page
+                {tenant.assistant_label}
               </OpenChatButton>
             </div>
             <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-brand-accent bg-muted px-3 py-2 text-[13px] text-muted-foreground">

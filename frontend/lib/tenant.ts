@@ -3,9 +3,10 @@ import { BACKEND_URL } from "./config";
 // Branding comes from the backend's tenant config (tenants/<id>/config.yaml), never from code.
 /** A card linking to a document in the tenant's docs/ (by file name), optionally to one section. */
 export type Product = { title: string; text: string; doc: string; section?: string };
-export type Banner = { title: string; text: string; cta: string; ask?: string; href?: string };
+/** A dated notice on the home page: links to a page (`href`) or opens the assistant with a question (`ask`). */
+export type Announcement = { date: string; title: string; text: string; ask?: string; href?: string };
+export type Task = { label: string; text: string; href: string };
 export type Segment = { id: string; label: string; title: string; blurb: string; audience?: string; products: Product[] };
-export type Feature = { icon: string; title: string; text: string };
 export type LoginChannel = { title: string; text: string; available?: boolean };
 
 export type Tenant = {
@@ -18,12 +19,13 @@ export type Tenant = {
   languages: string[];
   default_language: string;
   disclaimer: string;
-  tagline: string;
+  hero: { title?: string; text?: string };
+  /** Label of every button that opens the assistant. */
+  assistant_label: string;
   utility_links: { label: string; href: string }[];
-  banners: Banner[];
-  quick_links: { label: string; sub: string; href: string; icon: string }[];
+  tasks: Task[];
+  announcements: Announcement[];
   security: { title?: string; text?: string; footer?: string; links?: { label: string; href: string }[] };
-  features: Feature[];
   login_channels: LoginChannel[];
   login_note: string;
   segments: Segment[];

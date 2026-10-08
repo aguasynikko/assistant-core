@@ -14,7 +14,8 @@ async function withContrast(page: Page) {
   await page.evaluate(`window.__contrast = (${contrastScript})()`);
 }
 
-const launcher = (page: Page) => page.getByRole("button", { name: /virtual assistant/i });
+// Page buttons share the launcher's label (one label everywhere); the launcher is rendered last.
+const launcher = (page: Page) => page.getByRole("button", { name: /virtual assistant/i }).last();
 
 // ---- Checks the redesign switches on (expected failures until then) ----
 

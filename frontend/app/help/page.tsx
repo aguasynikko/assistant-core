@@ -23,7 +23,7 @@ export default async function HelpCentre() {
               FAQs, fees, policies and product details. Can’t find it? Call us{support.hotline ? ` at ${support.hotline}` : ""} or ask the assistant.
             </p>
             <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-primary-foreground/40 px-4 py-2 text-sm font-semibold hover:bg-primary-foreground/10">
-              Ask the assistant
+              {tenant.assistant_label}
             </OpenChatButton>
           </div>
         </section>

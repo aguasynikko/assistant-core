@@ -1,108 +1,107 @@
 import ChatWidget from "@/components/ChatWidget";
-import HeroCarousel from "@/components/HeroCarousel";
-import { ChevronRight, CreditCard, FileText, Globe, House, Lock, ShieldCheck, type LucideIcon } from "lucide-react";
+import OpenChatButton from "@/components/OpenChatButton";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { formatDate } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
-const QUICK_ICONS: Record<string, LucideIcon> = {
-  card: CreditCard, loan: House, lock: Lock, doc: FileText,
-};
+const panel = "rounded-[var(--radius-panel)] border border-border bg-card";
+const h2 = "text-xl font-bold sm:text-2xl";
 
-const FEATURE_ICONS: Record<string, LucideIcon> = {
-  globe: Globe, doc: FileText, shield: ShieldCheck,
-};
-
+// Task-first home: hero → tasks → Announcements → customer groups → security notice.
+// All bank text comes from the tenant config (rule 13); headings here are page structure.
 export default async function Home() {
   const tenant = await getTenant();
+  const sec = tenant.security ?? {};
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader tenant={tenant} active="home" />
 
       <main className="flex-1">
-        <HeroCarousel banners={tenant.banners} />
-
-        {/* Quick actions: one bordered strip overlapping the hero's lower edge */}
-        <section aria-label="Quick links" className="relative z-10 mx-auto -mt-8 max-w-6xl px-4">
-          {/* gap-px over a border-coloured background draws the dividers */}
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border md:grid-cols-4">
-            {tenant.quick_links.map((q) => {
-              const Icon = QUICK_ICONS[q.icon] ?? FileText;
-              return (
-                <a key={q.href} href={q.href} className="group flex min-w-0 items-center gap-3 bg-white px-4 py-4 hover:bg-muted sm:px-5">
-                  <Icon className="h-6 w-6 shrink-0 text-primary" />
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-foreground group-hover:text-primary">{q.label}</span>
-                    <span className="block text-[13px] text-muted-foreground">{q.sub}</span>
-                  </span>
-                </a>
-              );
-            })}
+        <section className="border-b-[3px] border-brand-accent bg-primary text-primary-foreground">
+          <div className="mx-auto max-w-6xl px-4 py-[clamp(2.25rem,6vw,3.75rem)]">
+            <h1 className="max-w-3xl text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-tight">{tenant.hero?.title ?? tenant.name}</h1>
+            {tenant.hero?.text && <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-primary-foreground/85">{tenant.hero.text}</p>}
           </div>
         </section>
 
-        {/* Customer groups */}
-        <section id="products" aria-labelledby="groups-h" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-14 pt-12">
-          <h2 id="groups-h" className="text-2xl font-bold">Products and services</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {tenant.segments.map((s) => (
-              <a key={s.id} href={`/${s.id}`} className="group flex min-w-0 flex-col rounded-[var(--radius-panel)] border border-border border-t-[3px] border-t-primary bg-white p-5 hover:border-t-brand-accent">
-                <span className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{s.label}</span>
-                <h3 className="mt-1.5 text-lg font-semibold leading-snug text-foreground">{s.title}</h3>
-                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-muted-foreground">{s.blurb}</p>
-                <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:underline">
-                  View {s.products.length} product{s.products.length === 1 ? "" : "s"} <ChevronRight className="h-4 w-4" />
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
-
-        {/* Why the assistant */}
-        {tenant.features.length > 0 && (
-          <section aria-label="About the virtual assistant" className="border-y border-border bg-white">
-            <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
-              {tenant.features.map((f) => {
-                const Icon = FEATURE_ICONS[f.icon] ?? FileText;
-                return (
-                  <div key={f.title} className="flex min-w-0 gap-4">
-                    <Icon className="h-7 w-7 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <h3 className="font-semibold">{f.title}</h3>
-                      <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{f.text}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* Security */}
-        {tenant.security?.title && (
-          <section id="security" aria-labelledby="security-h" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
-            <div className="grid items-center gap-6 rounded-[var(--radius-panel)] bg-primary p-7 text-primary-foreground md:grid-cols-[1.5fr_1fr] md:p-10">
-              <div className="flex gap-4">
-                <ShieldCheck className="mt-1 h-8 w-8 shrink-0 text-brand-accent" />
-                <div>
-                  <h2 id="security-h" className="text-2xl font-bold">{tenant.security.title}</h2>
-                  <p className="mt-2 max-w-xl leading-relaxed text-primary-foreground/80">{tenant.security.text}</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-3 md:justify-end">
-                {(tenant.security.links ?? []).map((l, i) => (
-                  <a
-                    key={l.href}
-                    href={l.href}
-                    className={`inline-flex items-center gap-1.5 rounded-[4px] px-5 py-2.5 font-semibold ${i === 0 ? "bg-primary-foreground text-primary hover:bg-primary-foreground/90" : "border border-primary-foreground/40 hover:bg-primary-foreground/10"}`}
-                  >
-                    {l.label}
+        {/* Tasks beside Announcements; Announcements wrap below on narrow screens. */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-start gap-x-8 gap-y-10 px-4 pt-10">
+          <section aria-labelledby="tasks-h" className="min-w-[55%] flex-[999_1_0%]">
+            <h2 id="tasks-h" className={h2}>What would you like to do?</h2>
+            <ul className={`${panel} mt-4 divide-y divide-border overflow-clip`}>
+              {tenant.tasks.map((t) => (
+                <li key={t.href}>
+                  <a href={t.href} className="group flex h-full items-center gap-3 px-4 py-3.5 hover:bg-muted active:bg-muted">
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+                      <span className="font-semibold text-primary group-hover:underline">{t.label}</span>
+                      <span className="text-sm text-muted-foreground">{t.text}</span>
+                    </span>
+                    <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {tenant.announcements.length > 0 && (
+            <section aria-labelledby="news-h" className="flex-[1_1_22rem]">
+              <h2 id="news-h" className={h2}>Announcements</h2>
+              <ol className={`${panel} mt-4 divide-y divide-border`}>
+                {tenant.announcements.map((a) => (
+                  <li key={a.title} className="px-4 py-3.5">
+                    <time dateTime={a.date} className="num block text-[13px] text-muted-foreground">{formatDate(a.date)}</time>
+                    {a.href ? (
+                      <a href={a.href} className="mt-0.5 block font-semibold text-primary hover:underline">{a.title}</a>
+                    ) : (
+                      <OpenChatButton ask={a.ask} icon={false} className="mt-0.5 block text-start font-semibold text-primary hover:underline">
+                        {a.title}
+                      </OpenChatButton>
+                    )}
+                    <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{a.text}</p>
+                  </li>
                 ))}
-              </div>
+              </ol>
+            </section>
+          )}
+        </div>
+
+        <section id="products" aria-labelledby="groups-h" className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12">
+          <h2 id="groups-h" className={h2}>Products by customer group</h2>
+          <ul className={`${panel} mt-4 divide-y divide-border`}>
+            {tenant.segments.map((s) => (
+              <li key={s.id} className="flex flex-wrap gap-x-8 gap-y-1.5 px-4 py-4 sm:px-5">
+                <div className="flex-[1_1_18rem]">
+                  <div className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{s.label}</div>
+                  <h3 className="mt-0.5 text-lg font-semibold leading-snug">
+                    <a href={`/${s.id}`} className="text-primary hover:underline">{s.title}</a>
+                  </h3>
+                </div>
+                <div className="min-w-[50%] flex-[999_1_0%]">
+                  <p className="leading-relaxed">{s.blurb}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{s.products.map((p) => p.title).join(" · ")}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {sec.title && (
+          <section id="security" aria-label="Security notice" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10">
+            <div className={`${panel} flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5`}>
+              <p className="flex min-w-[min(100%,24rem)] flex-[999_1_0%] items-start gap-3 text-[15px]">
+                <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <span><strong className="font-semibold">{sec.title}.</strong> {sec.text}</span>
+              </p>
+              <span className="flex flex-wrap gap-x-5 gap-y-1 ps-8 text-sm font-semibold">
+                {(sec.links ?? []).map((l) => (
+                  <a key={l.href} href={l.href} className="text-primary hover:underline">{l.label}</a>
+                ))}
+              </span>
             </div>
           </section>
         )}
