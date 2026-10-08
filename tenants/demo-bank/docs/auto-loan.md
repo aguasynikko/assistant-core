@@ -2,11 +2,11 @@
 
 Effective date: August 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Overview
 
-The Demo Bank Auto Loan finances the purchase of a brand-new or second-hand car for personal use. The vehicle itself serves as collateral through a chattel mortgage.
+The Palayan Bank Auto Loan finances the purchase of a brand-new or second-hand car for personal use. The vehicle itself serves as collateral through a chattel mortgage.
 
 ## Loanable amount
 
@@ -33,7 +33,7 @@ Second-hand vehicle loans have a maximum term of 36 months.
 
 - Processing fee: **PHP 2,500**
 - Chattel mortgage registration fee: actual cost charged by the Registry of Deeds / LTO
-- Comprehensive car insurance for the full term is **required**, with Demo Bank as beneficiary
+- Comprehensive car insurance for the full term is **required**, with Palayan Bank as beneficiary
 
 ## Eligibility
 
@@ -54,12 +54,12 @@ Second-hand vehicle loans have a maximum term of 36 months.
 
 ## How to apply
 
-1. Apply through the accredited dealer, a Demo Bank branch or the mobile app.
+1. Apply through the accredited dealer, a Palayan Bank branch or the mobile app.
 2. Submit the requirements. Second-hand vehicles will be inspected and appraised.
 3. Approval takes **3 to 5 banking days** from receipt of complete requirements.
 4. Pay the down payment to the dealer and sign the loan and chattel mortgage documents.
-5. Demo Bank pays the dealer (or seller) directly, and you receive the car.
+5. Palayan Bank pays the dealer (or seller) directly, and you receive the car.
 
 ## Repayment
 
-Monthly amortizations are paid by auto-debit from a Demo Bank account or through post-dated checks.
+Monthly amortizations are paid by auto-debit from a Palayan Bank account or through post-dated checks.

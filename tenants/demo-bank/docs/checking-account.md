@@ -2,11 +2,11 @@
 
 Effective date: July 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Overview
 
-The Demo Bank Checking Account is a peso current account for individuals who pay bills, suppliers or rent by check. It is a **non-interest-bearing** account and comes with a checkbook and an ATM debit card.
+The Palayan Bank Checking Account is a peso current account for individuals who pay bills, suppliers or rent by check. It is a **non-interest-bearing** account and comes with a checkbook and an ATM debit card.
 
 ## Initial deposit and maintaining balance
 
@@ -37,7 +37,7 @@ The Demo Bank Checking Account is a peso current account for individuals who pay
 ## Eligibility
 
 - Individuals aged 18 and above with a valid primary ID
-- An existing Demo Bank relationship is not required, but the bank may ask for a reference or additional documents during account opening
+- An existing Palayan Bank relationship is not required, but the bank may ask for a reference or additional documents during account opening
 
 ## How to open
 

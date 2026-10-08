@@ -2,7 +2,7 @@
 
 Effective date: July 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## What is the maintaining balance?
 

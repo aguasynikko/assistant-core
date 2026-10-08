@@ -2,7 +2,7 @@
 
 Effective date: September 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Branch banking hours
 
@@ -25,7 +25,7 @@ Transactions after cut-off are processed on the next banking day.
 
 ## ATMs
 
-Demo Bank ATMs are available **24 hours a day, 7 days a week**, except during system maintenance (see below). ATMs inside malls follow mall operating hours.
+Palayan Bank ATMs are available **24 hours a day, 7 days a week**, except during system maintenance (see below). ATMs inside malls follow mall operating hours.
 
 ## Mobile app and online banking
 
@@ -38,10 +38,10 @@ Demo Bank ATMs are available **24 hours a day, 7 days a week**, except during sy
 
 - Hotline: **(02) 8888-0000**
 - Toll-free (outside Metro Manila): **1-800-10-888-0000**
-- Email: **support@demobank.example**
+- Email: **support@palayanbank.example**
 - The hotline is open **24 hours a day, 7 days a week** for lost or stolen cards and suspected fraud.
 - For other concerns, hotline agents are available **daily from 6:00 AM to 10:00 PM**.
 
 ## Holidays
 
-Branches are closed on regular holidays and special non-working days declared by the national government. When a holiday is declared in a specific city or province, branches in that area are closed. Announcements are posted on the Demo Bank website and app.
+Branches are closed on regular holidays and special non-working days declared by the national government. When a holiday is declared in a specific city or province, branches in that area are closed. Announcements are posted on the Palayan Bank website and app.

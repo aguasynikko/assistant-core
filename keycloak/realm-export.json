@@ -1,6 +1,6 @@
 {
   "realm": "demo-bank",
-  "displayName": "Demo Bank",
+  "displayName": "Palayan Bank",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
