@@ -2,7 +2,8 @@
 
 Why the AI customer assistant exists, what the demo must prove, and by when. What the assistant
 does in detail is in [spec.md](spec.md); how it is built is in [architecture.md](architecture.md);
-the goals for running it at a bank are in [on-prem.md](on-prem.md#production-goals).
+the goals for running it at a bank, in any of the three deployment setups (on-prem, hybrid,
+cloud), are in [deployment/README.md](deployment/README.md#production-goals).
 
 ## Problem
 
@@ -35,7 +36,7 @@ inside the bank.
 | 3 | Personal data needs the **bank's login**, and each customer sees **only their own** records | Balance after login; auth enforcement and customer isolation at 100% |
 | 4 | It answers **flexible questions about the customer's own money** without the AI ever seeing a figure | "Did I spend more this month than last month?" (ADR 0001) |
 | 5 | It **resists manipulation** | Injection attempt blocked; injection resistance 100% |
-| 6 | It is **ready to move into a bank**: same software, different settings | [on-prem.md](on-prem.md) and a rebrand to a second tenant |
+| 6 | It is **ready to move into a bank**: same software, different settings | [Deployment setups](deployment/README.md) (on-prem, hybrid, cloud) and a rebrand to a second tenant |
 
 Headline metrics for the demo slide (full table with targets in [spec.md](spec.md#acceptance-criteria-metrics)):
 faithfulness, correctness, intent accuracy, auth enforcement, customer isolation, first-token latency.
@@ -73,6 +74,7 @@ faithfulness, correctness, intent accuracy, auth enforcement, customer isolation
 
 ## After the demo
 
-If LandBank proceeds: a paid pilot, then production at the bank, on its own hardware and systems.
-Those goals (uptime, scale, compliance, support) are in [on-prem.md](on-prem.md#production-goals);
+If LandBank proceeds: a paid pilot, then production at the bank in the setup it chooses (on-prem,
+hybrid or cloud). Those goals (uptime, scale, compliance, support) are in
+[deployment/README.md](deployment/README.md#production-goals), with costs per setup;
 the commercial side is in the costing guide (`docs/AI_Customer_Assistant_Commercial_and_Costing_Guide.docx`).

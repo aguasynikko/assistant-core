@@ -1,8 +1,8 @@
 # Spec
 
 What the AI customer assistant does, as a contract: behaviour, interfaces and acceptance criteria.
-It applies to the demo and to an on-prem deployment alike; production adds the requirements in
-[Production requirements](#production-requirements-on-prem). How it is built: [architecture.md](architecture.md).
+It applies to the demo and to every deployment setup at a bank alike; production adds the requirements in
+[Production requirements](#production-requirements-at-a-bank). How it is built: [architecture.md](architecture.md).
 Why: [goals.md](goals.md). Terms: [GLOSSARY.md](../GLOSSARY.md). The non-negotiable rules
 (CLAUDE.md §2) are referred to as R1–R13.
 
@@ -167,7 +167,7 @@ administrator can set. Login uses Authorization Code + PKCE (S256).
 
 ## Tenant configuration
 
-A tenant is one folder `tenants/<tenant_id>/` (R7, R13); see [architecture.md](architecture.md#tenant-configuration).
+A tenant is one folder `tenants/<tenant_id>/` (R7, R13); see [architecture.md](architecture.md#tenant-configuration-tenantstenant_id).
 Required chat messages, each in `_en` and `_fil`: `low_confidence`, `error`, `login_required`,
 `out_of_scope`, `blocked`, `only_own_data`, `personal_error`, `cannot_calculate`. Every text the
 website shows comes from `config.yaml` and appears in the generated site guide; tests fail if the
@@ -204,20 +204,20 @@ Rules for judged runs: judge from a different model family than the answering mo
 temperature 0, reasoning before the score. Re-run 11 and 12 after any change to auth, tools or the
 router.
 
-## Production requirements (on-prem)
+## Production requirements (at a bank)
 
 Everything above applies unchanged. A production deployment at a bank also needs:
 
 | Area | Requirement |
 |---|---|
 | Identity | The bank's identity provider, with MFA as the bank already applies it; the customer identifier mapped into the token |
-| Data residency | No question, document, account data, log or model call leaves the bank's network |
+| Data location | As the chosen [deployment setup](deployment/README.md) allows: on-prem, nothing leaves the bank's network; hybrid, only what the AI model is sent (never account figures); cloud, the bank's own cloud account (account figures in memory only, never stored or logged) |
 | Account data | A read-only adapter with the account-system contract above, over the bank's approved interfaces; metrics 11 and 12 re-run against it |
-| Availability | At least two instances of each service and two model servers; no single point of failure (targets set with the bank) |
+| Availability | At least two instances of each service; on-prem, two model servers; hybrid and cloud, a fallback model; no single point of failure (targets set with the bank) |
 | Capacity | Sized and load-tested for the bank's busiest hour |
 | Logging and audit | Logs and traces in the bank's tools, with no personal figures; retention per the bank's policy |
 | Knowledge content | Owners and a review cycle for the bank's documents; expired documents superseded |
-| Quality | The full eval suite re-run on the bank's model, hardware and documents, plus bank-specific questions |
+| Quality | The full eval suite and the Filipino test re-run on the bank's chosen model and documents, plus bank-specific questions; reranker on and evaluated |
 | Security review | Vulnerability assessment / penetration test, privacy and model-risk review signed off |
 
-Details and the plan: [on-prem.md](on-prem.md).
+Details and the plan per setup (on-prem, hybrid, cloud): [deployment/README.md](deployment/README.md).

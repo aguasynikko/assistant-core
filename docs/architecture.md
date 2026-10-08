@@ -2,8 +2,8 @@
 
 How the AI customer assistant is built today: the demo stack that runs with Docker Compose on a
 laptop. The client demo runs on that laptop (Phase 6 hosting was skipped on 2026-10-08). What the assistant must *do* is in
-[spec.md](spec.md); why and by when is in [goals.md](goals.md); how this moves into a bank's data
-centre is in [on-prem.md](on-prem.md). Terms follow [GLOSSARY.md](../GLOSSARY.md); decisions are in
+[spec.md](spec.md); why and by when is in [goals.md](goals.md); how it runs at a bank (on-prem,
+hybrid or cloud) is in [deployment/](deployment/README.md). Terms follow [GLOSSARY.md](../GLOSSARY.md); decisions are in
 [adr/](adr/).
 
 ## Components
@@ -298,9 +298,12 @@ The website pages (`/products/<slug>`, `/help/<slug>`) are rendered from the sam
 All settings come from environment variables; `.env.example` is the full list with comments.
 Secrets live only in `.env` (rule 8).
 
-## Moving on-prem
+## Deployment setups
 
-The same containers run at a bank with different settings: Groq → vLLM on the bank's GPUs
-(`hosted_vllm/…` in `LLM_*`), Keycloak → the bank's identity provider, account-service → a
-read-only adapter to core banking, Langfuse Cloud → self-hosted or the bank's monitoring. Details
-in [on-prem.md](on-prem.md).
+The same containers run at a bank in one of three setups, with different settings: **on-prem**
+(Groq → an open-weight model on the bank's GPUs via vLLM), **hybrid** (assistant on bank servers,
+Groq → a cloud AI service such as AWS Bedrock or Azure AI Foundry) or **cloud** (the whole assistant
+in the bank's cloud account). In all three: Keycloak → the bank's identity provider, account-service
+→ a read-only adapter to core banking, Langfuse Cloud → self-hosted or the bank's monitoring; the
+LLM is the bank's choice (gpt-oss is the demo's model only), embeddings and reranker stay bge-m3 +
+bge-reranker-v2-m3. Architecture, stack and costs per setup: [deployment/README.md](deployment/README.md).

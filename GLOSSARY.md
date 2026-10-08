@@ -57,3 +57,17 @@ _Avoid_: Ticket
 **Helpdesk**:
 The system where staff receive and work tickets (for example Freshdesk).
 _Avoid_: ITSM (that is for employees' IT requests), ticketing tool
+
+## Deployment
+
+**On-prem setup**:
+The way of running the assistant where every part, including the AI models, runs on the tenant's own servers, so nothing leaves its data centre.
+_Avoid_: Local, self-hosted
+
+**Hybrid setup**:
+The way of running the assistant where it runs on the tenant's own servers and only the AI model is used as a cloud service.
+_Avoid_: Hybrid cloud (when the whole assistant is in the cloud), cloud AI
+
+**Cloud setup**:
+The way of running the assistant where the whole assistant runs in the tenant's own cloud account, while the tenant's core systems stay where they are.
+_Avoid_: SaaS, hosted (the tenant owns the cloud account, not MTC)
