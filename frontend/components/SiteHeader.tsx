@@ -9,7 +9,7 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
     { key: "banking", label: "Online banking", href: "/dashboard" },
   ];
   const tab = (key: string) =>
-    `border-b-2 transition-colors ${active === key ? "border-primary-accent text-primary" : "border-transparent text-foreground/75 hover:text-primary"}`;
+    `border-b-2 transition-colors ${active === key ? "border-brand-accent text-primary" : "border-transparent text-foreground/75 hover:text-primary"}`;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-white">

@@ -21,7 +21,7 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
   if (!banners.length) return null;
   const b = banners[i];
   const go = (d: number) => setI((x) => (x + d + banners.length) % banners.length);
-  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-primary-accent px-5 py-2.5 font-semibold text-foreground hover:brightness-95";
+  const cta = "inline-flex items-center gap-2 rounded-[4px] bg-brand-accent px-5 py-2.5 font-semibold text-foreground hover:brightness-95";
 
   return (
     <section
@@ -55,7 +55,7 @@ export default function HeroCarousel({ banners }: { banners: Tenant["banners"] }
                   onClick={() => setI(j)}
                   aria-label={`Highlight ${j + 1} of ${banners.length}`}
                   aria-current={j === i}
-                  className={`h-1 w-7 ${j === i ? "bg-primary-accent" : "bg-primary-foreground/30 hover:bg-primary-foreground/50"}`}
+                  className={`h-1 w-7 ${j === i ? "bg-brand-accent" : "bg-primary-foreground/30 hover:bg-primary-foreground/50"}`}
                 />
               ))}
             </div>

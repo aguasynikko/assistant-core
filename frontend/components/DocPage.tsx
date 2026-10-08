@@ -51,7 +51,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
                 Ask the assistant about this page
               </OpenChatButton>
             </div>
-            <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-primary-accent bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+            <p className="mt-5 flex max-w-3xl gap-2 border-l-[3px] border-brand-accent bg-muted px-3 py-2 text-[13px] text-muted-foreground">
               <InfoIcon className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
             </p>
           </div>
@@ -77,7 +77,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
                   <div className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">On this page</div>
                   <ul className="mt-3 space-y-2.5 border-l border-border text-sm">
                     {toc.map((t) => (
-                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-primary-accent hover:text-primary">{t.text}</a></li>
+                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-brand-accent hover:text-primary">{t.text}</a></li>
                     ))}
                   </ul>
                 </div>

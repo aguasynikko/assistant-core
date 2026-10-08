@@ -218,7 +218,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl shadow-black/25 sm:bottom-5 sm:right-5 sm:h-[640px] sm:max-h-[88vh] sm:w-[400px] sm:rounded-[8px] sm:border sm:border-border"
     >
       {/* Header */}
-      <div className="border-b-[3px] border-primary-accent bg-primary px-4 py-3 text-primary-foreground">
+      <div className="border-b-[3px] border-brand-accent bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
           <ChatIcon className="h-6 w-6 shrink-0" />
           <div className="min-w-0 flex-1">
