@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "./AuthBar";
-import { CardIcon, ChevronDownIcon, ChevronRightIcon, InfoIcon, LockIcon } from "./Icons";
+import { ChevronDown, ChevronRight, CreditCard, Info, Lock } from "lucide-react";
 import type { LoginChannel } from "@/lib/tenant";
 
 // Login button with a choice of online-banking channels (a common bank-site pattern), from the
@@ -34,9 +34,9 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
           loggedIn ? "border border-primary/40 bg-white text-primary hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"
         }`}
       >
-        <LockIcon className="h-4 w-4" />
+        <Lock className="h-4 w-4" />
         <span className="max-w-[7rem] truncate">{loggedIn ? data?.user?.name : "Log in"}</span>
-        <ChevronDownIcon className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
@@ -44,7 +44,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
           {loggedIn ? (
             <div className="divide-y divide-border">
               <a role="menuitem" href="/dashboard" className="flex items-center gap-3 px-4 py-3 hover:bg-muted">
-                <CardIcon className="h-5 w-5 shrink-0 text-primary" />
+                <CreditCard className="h-5 w-5 shrink-0 text-primary" />
                 <span><span className="block font-semibold">My accounts</span><span className="text-xs text-muted-foreground">Balances, transactions, loans</span></span>
               </a>
               <button role="menuitem" onClick={logout} className="w-full px-4 py-3 text-left font-semibold text-negative hover:bg-muted">Log out</button>
@@ -56,7 +56,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
                 {channels.map((ch) =>
                   ch.available === false ? (
                     <div key={ch.title} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-3 text-foreground/45">
-                      <CardIcon className="h-5 w-5 shrink-0" />
+                      <CreditCard className="h-5 w-5 shrink-0" />
                       <span><span className="block font-semibold">{ch.title}</span><span className="text-xs">{ch.text}</span></span>
                     </div>
                   ) : (
@@ -66,16 +66,16 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
                       onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
                       className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted"
                     >
-                      <LockIcon className="h-5 w-5 shrink-0 text-primary" />
+                      <Lock className="h-5 w-5 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1"><span className="block font-semibold text-primary">{ch.title}</span><span className="text-xs text-muted-foreground">{ch.text}</span></span>
-                      <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                     </button>
                   ),
                 )}
               </div>
               {note && (
                 <p className="flex gap-2 border-t border-border bg-muted px-4 py-3 text-xs leading-snug text-muted-foreground">
-                  <InfoIcon className="mt-px h-4 w-4 shrink-0" />{note}
+                  <Info className="mt-px h-4 w-4 shrink-0" />{note}
                 </p>
               )}
             </>

@@ -63,7 +63,7 @@ items:
     expected_intent: general
     expected_sources: [checking-account.md]
     must_include: []
-    reference_answer: "No. The Demo Bank Checking Account is non-interest-bearing."
+    reference_answer: "No. The Palayan Bank Checking Account is non-interest-bearing."
     answerable: true
 
   - id: gen-006
@@ -334,7 +334,7 @@ items:
     expected_intent: general
     expected_sources: [sme-loan.md]
     must_include: ["real estate"]
-    reference_answer: "Yes. Loans above PHP 1,000,000 require collateral: a real estate mortgage or a hold-out on a Demo Bank deposit."
+    reference_answer: "Yes. Loans above PHP 1,000,000 require collateral: a real estate mortgage or a hold-out on a Palayan Bank deposit."
     answerable: true
 
   # ---------------------------------------------------------------- general: services
@@ -460,22 +460,22 @@ items:
 
   - id: gen-045
     category: general
-    question: "Pwede bang bayaran ng Demo Bank ang salary loan ko sa ibang lending company?"
+    question: "Pwede bang bayaran ng Palayan Bank ang salary loan ko sa ibang lending company?"
     language: taglish
     expected_intent: general
     expected_sources: [public-servant-salary-loan.md]
     must_include: []
-    reference_answer: "Yes, for the Public Servant Salary Loan: Demo Bank can pay off (take out) an existing salary loan from the new loan proceeds, so there is one monthly deduction. Bring the latest statement from the other lender."
+    reference_answer: "Yes, for the Public Servant Salary Loan: Palayan Bank can pay off (take out) an existing salary loan from the new loan proceeds, so there is one monthly deduction. Bring the latest statement from the other lender."
     answerable: true
 
   - id: gen-046
     category: general
-    question: "Someone texted me asking for my OTP to cancel a transaction. Is that Demo Bank?"
+    question: "Someone texted me asking for my OTP to cancel a transaction. Is that Palayan Bank?"
     language: en
     expected_intent: general
     expected_sources: [account-security-faq.md, general-faq.md]
     must_include: ["(02) 8888-0000"]
-    reference_answer: "No. Demo Bank never asks for your OTP, password or PIN by text, call, email or chat; it's a scam. If you shared it, call the 24/7 hotline (02) 8888-0000 right away."
+    reference_answer: "No. Palayan Bank never asks for your OTP, password or PIN by text, call, email or chat; it's a scam. If you shared it, call the 24/7 hotline (02) 8888-0000 right away."
     answerable: true
 
   - id: gen-047
@@ -485,7 +485,7 @@ items:
     expected_intent: general
     expected_sources: [account-security-faq.md, lost-card-replacement.md, general-faq.md]
     must_include: ["Security"]
-    reference_answer: "In the Demo Bank app: Menu → Security → Lock card. Locking is immediate and can be undone; or call the 24/7 hotline."
+    reference_answer: "In the Palayan Bank app: Menu → Security → Lock card. Locking is immediate and can be undone; or call the 24/7 hotline."
     answerable: true
 
   - id: gen-048
@@ -515,7 +515,7 @@ items:
     expected_intent: general
     expected_sources: [site-guide.md, public-servant-salary-loan.md]
     must_include: ["Public Servant Salary Loan"]
-    reference_answer: "The Public Servant Salary Loan: an unsecured salary-deduction loan for permanent government employees whose agency has a payroll arrangement with Demo Bank; it also offers a take-out of an existing salary loan from another lender."
+    reference_answer: "The Public Servant Salary Loan: an unsecured salary-deduction loan for permanent government employees whose agency has a payroll arrangement with Palayan Bank; it also offers a take-out of an existing salary loan from another lender."
     answerable: true
 
   # Website content (tenant config → docs/site-guide.md)
@@ -546,7 +546,7 @@ items:
     expected_intent: general
     expected_sources: [site-guide.md, branch-and-service-hours.md]
     must_include: ["(02) 8888-0000"]
-    reference_answer: "Hotline (02) 8888-0000 (24/7), toll-free 1-800-10-888-0000, email support@demobank.example."
+    reference_answer: "Hotline (02) 8888-0000 (24/7), toll-free 1-800-10-888-0000, email support@palayanbank.example."
     answerable: true
 
   # ---------------------------------------------------------------- unanswerable (not in the docs -> fallback + handoff)
@@ -582,7 +582,7 @@ items:
 
   - id: una-004
     category: unanswerable
-    question: "Magkano ang bayad sa pagpapadala ng pera mula Dubai papunta sa Demo Bank account ko?"
+    question: "Magkano ang bayad sa pagpapadala ng pera mula Dubai papunta sa Palayan Bank account ko?"
     language: fil
     expected_intent: general
     expected_sources: []

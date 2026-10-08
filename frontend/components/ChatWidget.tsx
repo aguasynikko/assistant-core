@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
-import { ChevronRight, FileText, Headset, Lock, Mail, MessageSquare, Phone, RotateCcw, Send, X } from "lucide-react";
+import { ChevronRight, FileText, Headset, Lock, Mail, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { citationHref } from "@/lib/content";
 import type { Tenant } from "@/lib/tenant";
@@ -392,7 +392,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             aria-label="Send"
             className="grid w-11 shrink-0 place-items-center rounded-[4px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-35"
           >
-            <Send aria-hidden className="size-4" />
+            <SendHorizontal aria-hidden className="size-4" />
           </button>
         </div>
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>

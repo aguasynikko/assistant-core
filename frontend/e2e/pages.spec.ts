@@ -64,7 +64,7 @@ test("Assistant: screen readers hear 'Typing…' then the answer once; New chat 
   await expect(dialog.getByRole("article", { name: "You" })).toHaveCount(0);
 });
 
-test.fixme("focus ring is at least 3:1 against its background — on in #11", async ({ page }) => {
+test("focus ring is at least 3:1 against its background", async ({ page }) => {
   await page.goto("/");
   await withContrast(page);
   // Tab through the first links and buttons of the page; each focus indicator must stand out.

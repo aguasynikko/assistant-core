@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatIcon } from "./Icons";
+import { MessageSquare } from "lucide-react";
 
 export const OPEN_CHAT_EVENT = "assistant:open-chat";
 
@@ -17,7 +17,7 @@ export default function OpenChatButton({ className, children, ask, icon = true }
 }) {
   return (
     <button onClick={() => openChat(ask)} className={className}>
-      {icon && <ChatIcon className="h-5 w-5" />}
+      {icon && <MessageSquare className="h-5 w-5" />}
       {children}
     </button>
   );

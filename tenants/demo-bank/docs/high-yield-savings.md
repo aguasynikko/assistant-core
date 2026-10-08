@@ -2,11 +2,11 @@
 
 Effective date: July 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Overview
 
-The Demo Bank Plus Savings Account is a high-yield peso savings account for customers who want a higher interest rate on larger balances while keeping their money accessible. It earns tiered interest based on the monthly average daily balance (ADB).
+The Palayan Bank Plus Savings Account is a high-yield peso savings account for customers who want a higher interest rate on larger balances while keeping their money accessible. It earns tiered interest based on the monthly average daily balance (ADB).
 
 ## Initial deposit and maintaining balance
 
@@ -33,7 +33,7 @@ The rate applies to the **entire ADB** based on the tier the balance falls into.
 
 - The first **4 withdrawals per calendar month** are free (branch or ATM).
 - Each withdrawal after the fourth costs **PHP 200**.
-- Transfers to your own Demo Bank accounts through the app count as withdrawals.
+- Transfers to your own Palayan Bank accounts through the app count as withdrawals.
 
 ## Features
 
@@ -43,7 +43,7 @@ The rate applies to the **entire ADB** based on the tier the balance falls into.
 
 ## How to open
 
-The Plus Savings Account can be opened **at any Demo Bank branch only** (not through the app). Bring one valid primary ID and your initial deposit of PHP 50,000. See *Account Opening Requirements (Individual)* for the full list.
+The Plus Savings Account can be opened **at any Palayan Bank branch only** (not through the app). Bring one valid primary ID and your initial deposit of PHP 50,000. See *Account Opening Requirements (Individual)* for the full list.
 
 ## Plus Savings or Time Deposit?
 

@@ -12,6 +12,8 @@ from app.content import ContentCatalog, html_blocks, markdown_blocks
 from app.content_api import router
 
 REAL_TENANTS = Path(__file__).resolve().parents[2] / "tenants"
+# Palayan Bank (green, the demo) and the navy/gold Demo Bank kept for the rebrand screenshot.
+TENANTS = ["demo-bank", "demo-bank-navy"]
 
 MD = """# Title
 
@@ -135,11 +137,12 @@ def test_real_pdf_download():
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:4] == b"%PDF"
 
 
-def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves():
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_every_card_banner_and_utility_link_in_the_tenant_config_resolves(tenant_id):
     """No dead links: cards point at listed docs (and existing sections), links at real pages."""
     from app.tenants import load_tenant
-    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
-    catalog = ContentCatalog(str(REAL_TENANTS), "demo-bank")
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    catalog = ContentCatalog(str(REAL_TENANTS), tenant_id)
     for seg in tenant.segments:
         for card in seg["products"]:
             slug = Path(card["doc"]).stem
@@ -180,31 +183,34 @@ def _website_texts(value, key=None):
         yield key, value
 
 
-def test_site_guide_is_up_to_date():
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_site_guide_is_up_to_date(tenant_id):
     """docs/site-guide.md is generated from config.yaml; regenerate after editing the config."""
     from app.site_guide import FILE, render
     from app.tenants import load_tenant
-    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
-    on_disk = (REAL_TENANTS / "demo-bank" / "docs" / FILE).read_text(encoding="utf-8")
-    assert on_disk == render(tenant, ContentCatalog(str(REAL_TENANTS), "demo-bank")), \
-        "run: cd backend && python -m app.site_guide --tenant demo-bank (then re-run ingestion)"
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    on_disk = (REAL_TENANTS / tenant_id / "docs" / FILE).read_text(encoding="utf-8")
+    assert on_disk == render(tenant, ContentCatalog(str(REAL_TENANTS), tenant_id)), \
+        f"run: cd backend && python -m app.site_guide --tenant {tenant_id} (then re-run ingestion)"
 
 
-def test_every_text_the_website_shows_from_the_config_is_in_the_knowledge_base():
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_every_text_the_website_shows_from_the_config_is_in_the_knowledge_base(tenant_id):
     """A new config field shown on the site must be added to the site guide (or to _NOT_CONTENT)."""
     from app.site_guide import FILE, render
     from app.tenants import load_tenant
-    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
-    guide = render(tenant, ContentCatalog(str(REAL_TENANTS), "demo-bank"))
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    guide = render(tenant, ContentCatalog(str(REAL_TENANTS), tenant_id))
     missing = [(k, v) for k, v in _website_texts(tenant.public()) if v.strip() not in guide]
     assert not missing, missing
 
 
-def test_site_guide_lists_every_card_under_its_customer_group():
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_site_guide_lists_every_card_under_its_customer_group(tenant_id):
     from app.site_guide import FILE
     from app.tenants import load_tenant
-    tenant = load_tenant(str(REAL_TENANTS), "demo-bank")
-    guide = (REAL_TENANTS / "demo-bank" / "docs" / FILE).read_text(encoding="utf-8")
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    guide = (REAL_TENANTS / tenant_id / "docs" / FILE).read_text(encoding="utf-8")
     sections = {part.split("\n", 1)[0].split(":")[0].strip(): part for part in guide.split("\n## ")[1:]}
     for seg in tenant.segments:
         assert seg["label"] in sections, seg["label"]

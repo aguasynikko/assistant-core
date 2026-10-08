@@ -2,11 +2,11 @@
 
 Effective date: July 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Overview
 
-A Demo Bank Time Deposit lets you place money for a fixed term at a fixed interest rate. Your rate is locked in for the whole term, and interest is paid when the deposit matures.
+A Palayan Bank Time Deposit lets you place money for a fixed term at a fixed interest rate. Your rate is locked in for the whole term, and interest is paid when the deposit matures.
 
 ## Minimum placement and terms
 
@@ -32,8 +32,8 @@ A Demo Bank Time Deposit lets you place money for a fixed term at a fixed intere
 When you open the time deposit, choose one of:
 
 1. **Auto-roll principal and interest** — the full amount is placed again for the same term at the rate prevailing on the maturity date.
-2. **Auto-roll principal only** — interest is credited to your Demo Bank savings or checking account.
-3. **Credit to account** — principal and interest are credited to your Demo Bank savings or checking account.
+2. **Auto-roll principal only** — interest is credited to your Palayan Bank savings or checking account.
+3. **Credit to account** — principal and interest are credited to your Palayan Bank savings or checking account.
 
 ## Early withdrawal (pre-termination)
 
@@ -45,4 +45,4 @@ You may withdraw a time deposit before maturity, but:
 
 ## How to open
 
-Time deposits are opened at any branch, or through online banking if you already have a Demo Bank savings or checking account to fund it. A Certificate of Time Deposit (branch) or electronic confirmation (online) is issued as proof of placement. See *Account Opening Requirements (Individual)* if you are a new customer.
+Time deposits are opened at any branch, or through online banking if you already have a Palayan Bank savings or checking account to fund it. A Certificate of Time Deposit (branch) or electronic confirmation (online) is issued as proof of placement. See *Account Opening Requirements (Individual)* if you are a new customer.
