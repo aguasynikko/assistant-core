@@ -21,7 +21,7 @@ export default function NavSheet({ tabs, utility, active }: { tabs: Link[]; util
               key={t.key}
               href={t.href}
               aria-current={active === t.key ? "page" : undefined}
-              className="border-l-[3px] border-transparent px-5 py-3.5 text-foreground hover:bg-muted aria-[current=page]:border-brand-accent aria-[current=page]:text-primary"
+              className="px-5 py-3.5 text-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-bold aria-[current=page]:text-primary"
             >
               {t.label}
             </a>

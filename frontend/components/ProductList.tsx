@@ -15,22 +15,22 @@ export default function ProductList({ products, docs }: { products: Product[]; d
         return (
           <li key={p.title} className="row-card flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-5 sm:px-6">
             <div className="min-w-0 grow-[999] basis-0" style={{ minInlineSize: "min(100%, 22rem)" }}>
-              <h3 className="text-lg font-semibold">
+              <h3 className="font-heading text-xl font-semibold">
                 <a href={href} className="row-link text-foreground">{p.title}</a>
               </h3>
               <p className="text-[15px] leading-relaxed text-muted-foreground">{p.text}</p>
               {p.for_whom && (
-                <p className="mbs-1 text-[15px]"><span className="font-semibold">For: </span>{p.for_whom}</p>
+                <p className="mbs-1 text-[15px] text-foreground/85"><span className="text-muted-foreground">For: </span>{p.for_whom}</p>
               )}
             </div>
             {figure && (
-              <dl className="grow basis-48 border-s-2 border-brand-accent ps-4">
+              <dl className="grow basis-48">
                 <dt className="text-[13px] text-muted-foreground">{figure.label}</dt>
-                <dd className="num text-xl font-semibold text-primary">{figure.value}</dd>
+                <dd className="num font-heading text-2xl font-semibold text-primary">{figure.value}</dd>
               </dl>
             )}
             <span aria-hidden className="row-more inline-flex items-center gap-1 text-sm font-semibold text-primary">
-              View details <ChevronRight className="size-4" />
+              View details <ChevronRight className="nudge size-4" />
             </span>
           </li>
         );

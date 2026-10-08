@@ -1,16 +1,16 @@
 import { Mail, Phone } from "lucide-react";
 import type { Tenant } from "@/lib/tenant";
 
-// Footer: bank, customer groups, customer care and security note — all from the tenant config.
+// Footer: bank, customer groups and customer care, from the tenant config. The security notice
+// lives in the home page's notice bar, not here.
 export default function SiteFooter({ tenant }: { tenant: Tenant }) {
   const support = tenant.support ?? {};
-  const heading = "text-[13px] font-semibold uppercase tracking-wide text-primary-foreground";
+  const heading = "font-heading text-base font-semibold text-primary-foreground";
   return (
-    <footer id="contact" className="scroll-mt-24 border-t-[3px] border-brand-accent bg-primary text-[15px] text-primary-foreground/80">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+    <footer id="contact" className="scroll-mt-24 bg-primary text-[15px] text-primary-foreground/80">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
         <div className="min-w-0">
-          <div className="text-lg font-semibold text-primary-foreground">{tenant.name}</div>
-          {tenant.hero?.text && <p className="mt-1.5 text-primary-foreground/70">{tenant.hero.text}</p>}
+          <div className="font-heading text-xl font-semibold text-primary-foreground">{tenant.name}</div>
         </div>
         <nav aria-label="Customer groups" className="min-w-0">
           <div className={heading}>Banking for</div>
@@ -22,22 +22,16 @@ export default function SiteFooter({ tenant }: { tenant: Tenant }) {
           </ul>
         </nav>
         <div className="min-w-0">
-          <div className={heading}>Customer care{support.hours ? ` · ${support.hours}` : ""}</div>
+          <div className={heading}>Customer care{support.hours ? `, ${support.hours}` : ""}</div>
           <ul className="num mt-3 space-y-1.5">
             {support.hotline && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" />Hotline {support.hotline}</li>}
             {support.toll_free && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" />Toll-free {support.toll_free}</li>}
             {support.email && <li className="flex min-w-0 items-center gap-2"><Mail className="h-4 w-4 shrink-0" /><span className="break-all">{support.email}</span></li>}
           </ul>
         </div>
-        {tenant.security?.footer && (
-          <div className="min-w-0">
-            <div className={heading}>Security</div>
-            <p className="mt-3 leading-relaxed">{tenant.security.footer}</p>
-          </div>
-        )}
       </div>
       <div className="border-t border-primary-foreground/15">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-[13px] text-primary-foreground/60">{tenant.disclaimer}</p>
+        <p className="mx-auto max-w-6xl px-4 py-4 text-[13px] text-primary-foreground/70">{tenant.disclaimer}</p>
       </div>
     </footer>
   );

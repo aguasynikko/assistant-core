@@ -48,7 +48,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Brand accent: decoration only (bars, underlines, icons) — too light to carry or sit behind text. */
+  /* Brand accent: decoration only (the active tab underline and the logo mark) - too light to carry or sit behind text. */
   --color-brand-accent: var(--brand-accent);
   --color-positive: #1d6b44;    /* credits, current */
   --color-negative: var(--destructive); /* past due, errors */
@@ -98,7 +98,7 @@
   .row-card:hover :is(.row-link, .row-more) { color: var(--primary); text-decoration: underline; }
 }
 
-/* Motion: four uses only, each explaining a change — the Assistant drawer (sheet.tsx), a new message
+/* Motion: four uses only, each explaining a change - the Assistant drawer (sheet.tsx), a new message
    appearing, a menu or "On this page" opening, and the cited section a Source link opened. Transform
    and opacity, 150–250 ms, decelerating; all off under prefers-reduced-motion (below). */
 :root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
@@ -125,8 +125,26 @@ details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
 @keyframes source-in { from { opacity: 0; } }
 @keyframes source-settle { to { opacity: 0.4; } }
 
-/* Amounts and dates line up in columns. */
-.num { font-variant-numeric: tabular-nums; }
+/* Amounts and dates line up in columns, with lining figures so they sit on the baseline. */
+.num { font-variant-numeric: lining-nums tabular-nums; }
+
+/* The bank's own mark (the tenant logo, cropped to its left-hand square) as a tone-on-tone shape on a
+   primary-coloured band. Decoration only: the real logo sits in the header. */
+.hero-mark {
+  background: color-mix(in oklab, var(--brand-primary) 92%, white);
+  -webkit-mask: url(/logo) left center / auto 100% no-repeat;
+  mask: url(/logo) left center / auto 100% no-repeat;
+}
+
+/* Tactile feedback: buttons sink 1px when pressed; arrows nudge when their row or tile is hovered.
+   Transform only, off under reduced motion (below). */
+.press, button { transition: transform 150ms var(--ease-out); }
+.press:active, button:not(:disabled):active { transform: translateY(1px); }
+.nudge { transition: transform 200ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .row-card:hover .nudge, .tile:hover .nudge { transform: translateX(3px); }
+  .tile-primary:hover { background: color-mix(in oklab, var(--brand-primary) 94%, white); }
+}
 
 /* Chat typing indicator. */
 @keyframes blink {
@@ -140,6 +158,7 @@ details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .typing span { animation: none; opacity: 0.6; }
+  .press, button, .nudge { transition: none; }
   /* Sheets, menus, messages and the cited section appear without moving or fading. */
   [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="dropdown-menu-content"],
   .msg-in, details[open] > :not(summary), .source-target:target::before { transition: none; animation: none; }

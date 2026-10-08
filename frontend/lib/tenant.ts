@@ -5,7 +5,7 @@ import { BACKEND_URL } from "./config";
 export type Product = { title: string; text: string; for_whom?: string; doc: string; section?: string };
 /** A dated notice on the home page: links to a page (`href`) or opens the assistant with a question (`ask`). */
 export type Announcement = { date: string; title: string; text: string; ask?: string; href?: string };
-export type Task = { label: string; text: string; href: string };
+export type Task = { icon?: string; label: string; text: string; href: string };
 export type Segment = { id: string; label: string; title: string; blurb: string; audience?: string; products: Product[] };
 export type LoginChannel = { title: string; text: string; available?: boolean };
 
@@ -22,7 +22,7 @@ export type Tenant = {
   languages: string[];
   default_language: string;
   disclaimer: string;
-  hero: { title?: string; text?: string };
+  hero: { title?: string; text?: string; cta?: { label: string; href: string }; more?: { label: string; href: string } };
   /** Label of every button that opens the assistant. */
   assistant_label: string;
   utility_links: { label: string; href: string }[];

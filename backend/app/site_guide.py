@@ -86,14 +86,14 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
         n = len(seg["products"])
         out += [f"## {seg['label']}: What products does {name} offer for {audience}?", "",
                 f"{seg['title']}. {seg['blurb']} {name} has {n} product{'' if n == 1 else 's'} for {audience}:", ""]
-        out += [f"- **{c['title']}** — {c['text']}{_card_source(c, catalog)}" for c in seg["products"]]
+        out += [f"- **{c['title']}** - {c['text']}{_card_source(c, catalog)}" for c in seg["products"]]
         out.append("")
 
     if tenant.announcements:
         out += [f"## Announcements: What are the latest announcements from {name}?", ""]
         for a in tenant.announcements:
             d = date.fromisoformat(a["date"])
-            out.append(f"- {d:%B} {d.day}, {d.year}: **{a['title']}** — {a['text']}")
+            out.append(f"- {d:%B} {d.day}, {d.year}: **{a['title']}** - {a['text']}")
         out.append("")
 
     if tenant.login_channels or tenant.login_note:
@@ -102,7 +102,7 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
             out += [tenant.login_note, ""]
         for ch in tenant.login_channels:
             status = "" if ch.get("available", True) else " (not available)"
-            out.append(f"- **{ch['title']}**{status} — {ch['text']}")
+            out.append(f"- **{ch['title']}**{status} - {ch['text']}")
         out.append("")
 
     if tenant.greeting_en:
@@ -121,10 +121,10 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
                 f"**{sec['title']}.** {sec.get('text', '')}", ""]
         if sec.get("footer"):
             out += [sec["footer"], ""]
-        out += [f"- **{l['label']}** — see {_page_name(l['href'], tenant, catalog)}." for l in sec.get("links", [])]
+        out += [f"- **{l['label']}** - see {_page_name(l['href'], tenant, catalog)}." for l in sec.get("links", [])]
         if tenant.support.get("hotline"):   # where to report it, so security answers include a number
             hours = f" ({tenant.support['hours']})" if tenant.support.get("hours") else ""
-            out.append(f"- **Hotline** — {tenant.support['hotline']}{hours}")
+            out.append(f"- **Hotline** - {tenant.support['hotline']}{hours}")
         out.append("")
 
     sup = tenant.support
@@ -140,6 +140,7 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
         out.append("")
 
     links = [(l["label"], "", l["href"]) for l in tenant.utility_links]
+    links += [(h["label"], "", h["href"]) for h in (tenant.hero.get("cta"), tenant.hero.get("more")) if h]
     links += [(t["label"], t.get("text", ""), t["href"]) for t in tenant.tasks]
     if links:
         out += [f"## Website: Where can I find things on the {name} website?", ""]
@@ -148,7 +149,7 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
             merged[(label, href)] = merged.get((label, href)) or sub
         for (label, href), sub in merged.items():
             desc = f" ({sub})" if sub else ""
-            out.append(f"- **{label}**{desc} — opens {_page_name(href, tenant, catalog)}.")
+            out.append(f"- **{label}**{desc} - opens {_page_name(href, tenant, catalog)}.")
         out.append("")
 
     return "\n".join(out).rstrip() + "\n"
@@ -174,7 +175,7 @@ def main() -> int:
         print(f"{path} unchanged")
     else:
         path.write_text(text, encoding="utf-8", newline="\n")
-        print(f"wrote {path} — now re-run ingestion")
+        print(f"wrote {path} - now re-run ingestion")
     return 0
 
 

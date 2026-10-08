@@ -3,6 +3,7 @@ import ChatWidget from "./ChatWidget";
 import DocBlocks from "./DocBlocks";
 import { ChevronRight, FileText, Info } from "lucide-react";
 import OpenChatButton from "./OpenChatButton";
+import PageBand, { bandButton } from "./PageBand";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
 import { formatDate, getContentList, getContentPage, HELP_GROUPS, hrefFor, segmentOf, slugOf } from "@/lib/content";
@@ -35,49 +36,41 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
     .slice(0, 4);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[100dvh] flex-col">
       <SiteHeader tenant={tenant} active={segment?.id ?? (area === "help" ? "help" : undefined)} />
       <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
-        <section className="border-b border-border bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-8">
-            <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
-              <a href="/" className="hover:text-primary hover:underline">Home</a>
-              {" › "}
-              {segment ? <a href={`/${segment.id}`} className="hover:text-primary hover:underline">{segment.label}</a> : <a href="/help" className="hover:text-primary hover:underline">Help centre</a>}
-              {" › "}<span className="text-foreground">{doc.title}</span>
-            </nav>
-            <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight sm:text-[2.1rem]">{doc.title}</h1>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-              {doc.effective_date && <span className="num text-muted-foreground">Effective {formatDate(doc.effective_date)}</span>}
-              {doc.is_pdf && (
-                <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
-                  <FileText className="h-4 w-4" /> Download PDF
-                </a>
-              )}
-              <OpenChatButton
-                ask={`Can you summarize the key points of the ${doc.title}?`}
-                icon={false}
-                className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-3 py-1.5 text-[13px] font-semibold text-primary hover:border-primary"
-              >
-                {tenant.assistant_label}
-              </OpenChatButton>
-            </div>
-            <p className="mt-5 flex max-w-3xl gap-2 rounded-[4px] border border-border bg-muted px-3 py-2 text-[13px] text-muted-foreground">
-              <Info className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
-            </p>
-          </div>
-        </section>
+        <PageBand
+          crumbs={[
+            { label: "Home", href: "/" },
+            segment ? { label: segment.label, href: `/${segment.id}` } : { label: "Help centre", href: "/help" },
+            { label: doc.title },
+          ]}
+          title={doc.title}
+        >
+          {doc.effective_date && <span className="num text-primary-foreground/85">Effective {formatDate(doc.effective_date)}</span>}
+          {doc.is_pdf && (
+            <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4 decoration-primary-foreground/40 hover:decoration-primary-foreground">
+              <FileText className="h-4 w-4" /> Download PDF
+            </a>
+          )}
+          <OpenChatButton ask={`Can you summarize the key points of the ${doc.title}?`} icon={false} className={bandButton}>
+            {tenant.assistant_label}
+          </OpenChatButton>
+          <p className="flex basis-full items-start gap-2 text-[13px] text-primary-foreground/75">
+            <Info className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
+          </p>
+        </PageBand>
 
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_16rem]">
           <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8">
             {facts.length > 0 && (
-              <section aria-labelledby="key-facts-h" className="mbe-8 flex max-w-[72ch] flex-col gap-3 rounded-[4px] border border-border bg-muted px-4 py-4">
-                <h2 id="key-facts-h" className="text-base font-bold">Key facts</h2>
+              <section aria-labelledby="key-facts-h" className="mbe-8 flex max-w-[72ch] flex-col gap-3 rounded-[4px] border border-border bg-muted px-5 py-4">
+                <h2 id="key-facts-h" className="text-base font-semibold">Key facts</h2>
                 <dl className="grid gap-x-8 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
                   {facts.map((f) => (
                     <div key={f.term} className="min-w-0">
                       <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
-                      <dd className={f.num ? "num text-xl font-semibold text-primary" : "text-[15px] font-semibold"}>{f.detail}</dd>
+                      <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
                     </div>
                   ))}
                 </dl>
@@ -98,10 +91,10 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
             <div className="sticky top-28 space-y-6">
               {toc.length >= 3 && (
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">On this page</div>
+                  <div className="text-sm font-semibold text-foreground">On this page</div>
                   <ul className="mt-3 space-y-2.5 border-l border-border text-sm">
                     {toc.map((t) => (
-                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-brand-accent hover:text-primary">{t.text}</a></li>
+                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-primary hover:text-primary">{t.text}</a></li>
                     ))}
                   </ul>
                 </div>

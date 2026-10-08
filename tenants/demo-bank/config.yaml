@@ -5,9 +5,9 @@ short_name: Palayan Bank
 logo: logo.svg
 
 colors:
-  primary: "#1C4900"           # deep green — header, buttons, links, focus ring on light surfaces (10.5:1 on white)
+  primary: "#1C4900"           # deep green - header, buttons, links, focus ring on light surfaces (10.5:1 on white)
   primary_contrast: "#FFFFFF"
-  accent: "#74BC44"            # light green — decoration and focus ring on dark surfaces only, never behind or under text (2.3:1 on white)
+  accent: "#74BC44"            # light green - decoration and focus ring on dark surfaces only, never behind or under text (2.3:1 on white)
   surface: "#E8ECE5"           # green-grey page background
   text: "#1F2937"
 
@@ -34,9 +34,9 @@ app_greeting_fil: >-
 # knows what the site says. A backend test fails if that file is out of date.
 hero:
   title: Deposit accounts and loans for individuals, businesses, farmers and public servants
-  text: >-
-    Palayan Bank offers savings, checking and time deposit accounts, and housing, auto, salary,
-    business and farm loans.
+  text: Savings, checking and time deposits, plus housing, auto, salary, business and farm loans.
+  cta: {label: Log in to online banking, href: /dashboard}
+  more: {label: Browse by customer group, href: "/#products"}
 
 # Label of every button that opens the assistant (launcher and page buttons)
 assistant_label: Ask the virtual assistant
@@ -48,12 +48,11 @@ utility_links:
 
 # "What would you like to do?" list on the home page
 tasks:
-  - {label: Open a savings account, text: Requirements for individual depositors, href: "/help/account-opening-requirements"}
-  - {label: Apply for a housing loan, text: "Eligibility, requirements and rates", href: "/products/housing-loan"}
-  - {label: Apply for a farm loan, text: AgriGrow Production Loan for farmers and fisherfolk, href: "/products/agri-production-loan"}
-  - {label: Log in to online banking, text: "Balances, transactions and loan status", href: "/dashboard"}
-  - {label: Report a lost or stolen card, text: Block your card and request a replacement, href: "/help/lost-card-replacement"}
-  - {label: View fees and charges, text: Schedule of fees for deposit accounts and services, href: "/help/fee-schedule"}
+  - {icon: piggy-bank, label: Open a savings account, text: Requirements for individual depositors, href: "/help/account-opening-requirements"}
+  - {icon: house, label: Apply for a housing loan, text: "Eligibility, requirements and rates", href: "/products/housing-loan"}
+  - {icon: sprout, label: Apply for a farm loan, text: AgriGrow Production Loan for farmers and fisherfolk, href: "/products/agri-production-loan"}
+  - {icon: credit-card, label: Report a lost or stolen card, text: Block your card and request a replacement, href: "/help/lost-card-replacement"}
+  - {icon: receipt, label: View fees and charges, text: Schedule of fees for deposit accounts and services, href: "/help/fee-schedule"}
 
 # Dated notices on the home page, newest first: `href` links to a page; `ask` opens the assistant
 # with that question instead.
@@ -165,7 +164,7 @@ support:
   toll_free: "1-800-10-888-0000"
   email: support@palayanbank.example
 
-disclaimer: Sample content — not an official policy. Palayan Bank is a fictional bank.
+disclaimer: Sample content - not an official policy. Palayan Bank is a fictional bank.
 
 # Times shown to customers ("as of" on balances) use this offset.
 utc_offset_hours: 8

@@ -23,8 +23,13 @@ type Loan = {
 
 type AccountData = { accounts: Account[]; txs: Tx[]; loans: Loan[] };
 
-const peso = (v: string | number) =>
-  `₱${Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const amount = (v: string | number) => Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** "PHP 1,234.00" for running text; the Assistant and the documents use PHP too. */
+const peso = (v: string | number) => `PHP ${amount(v)}`;
+/** Currency code small beside a figure, so the figure leads. */
+const Money = ({ v }: { v: string | number }) => (
+  <span className="num whitespace-nowrap"><span className="me-1.5 text-[0.65em] font-semibold opacity-75">PHP</span>{" "}{amount(v)}</span>
+);
 
 // Times in the tenant's time zone (from config), independent of the viewer's computer.
 function inTenantZone(iso: string, t: Tenant) {
@@ -128,7 +133,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const asOf = accounts[0]?.as_of;
   const support = tenant.support ?? {};
   const callUs = support.hotline ? `call us at ${support.hotline}${support.hours ? ` (${support.hours})` : ""}` : "visit any branch";
-  const th = "h-auto px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide";
+  const th = "h-auto px-4 py-2.5 text-sm font-semibold";
   const loading = !data && !error;
   // Phones: the number and account move under the name, and Available is left out (Current stays).
   const phoneHidden = "hidden sm:table-cell";
@@ -205,20 +210,20 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
 
         {/* Summary: gap-px over a border-coloured background draws the dividers */}
         <section aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
-          <div className="bg-white px-5 py-4">
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">Total deposits</p>
-            <p className="num mt-1 text-2xl font-bold text-primary">{data ? peso(total) : "—"}</p>
+          <div className="bg-white px-5 py-5">
+            <p className="text-sm text-muted-foreground">Total deposits</p>
+            <p className="num mt-1 font-heading text-3xl font-semibold text-primary">{data ? <Money v={total} /> : "-"}</p>
           </div>
-          <div className="bg-white px-5 py-4">
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">Loan balance</p>
-            <p className="num mt-1 text-2xl font-bold">{data ? peso(owed) : "—"}</p>
+          <div className="bg-white px-5 py-5">
+            <p className="text-sm text-muted-foreground">Loan balance</p>
+            <p className="num mt-1 font-heading text-3xl font-semibold">{data ? <Money v={owed} /> : "-"}</p>
           </div>
-          <div className="bg-white px-5 py-4">
+          <div className="bg-white px-5 py-5">
             {/* The earliest payment may already be late: say so, as the past-due Alert above does. */}
-            <p className={`text-[13px] font-semibold uppercase tracking-wide ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
+            <p className={`text-sm ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
               {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
             </p>
-            <p className={`num mt-1 text-2xl font-bold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? peso(next.next_due_amount!) : "—"}</p>
+            <p className={`num mt-1 font-heading text-3xl font-semibold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
             {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
           </div>
         </section>
@@ -240,8 +245,8 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                 <TableRow key={a.account_id}>
                   <TableCell className="whitespace-normal px-4 py-3 font-semibold">{a.product_name}<span className="block text-[13px] font-normal text-muted-foreground sm:hidden">•••• {a.number_last4}</span></TableCell>
                   <TableCell className={`px-4 py-3 text-muted-foreground ${phoneHidden}`}>•••• {a.number_last4}</TableCell>
-                  <TableCell className={`px-4 py-3 text-right ${phoneHidden}`}>{peso(a.available_balance)}</TableCell>
-                  <TableCell className="px-4 py-3 text-right font-semibold">{peso(a.current_balance)}</TableCell>
+                  <TableCell className={`px-4 py-3 text-right ${phoneHidden}`}><Money v={a.available_balance} /></TableCell>
+                  <TableCell className="px-4 py-3 text-right font-semibold"><Money v={a.current_balance} /></TableCell>
                 </TableRow>
               ))}
               {loading && <TableRow><TableCell colSpan={4} className="px-4 py-5 text-muted-foreground">Loading…</TableCell></TableRow>}
@@ -273,7 +278,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                     </TableCell>
                     <TableCell className={`px-4 py-3 text-[13px] text-muted-foreground ${phoneHidden}`}>{productOf(t.account_id)} •••• {t.number_last4}</TableCell>
                     <TableCell className={`px-4 py-3 text-right font-semibold ${credit ? "text-positive" : "text-foreground"}`}>
-                      {credit ? "+" : "−"}{peso(Math.abs(Number(t.amount)))}
+                      {credit ? "+" : "−"}<Money v={Math.abs(Number(t.amount))} />
                     </TableCell>
                   </TableRow>
                 );
@@ -294,7 +299,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                   <span className="font-semibold">{loanName(l.type, docs)}</span>
                   <Badge
                     variant="outline"
-                    className={`ml-auto font-semibold uppercase tracking-wide ${l.status === "past_due" ? "border-negative/40 bg-negative/5 text-negative" : "border-positive/40 bg-positive/5 text-positive"}`}
+                    className={`ml-auto font-semibold ${l.status === "past_due" ? "border-negative/40 bg-negative/5 text-negative" : "border-positive/40 bg-positive/5 text-positive"}`}
                   >
                     {l.status === "past_due" ? "Past due" : "Current"}
                   </Badge>
@@ -302,11 +307,11 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                 <div className="num mt-0.5 text-[13px] text-muted-foreground">•••• {l.number_last4}</div>
                 <dl className="num mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <dt className="text-muted-foreground">Outstanding</dt>
-                  <dd className="text-right font-semibold">{peso(l.outstanding_balance)}</dd>
+                  <dd className="text-right font-semibold"><Money v={l.outstanding_balance} /></dd>
                   {l.next_due_date && l.next_due_amount && (
                     <>
                       <dt className="text-muted-foreground">Next payment</dt>
-                      <dd className="text-right font-semibold">{peso(l.next_due_amount)}</dd>
+                      <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
                       <dt className="text-muted-foreground">Due date</dt>
                       <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dueDate(l.next_due_date)}</dd>
                     </>

@@ -27,7 +27,7 @@ type Message = {
   failed?: string;      // the question whose answer didn't come through (offers Retry)
   streaming?: boolean;
 };
-// owner: who the chat belongs to (lib/owner.ts) — null while it was used logged out.
+// owner: who the chat belongs to (lib/owner.ts) - null while it was used logged out.
 type Stored = { sessionId: string; messages: Message[]; pending: string | null; open: boolean; owner?: OwnerKey };
 
 const FAILED = "Sorry, the answer didn't come through.";
@@ -298,7 +298,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       <>
       <span role="status" className="sr-only">{announcement}</span>
       {/* Header: the only place the assistant's name is shown. */}
-      <div className="border-b-[3px] border-brand-accent bg-primary px-4 py-3 text-primary-foreground">
+      <div className="bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
           <MessageSquare aria-hidden className="size-6 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -346,9 +346,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       <MessageScroller.Root className="relative flex min-h-0 flex-1 flex-col">
       <MessageScroller.Viewport aria-label="Conversation" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white">
       <MessageScroller.Content role="presentation" className="flex flex-col gap-5 px-4 py-4 text-[15px] leading-relaxed">
-        <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-2">
+        <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-1.5">
           <p>{greeting[0]}</p>
-          <p lang="fil" className="text-muted-foreground">{greeting[1]}</p>
+          <p lang="fil" className="text-[13px] leading-snug text-muted-foreground">{greeting[1]}</p>
         </article>
         {state.messages.length === 0 && (
           <div>
@@ -491,7 +491,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       {launcherSpacer}
       {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
       <SheetTrigger
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 border-t-[3px] border-brand-accent bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:border-l-[3px] xl:border-t-0 xl:px-2.5 xl:py-4"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:px-2.5 xl:py-4"
       >
         <MessageSquare aria-hidden className="size-5" />
         <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">{tenant.assistant_label}</span>

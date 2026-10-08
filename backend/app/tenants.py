@@ -45,7 +45,7 @@ class Tenant(BaseModel):
     enabled_tools: list[str]
     support: dict[str, str]
     disclaimer: str
-    hero: dict[str, str] = {}
+    hero: dict[str, Any] = {}
     assistant_label: str = "Ask the virtual assistant"
     utility_links: list[dict[str, str]] = []
     tasks: list[dict[str, str]] = []

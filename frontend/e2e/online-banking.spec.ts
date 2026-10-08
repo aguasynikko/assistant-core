@@ -68,7 +68,7 @@ test("narrow screens: the In-app assistant stacks below the accounts", async ({ 
   const scrolling = await page.locator("main table").evaluateAll((ts) => ts.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth).length);
   expect(scrolling, "tables scroll sideways at 375px").toBe(0);
   await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("•••• 6781").filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("₱48,340.75").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("PHP 48,340.75").filter({ visible: true })).toBeVisible();
   await expectReadable(page, 375);
   await expectReadable(page, 768);
 });
@@ -82,11 +82,11 @@ test("accounts, transactions and loans are tables with masked numbers and an 'as
   const accounts = page.getByRole("region", { name: "Deposit accounts" }).getByRole("table");
   await expect(accounts.getByRole("columnheader")).toHaveText(["Account", "Number", "Available", "Current"]);
   await expect(accounts.getByRole("row", { name: /Regular Savings/ })).toContainText("•••• 6781");
-  await expect(accounts.getByRole("row", { name: /Regular Savings/ })).toContainText("₱48,340.75");
+  await expect(accounts.getByRole("row", { name: /Regular Savings/ })).toContainText("PHP 48,340.75");
 
   const txs = page.getByRole("region", { name: "Recent transactions" }).getByRole("table");
-  await expect(txs.getByRole("row", { name: /Electric bill/ })).toContainText("−₱3,200.50");
-  await expect(txs.getByRole("row", { name: /Payroll credit/ })).toContainText("+₱25,000.00");
+  await expect(txs.getByRole("row", { name: /Electric bill/ })).toContainText("−PHP 3,200.50");
+  await expect(txs.getByRole("row", { name: /Payroll credit/ })).toContainText("+PHP 25,000.00");
 
   const loans = page.getByRole("region", { name: "Loans" });
   await expect(loans.getByText("Past due", { exact: true })).toBeVisible();
@@ -100,7 +100,7 @@ test("a past-due loan shows an alert with next steps and a link to the repayment
   await page.goto("/dashboard");
   const alert = page.locator("main").getByRole("alert").filter({ hasText: /past due/i });
   await expect(alert).toContainText("Auto Loan");
-  await expect(alert).toContainText("₱18,500.00");
+  await expect(alert).toContainText("PHP 18,500.00");
   await expect(alert).toContainText("Sep 15, 2026");
   await expect(alert).toContainText(/\(02\) 8888-0000|call/i);
   const link = alert.getByRole("link");

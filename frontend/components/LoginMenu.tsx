@@ -52,7 +52,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
         ) : (
           <>
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="border-b border-border px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">Log in to</DropdownMenuLabel>
+              <DropdownMenuLabel className="border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">Log in to</DropdownMenuLabel>
               <div className="divide-y divide-border">
                 {channels.map((ch) => (
                   <DropdownMenuItem

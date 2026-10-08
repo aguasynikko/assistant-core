@@ -11,7 +11,7 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
     { key: "banking", label: "Online banking", href: "/dashboard" },
   ];
   const tab = (key: string) =>
-    `border-b-2 transition-colors ${active === key ? "border-brand-accent text-primary" : "border-transparent text-foreground/75 hover:text-primary"}`;
+    `border-b-2 transition-colors duration-150 ${active === key ? "border-brand-accent text-primary" : "border-transparent text-foreground/75 hover:text-primary"}`;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-white">
@@ -28,7 +28,7 @@ export default function SiteHeader({ tenant, active }: { tenant: Tenant; active?
         </div>
       )}
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4">
-        <a href="/" aria-label={`${tenant.name} home`} className="min-w-0 shrink py-3">
+        <a href="/" aria-label={`${tenant.name} home`} className="min-w-0 shrink py-3.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo" alt={tenant.name} className="h-8 w-auto max-w-full sm:h-9" />
         </a>

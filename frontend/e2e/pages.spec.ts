@@ -246,14 +246,12 @@ test("page description is the bank's own text, not the demo's", async ({ page })
   expect(description).not.toMatch(/virtual assistant/i);
 });
 
-test("home: each Customer group row shows one key figure, labelled with its product — #9", async ({ page }) => {
+test("home: each Customer group tile shows one key figure, labelled with its product - #9", async ({ page }) => {
   await page.goto("/");
-  const rows = page.getByRole("region", { name: "Products by customer group" }).getByRole("listitem");
-  expect(await rows.count()).toBeGreaterThan(1);
-  for (const row of await rows.all()) {
-    await expect(row.getByRole("definition")).toHaveCount(1);
-    await expect(row.getByRole("term")).toHaveText(/\S+ · \S+/); // "<product> · <label>"
-  }
+  const region = page.getByRole("region", { name: "Products by customer group" });
+  expect(await region.getByRole("heading", { level: 3 }).count()).toBe(4);
+  await expect(region.getByRole("definition")).toHaveCount(4);
+  for (const term of await region.getByRole("term").all()) await expect(term).toHaveText(/\S+, \S+/); // "<product>, <label>"
 });
 
 // ---- #16: navigation, help centre, tables, page endings ----
