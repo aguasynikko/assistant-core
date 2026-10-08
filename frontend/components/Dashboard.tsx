@@ -212,18 +212,18 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
         <section aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
           <div className="bg-white px-5 py-5">
             <p className="text-sm text-muted-foreground">Total deposits</p>
-            <p className="num mt-1 font-heading text-3xl font-semibold text-primary">{data ? <Money v={total} /> : "-"}</p>
+            <p className="num mt-1 font-heading text-[1.65rem] font-semibold text-primary">{data ? <Money v={total} /> : "-"}</p>
           </div>
           <div className="bg-white px-5 py-5">
             <p className="text-sm text-muted-foreground">Loan balance</p>
-            <p className="num mt-1 font-heading text-3xl font-semibold">{data ? <Money v={owed} /> : "-"}</p>
+            <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
           </div>
           <div className="bg-white px-5 py-5">
             {/* The earliest payment may already be late: say so, as the past-due Alert above does. */}
             <p className={`text-sm ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
               {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
             </p>
-            <p className={`num mt-1 font-heading text-3xl font-semibold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
+            <p className={`num mt-1 font-heading text-[1.65rem] font-semibold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
             {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
           </div>
         </section>
