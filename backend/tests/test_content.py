@@ -212,13 +212,52 @@ def test_site_guide_dates_each_announcement_and_names_the_assistant_button(tenan
     assert tenant.assistant_label in guide
 
 
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_assistant_greetings_and_suggestions_are_in_english_and_filipino(tenant_id):
+    """Logged out (public site) and logged in (online banking): the bank's wording, both languages."""
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    for key in ("greeting", "app_greeting"):
+        en, fil = getattr(tenant, f"{key}_en"), getattr(tenant, f"{key}_fil")
+        assert en.strip() and fil.strip() and en != fil, key
+    for key in ("suggestions", "app_suggestions"):
+        en, fil = getattr(tenant, f"{key}_en"), getattr(tenant, f"{key}_fil")
+        assert en and fil and not set(en) & set(fil), key
+    public = tenant.public()
+    for key in ("greeting_en", "greeting_fil", "app_greeting_en", "app_greeting_fil",
+                "suggestions_en", "suggestions_fil", "app_suggestions_en", "app_suggestions_fil"):
+        assert public[key], key
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_logged_out_suggestions_are_answered_without_a_login(tenant_id):
+    """A first try from the public site gets an answer, not a login wall (no own-account questions)."""
+    from app.graph.guard import fallback_route
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    personal = [q for q in tenant.suggestions_en + tenant.suggestions_fil if fallback_route(q).intent != "general"]
+    assert not personal
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_site_guide_has_the_assistant_greetings_in_both_languages(tenant_id):
+    from app.site_guide import render
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    guide = render(tenant, ContentCatalog(str(REAL_TENANTS), tenant_id))
+    section = next(p for p in guide.split("\n## ") if p.startswith("Virtual assistant:"))
+    for greeting in (tenant.greeting_en, tenant.greeting_fil, tenant.app_greeting_en, tenant.app_greeting_fil):
+        assert greeting.strip() in section, greeting
+
+
 # ---------------------------------------------------------------- website content is in the knowledge base
 
 # Config values the website doesn't show as text, or that aren't facts: ids, links, icons,
-# colours, button labels, questions sent to the assistant, the Filipino greeting (the English
-# one carries the same content) and time zone settings.
-_NOT_CONTENT = {"tenant_id", "colors", "languages", "default_language", "suggestions", "app_suggestions",
-                "utc_offset_hours", "timezone_label", "greeting_fil",
+# colours, button labels, suggested questions sent to the assistant (questions, not facts) and
+# time zone settings.
+_NOT_CONTENT = {"tenant_id", "colors", "languages", "default_language", "suggestions_en", "suggestions_fil",
+                "app_suggestions_en", "app_suggestions_fil",
+                "utc_offset_hours", "timezone_label",
                 "id", "href", "icon", "doc", "section", "ask", "cta", "available", "audience",
                 "date"}   # announcement dates are written out in words (checked below)
 

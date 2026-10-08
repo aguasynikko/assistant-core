@@ -108,6 +108,9 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
     if tenant.greeting_en:
         out += [f"## Virtual assistant: What can the {name} virtual assistant (chatbot) do, "
                 "and which languages does it understand?", "", tenant.greeting_en, "",
+                f"Sa Filipino: {tenant.greeting_fil}", "",
+                f"After you log in (and in online banking), it says: {tenant.app_greeting_en}", "",
+                f"Sa Filipino: {tenant.app_greeting_fil}", "",
                 f"To open it, select **{tenant.assistant_label}** on any page of the website.", ""]
 
     sec = tenant.security

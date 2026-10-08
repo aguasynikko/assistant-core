@@ -34,6 +34,9 @@ class Tenant(BaseModel):
     colors: dict[str, str]
     greeting_en: str
     greeting_fil: str
+    # Logged in (online banking, or after logging in from the public site).
+    app_greeting_en: str
+    app_greeting_fil: str
     languages: list[str]
     default_language: str = "en"
     products: list[str]
@@ -49,8 +52,10 @@ class Tenant(BaseModel):
     login_channels: list[dict[str, Any]] = []
     login_note: str = ""
     segments: list[dict[str, Any]] = []
-    suggestions: list[str] = []
-    app_suggestions: list[str] = []
+    suggestions_en: list[str] = []
+    suggestions_fil: list[str] = []
+    app_suggestions_en: list[str] = []
+    app_suggestions_fil: list[str] = []
     utc_offset_hours: float = 0
     timezone_label: str = "UTC"
     messages: TenantMessages
@@ -62,10 +67,10 @@ class Tenant(BaseModel):
     def public(self) -> dict:
         """Branding safe to expose to the browser."""
         return self.model_dump(include={"tenant_id", "name", "short_name", "colors", "greeting_en",
-                                        "greeting_fil", "languages", "default_language", "disclaimer",
+                                        "greeting_fil", "app_greeting_en", "app_greeting_fil", "languages", "default_language", "disclaimer",
                                         "hero", "assistant_label", "utility_links", "tasks", "announcements", "security",
-                                        "segments", "suggestions", "support", "login_channels", "login_note",
-                                        "app_suggestions", "utc_offset_hours", "timezone_label"})
+                                        "segments", "suggestions_en", "suggestions_fil", "support", "login_channels", "login_note",
+                                        "app_suggestions_en", "app_suggestions_fil", "utc_offset_hours", "timezone_label"})
 
 
 def load_tenant(tenants_dir: str, tenant_id: str) -> Tenant:
