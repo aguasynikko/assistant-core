@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronRight, FileText, Search } from "lucide-react";
+import { openChat } from "./OpenChatButton";
 import { formatDate, HELP_GROUPS, hrefFor, type DocMeta } from "@/lib/content";
 
 // Help centre list with a search box over titles and section headings.
@@ -36,7 +37,10 @@ export default function HelpSearch({ docs }: { docs: DocMeta[] }) {
       </div>
 
       {groups.length === 0 && (
-        <p className="mt-8 text-muted-foreground">No topics match “{q}”. Try another word, or ask the assistant.</p>
+        <p className="mt-8 text-muted-foreground">
+          No topics match “{q}”. Try another word, or{" "}
+          <button onClick={() => openChat(q)} className="font-semibold text-primary underline underline-offset-2">ask the virtual assistant about “{q}”</button>.
+        </p>
       )}
 
       <div className="mt-10 flex max-w-3xl flex-col gap-10">

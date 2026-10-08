@@ -45,14 +45,14 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
           <div className="divide-y divide-border">
             <DropdownMenuItem className={item} render={<a href="/dashboard" />}>
               <CreditCard className="h-5 w-5 shrink-0 text-primary" />
-              <span><span className="block font-semibold">My accounts</span><span className="text-xs text-muted-foreground">Balances, transactions, loans</span></span>
+              <span><span className="block font-semibold">My accounts</span><span className="text-[13px] text-muted-foreground">Balances, transactions, loans</span></span>
             </DropdownMenuItem>
             <DropdownMenuItem className={`${item} font-semibold text-negative`} onClick={logout}>Log out</DropdownMenuItem>
           </div>
         ) : (
           <>
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Log in to</DropdownMenuLabel>
+              <DropdownMenuLabel className="border-b border-border px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">Log in to</DropdownMenuLabel>
               <div className="divide-y divide-border">
                 {channels.map((ch) => (
                   <DropdownMenuItem
@@ -64,7 +64,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
                     {ch.available === false ? <CreditCard className="h-5 w-5 shrink-0" /> : <Lock className="h-5 w-5 shrink-0 text-primary" />}
                     <span className="min-w-0 flex-1">
                       <span className={`block font-semibold ${ch.available === false ? "" : "text-primary"}`}>{ch.title}</span>
-                      <span className="text-xs text-muted-foreground">{ch.text}</span>
+                      <span className="text-[13px] text-muted-foreground">{ch.text}</span>
                     </span>
                     {ch.available !== false && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
                   </DropdownMenuItem>
@@ -72,7 +72,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
               </div>
             </DropdownMenuGroup>
             {note && (
-              <p className="flex gap-2 border-t border-border bg-muted px-4 py-3 text-xs leading-snug text-muted-foreground">
+              <p className="flex gap-2 border-t border-border bg-muted px-4 py-3 text-[13px] leading-snug text-muted-foreground">
                 <Info className="mt-px h-4 w-4 shrink-0" />{note}
               </p>
             )}

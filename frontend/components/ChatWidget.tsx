@@ -461,7 +461,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <p className="mt-2 text-center text-xs leading-snug text-muted-foreground">{tenant.disclaimer}</p>
+        <p className="mt-2 text-center text-[13px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
       </form>
       </>
   );
