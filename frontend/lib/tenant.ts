@@ -2,7 +2,7 @@ import { BACKEND_URL } from "./config";
 
 // Branding comes from the backend's tenant config (tenants/<id>/config.yaml), never from code.
 /** A card linking to a document in the tenant's docs/ (by file name), optionally to one section. */
-export type Product = { title: string; text: string; doc: string; section?: string };
+export type Product = { title: string; text: string; for_whom?: string; doc: string; section?: string };
 export type Banner = { title: string; text: string; cta: string; ask?: string; href?: string };
 export type Segment = { id: string; label: string; title: string; blurb: string; audience?: string; products: Product[] };
 export type Feature = { icon: string; title: string; text: string };

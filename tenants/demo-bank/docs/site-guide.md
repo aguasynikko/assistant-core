@@ -15,7 +15,7 @@ Banking for you and your family. Save, grow your money and borrow for the things
 - **Time Deposit** — Lock in a fixed rate for a fixed term. For: Savers who can set money aside for a fixed term. Minimum placement: PHP 50,000. Details: *Time Deposit*.
 - **Housing Loan** — Buy, build or renovate a home. For: Individuals buying, building or renovating a home. Loan amount: PHP 500,000 to PHP 20,000,000. Details: *Housing Loan*.
 - **Auto Loan** — Finance a brand-new or second-hand car. For: Individuals buying a car for personal use. Financing, brand-new car: 80% of the vehicle price. Details: *Auto Loan*.
-- **Salary Loan** — A personal loan for employees of accredited companies. For: Regular employees of accredited private companies. Add-on interest rate: 1.25% per month. Details: *Salary Loan*.
+- **Salary Loan** — An unsecured personal loan for tuition, medical bills or home repairs. For: Regular employees of accredited private companies. Add-on interest rate: 1.25% per month. Details: *Salary Loan*.
 
 ## Business: What products does Palayan Bank offer for small and growing businesses, sole proprietors and MSMEs?
 
@@ -30,7 +30,7 @@ Banking for farmers and fisherfolk. Credit that follows the planting and harvest
 
 - **AgriGrow Production Loan** — Seeds, fertilizer, feeds and farm labor, paid after harvest. For: Individual farmers and fisherfolk. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*.
 - **Farm Equipment Financing** — Water pumps, hand tractors and other small equipment. For: Farmers and fisherfolk buying small equipment. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*, section "Loan amount and term".
-- **Cooperative Relending** — For registered cooperatives lending to their members. For: Registered farmers' cooperatives and associations. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*, section "Who can apply".
+- **Cooperative Relending** — Funds that cooperatives lend on to their members. For: Registered farmers' cooperatives and associations. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*, section "Who can apply".
 
 ## Government: What products does Palayan Bank offer for government employees and teachers?
 

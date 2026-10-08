@@ -89,7 +89,7 @@ segments:
       - {title: Time Deposit, text: "Lock in a fixed rate for a fixed term.", for_whom: "Savers who can set money aside for a fixed term.", doc: time-deposit.md}
       - {title: Housing Loan, text: "Buy, build or renovate a home.", for_whom: "Individuals buying, building or renovating a home.", doc: housing-loan.pdf}
       - {title: Auto Loan, text: "Finance a brand-new or second-hand car.", for_whom: "Individuals buying a car for personal use.", doc: auto-loan.md}
-      - {title: Salary Loan, text: "A personal loan for employees of accredited companies.", for_whom: "Regular employees of accredited private companies.", doc: salary-loan.md}
+      - {title: Salary Loan, text: "An unsecured personal loan for tuition, medical bills or home repairs.", for_whom: "Regular employees of accredited private companies.", doc: salary-loan.md}
   - id: business
     label: Business
     title: Banking for small and growing businesses
@@ -106,7 +106,7 @@ segments:
     products:
       - {title: AgriGrow Production Loan, text: "Seeds, fertilizer, feeds and farm labor, paid after harvest.", for_whom: "Individual farmers and fisherfolk.", doc: agri-production-loan.md}
       - {title: Farm Equipment Financing, text: "Water pumps, hand tractors and other small equipment.", for_whom: "Farmers and fisherfolk buying small equipment.", doc: agri-production-loan.md, section: loan-amount-and-term}
-      - {title: Cooperative Relending, text: "For registered cooperatives lending to their members.", for_whom: "Registered farmers' cooperatives and associations.", doc: agri-production-loan.md, section: who-can-apply}
+      - {title: Cooperative Relending, text: "Funds that cooperatives lend on to their members.", for_whom: "Registered farmers' cooperatives and associations.", doc: agri-production-loan.md, section: who-can-apply}
   - id: government
     label: Government
     title: Banking for public servants

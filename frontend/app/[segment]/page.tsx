@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import ChatWidget from "@/components/ChatWidget";
 import OpenChatButton from "@/components/OpenChatButton";
-import ProductGrid from "@/components/ProductGrid";
+import ProductList from "@/components/ProductList";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { getContentList } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 // One page per customer group from the tenant config: /personal, /business, /agri, /government.
 export default async function SegmentPage({ params }: { params: Promise<{ segment: string }> }) {
   const { segment } = await params;
-  const tenant = await getTenant();
+  const [tenant, docs] = await Promise.all([getTenant(), getContentList()]);
   const s = tenant.segments.find((x) => x.id === segment);
   if (!s) notFound();
 
@@ -29,8 +30,9 @@ export default async function SegmentPage({ params }: { params: Promise<{ segmen
             </OpenChatButton>
           </div>
         </section>
-        <section aria-label={`${s.label} products`} className="mx-auto max-w-6xl px-4 py-10">
-          <ProductGrid products={s.products} />
+        <section aria-labelledby="products-h" className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10">
+          <h2 id="products-h" className="text-xl font-bold">{s.label} products</h2>
+          <ProductList products={s.products} docs={docs} />
         </section>
       </main>
       <SiteFooter tenant={tenant} />

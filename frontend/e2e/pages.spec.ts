@@ -85,7 +85,7 @@ test.fixme("launcher never covers the last content on phones — on in #12", asy
   }
 });
 
-test.fixme("no skipped heading levels — on in #14", async ({ page }) => {
+test("no skipped heading levels", async ({ page }) => {
   for (const path of Object.values(PAGES)) {
     await page.goto(path);
     const levels = await page.locator("h1, h2, h3, h4, h5, h6").evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));

@@ -12,6 +12,8 @@ export type DocMeta = {
   language: string;
   is_pdf: boolean;
   effective_date: string | null;
+  /** One figure quoted word for word from the document (docs.yaml), e.g. the rate. */
+  key_figure: { label: string; value: string } | null;
   headings?: string[];
 };
 
