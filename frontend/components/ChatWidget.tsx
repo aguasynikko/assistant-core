@@ -4,7 +4,8 @@ import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
 import { ChevronRight, FileText, Headset, Lock, Mail, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
-import { OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { createPortal } from "react-dom";
+import { ASSISTANT_DOCK_ID, OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { citationHref } from "@/lib/content";
 import type { Tenant } from "@/lib/tenant";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -68,10 +69,12 @@ function RichText({ text }: { text: string }) {
   return <>{out}</>;
 }
 
-export default function ChatWidget({ tenant, suggestions, inApp = false }: {
+export default function ChatWidget({ tenant, suggestions, inApp = false, docked = false }: {
   tenant: Tenant;
   suggestions?: string[];
   inApp?: boolean; // embedded in online banking, where the customer is normally logged in
+  /** Online banking: once logged in, show the thread in the page's dock (ASSISTANT_DOCK_ID), not a sheet. */
+  docked?: boolean;
 }) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
@@ -85,10 +88,15 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
   const inputRef = useRef<HTMLInputElement>(null);
   const newChatRef = useRef<HTMLButtonElement>(null);
   const resumed = useRef(false);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     setState(load());
   }, []);
+  // The page renders the dock only for a logged-in customer; until then this stays a sheet.
+  useEffect(() => {
+    setDock(docked && loggedIn ? document.getElementById(ASSISTANT_DOCK_ID) : null);
+  }, [docked, loggedIn]);
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
@@ -185,6 +193,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     const open = (e: Event) => {
       const question = (e as CustomEvent<{ question?: string }>).detail?.question;
       update((s) => ({ ...s, open: true }));
+      inputRef.current?.focus(); // docked: the thread is already on the page
       const { state: s, send: go, busy: waiting } = latest.current;
       if (question && s && !waiting) void go(question, s.sessionId);
     };
@@ -228,31 +237,20 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 
   const iconButton = "grid size-11 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
 
-  return (
-    <Sheet open={state.open} onOpenChange={setOpen}>
-      {launcherSpacer}
-      {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
-      <SheetTrigger
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 border-t-[3px] border-brand-accent bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:border-l-[3px] xl:border-t-0 xl:px-2.5 xl:py-4"
-      >
-        <MessageSquare aria-hidden className="size-5" />
-        <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">{tenant.assistant_label}</span>
-      </SheetTrigger>
+  // Docked, the thread sits in the page: a labelled region with a plain heading and no close button.
+  const Title = dock ? "h2" : SheetTitle;
+  const Description = dock ? "p" : SheetDescription;
 
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
-        className="overflow-hidden border-border bg-white"
-      >
+  const panel = (
+      <>
       <span role="status" className="sr-only">{announcement}</span>
       {/* Header */}
       <div className="border-b-[3px] border-brand-accent bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
           <MessageSquare aria-hidden className="size-6 shrink-0" />
           <div className="min-w-0 flex-1">
-            <SheetTitle className="truncate text-base font-semibold text-primary-foreground">{tenant.short_name} Virtual Assistant</SheetTitle>
-            <SheetDescription className="truncate text-[13px] text-primary-foreground/70">English · Filipino</SheetDescription>
+            <Title className="truncate text-base font-semibold text-primary-foreground">{tenant.short_name} Virtual Assistant</Title>
+            <Description className="truncate text-[13px] text-primary-foreground/70">English · Filipino</Description>
           </div>
           <button
             ref={newChatRef}
@@ -263,9 +261,11 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
           >
             <RotateCcw aria-hidden className="size-5" />
           </button>
-          <SheetClose title="Close" aria-label="Close chat" className={iconButton}>
-            <X aria-hidden className="size-5" />
-          </SheetClose>
+          {!dock && (
+            <SheetClose title="Close" aria-label="Close chat" className={iconButton}>
+              <X aria-hidden className="size-5" />
+            </SheetClose>
+          )}
         </div>
       </div>
       {confirmingNewChat && (
@@ -396,6 +396,39 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
         </div>
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
       </form>
+      </>
+  );
+
+  if (dock) {
+    return createPortal(
+      <aside
+        aria-label={`${tenant.short_name} Virtual Assistant`}
+        className="flex h-[36rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-white xl:h-[calc(100dvh-2rem)]"
+      >
+        {panel}
+      </aside>,
+      dock,
+    );
+  }
+
+  return (
+    <Sheet open={state.open} onOpenChange={setOpen}>
+      {launcherSpacer}
+      {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
+      <SheetTrigger
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 border-t-[3px] border-brand-accent bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:border-l-[3px] xl:border-t-0 xl:px-2.5 xl:py-4"
+      >
+        <MessageSquare aria-hidden className="size-5" />
+        <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">{tenant.assistant_label}</span>
+      </SheetTrigger>
+
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
+        className="overflow-hidden border-border bg-white"
+      >
+      {panel}
       </SheetContent>
     </Sheet>
   );

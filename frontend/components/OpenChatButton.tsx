@@ -3,6 +3,8 @@
 import { MessageSquare } from "lucide-react";
 
 export const OPEN_CHAT_EVENT = "assistant:open-chat";
+/** Element online banking provides for the docked In-app assistant (ChatWidget `docked`). */
+export const ASSISTANT_DOCK_ID = "in-app-assistant";
 
 /** Opens the chat widget; with `ask`, also sends that question. */
 export function openChat(ask?: string) {
