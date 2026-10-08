@@ -10,34 +10,34 @@ Demo Bank: Banking made simple, in English or Filipino. This guide covers what t
 
 Banking for you and your family. Save, grow your money and borrow for the things that matter. Demo Bank has 6 products for individuals and families:
 
-- **Regular Savings** — An everyday savings account with an ATM card and online banking. Details: *Regular Savings Account*.
-- **Plus Savings** — Savings that earns more as your balance grows. Details: *Plus Savings Account (High-Yield Savings)*.
-- **Time Deposit** — Lock in a fixed rate for a fixed term. Details: *Time Deposit*.
-- **Housing Loan** — Buy, build or renovate a home. Details: *Housing Loan*.
-- **Auto Loan** — Finance a brand-new or second-hand car. Details: *Auto Loan*.
-- **Salary Loan** — A personal loan for employees of accredited companies. Details: *Salary Loan*.
+- **Regular Savings** — An everyday savings account with an ATM card and online banking. For: Individuals saving every day or receiving a salary. Minimum initial deposit: PHP 2,000. Details: *Regular Savings Account*.
+- **Plus Savings** — Savings that earns more as your balance grows. For: Savers who keep larger balances. Interest rate, up to: 1.25%. Details: *Plus Savings Account (High-Yield Savings)*.
+- **Time Deposit** — Lock in a fixed rate for a fixed term. For: Savers who can set money aside for a fixed term. Minimum placement: PHP 50,000. Details: *Time Deposit*.
+- **Housing Loan** — Buy, build or renovate a home. For: Individuals buying, building or renovating a home. Loan amount: PHP 500,000 to PHP 20,000,000. Details: *Housing Loan*.
+- **Auto Loan** — Finance a brand-new or second-hand car. For: Individuals buying a car for personal use. Financing, brand-new car: 80% of the vehicle price. Details: *Auto Loan*.
+- **Salary Loan** — A personal loan for employees of accredited companies. For: Regular employees of accredited private companies. Add-on interest rate: 1.25% per month. Details: *Salary Loan*.
 
 ## Business: What products does Demo Bank offer for small and growing businesses, sole proprietors and MSMEs?
 
 Banking for small and growing businesses. Accounts and loans for sole proprietors, partnerships and MSMEs. Demo Bank has 2 products for small and growing businesses, sole proprietors and MSMEs:
 
-- **Checking Account** — Pay suppliers, bills and rent by check. Details: *Checking Account*.
-- **SME Business Loan** — Working capital and expansion financing. Details: *SME Business Loan*.
+- **Checking Account** — Pay suppliers, bills and rent by check. For: Individuals and sole proprietors who pay by check. Minimum initial deposit: PHP 10,000. Details: *Checking Account*.
+- **SME Business Loan** — Working capital and expansion financing. For: Sole proprietorships, partnerships and corporations. Loan amount: PHP 300,000 to PHP 10,000,000. Details: *SME Business Loan*.
 
 ## Agri: What products does Demo Bank offer for farmers, fisherfolk and cooperatives?
 
 Banking for farmers and fisherfolk. Credit that follows the planting and harvest cycle, with crop insurance. Demo Bank has 3 products for farmers, fisherfolk and cooperatives:
 
-- **AgriGrow Production Loan** — Seeds, fertilizer, feeds and farm labor, paid after harvest. Details: *AgriGrow Production Loan*.
-- **Farm Equipment Financing** — Water pumps, hand tractors and other small equipment. Details: *AgriGrow Production Loan*, section "Loan amount and term".
-- **Cooperative Relending** — For registered cooperatives lending to their members. Details: *AgriGrow Production Loan*, section "Who can apply".
+- **AgriGrow Production Loan** — Seeds, fertilizer, feeds and farm labor, paid after harvest. For: Individual farmers and fisherfolk. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*.
+- **Farm Equipment Financing** — Water pumps, hand tractors and other small equipment. For: Farmers and fisherfolk buying small equipment. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*, section "Loan amount and term".
+- **Cooperative Relending** — For registered cooperatives lending to their members. For: Registered farmers' cooperatives and associations. Interest rate: 6.5% per year. Details: *AgriGrow Production Loan*, section "Who can apply".
 
 ## Government: What products does Demo Bank offer for government employees and teachers?
 
 Banking for public servants. Salary loans with payroll deduction for teachers and government employees. Demo Bank has 2 products for government employees and teachers:
 
-- **Public Servant Salary Loan** — A salary-deduction loan for permanent government employees. Details: *Public Servant Salary Loan*.
-- **Salary Loan Take-out** — Move a loan from another lender into one deduction. Details: *Public Servant Salary Loan*, section "Existing loans (loan take-out)".
+- **Public Servant Salary Loan** — A salary-deduction loan for permanent government employees. For: Permanent government employees, including teachers. Add-on interest rate: 0.95% per month. Details: *Public Servant Salary Loan*.
+- **Salary Loan Take-out** — Move a loan from another lender into one deduction. For: Public servants with salary loans from other lenders. Add-on interest rate: 0.95% per month. Details: *Public Servant Salary Loan*, section "Existing loans (loan take-out)".
 
 ## Featured: What is featured on the Demo Bank home page?
 

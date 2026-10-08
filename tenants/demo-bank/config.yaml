@@ -84,37 +84,37 @@ segments:
     audience: individuals and families
     blurb: Save, grow your money and borrow for the things that matter.
     products:
-      - {title: Regular Savings, text: "An everyday savings account with an ATM card and online banking.", doc: regular-savings.md}
-      - {title: Plus Savings, text: "Savings that earns more as your balance grows.", doc: high-yield-savings.md}
-      - {title: Time Deposit, text: "Lock in a fixed rate for a fixed term.", doc: time-deposit.md}
-      - {title: Housing Loan, text: "Buy, build or renovate a home.", doc: housing-loan.pdf}
-      - {title: Auto Loan, text: "Finance a brand-new or second-hand car.", doc: auto-loan.md}
-      - {title: Salary Loan, text: "A personal loan for employees of accredited companies.", doc: salary-loan.md}
+      - {title: Regular Savings, text: "An everyday savings account with an ATM card and online banking.", for_whom: "Individuals saving every day or receiving a salary.", doc: regular-savings.md}
+      - {title: Plus Savings, text: "Savings that earns more as your balance grows.", for_whom: "Savers who keep larger balances.", doc: high-yield-savings.md}
+      - {title: Time Deposit, text: "Lock in a fixed rate for a fixed term.", for_whom: "Savers who can set money aside for a fixed term.", doc: time-deposit.md}
+      - {title: Housing Loan, text: "Buy, build or renovate a home.", for_whom: "Individuals buying, building or renovating a home.", doc: housing-loan.pdf}
+      - {title: Auto Loan, text: "Finance a brand-new or second-hand car.", for_whom: "Individuals buying a car for personal use.", doc: auto-loan.md}
+      - {title: Salary Loan, text: "A personal loan for employees of accredited companies.", for_whom: "Regular employees of accredited private companies.", doc: salary-loan.md}
   - id: business
     label: Business
     title: Banking for small and growing businesses
     audience: small and growing businesses, sole proprietors and MSMEs
     blurb: Accounts and loans for sole proprietors, partnerships and MSMEs.
     products:
-      - {title: Checking Account, text: "Pay suppliers, bills and rent by check.", doc: checking-account.md}
-      - {title: SME Business Loan, text: "Working capital and expansion financing.", doc: sme-loan.md}
+      - {title: Checking Account, text: "Pay suppliers, bills and rent by check.", for_whom: "Individuals and sole proprietors who pay by check.", doc: checking-account.md}
+      - {title: SME Business Loan, text: "Working capital and expansion financing.", for_whom: "Sole proprietorships, partnerships and corporations.", doc: sme-loan.md}
   - id: agri
     label: Agri
     title: Banking for farmers and fisherfolk
     audience: farmers, fisherfolk and cooperatives
     blurb: Credit that follows the planting and harvest cycle, with crop insurance.
     products:
-      - {title: AgriGrow Production Loan, text: "Seeds, fertilizer, feeds and farm labor, paid after harvest.", doc: agri-production-loan.md}
-      - {title: Farm Equipment Financing, text: "Water pumps, hand tractors and other small equipment.", doc: agri-production-loan.md, section: loan-amount-and-term}
-      - {title: Cooperative Relending, text: "For registered cooperatives lending to their members.", doc: agri-production-loan.md, section: who-can-apply}
+      - {title: AgriGrow Production Loan, text: "Seeds, fertilizer, feeds and farm labor, paid after harvest.", for_whom: "Individual farmers and fisherfolk.", doc: agri-production-loan.md}
+      - {title: Farm Equipment Financing, text: "Water pumps, hand tractors and other small equipment.", for_whom: "Farmers and fisherfolk buying small equipment.", doc: agri-production-loan.md, section: loan-amount-and-term}
+      - {title: Cooperative Relending, text: "For registered cooperatives lending to their members.", for_whom: "Registered farmers' cooperatives and associations.", doc: agri-production-loan.md, section: who-can-apply}
   - id: government
     label: Government
     title: Banking for public servants
     audience: government employees and teachers
     blurb: Salary loans with payroll deduction for teachers and government employees.
     products:
-      - {title: Public Servant Salary Loan, text: "A salary-deduction loan for permanent government employees.", doc: public-servant-salary-loan.md}
-      - {title: Salary Loan Take-out, text: "Move a loan from another lender into one deduction.", doc: public-servant-salary-loan.md, section: existing-loans-loan-take-out}
+      - {title: Public Servant Salary Loan, text: "A salary-deduction loan for permanent government employees.", for_whom: "Permanent government employees, including teachers.", doc: public-servant-salary-loan.md}
+      - {title: Salary Loan Take-out, text: "Move a loan from another lender into one deduction.", for_whom: "Public servants with salary loans from other lenders.", doc: public-servant-salary-loan.md, section: existing-loans-loan-take-out}
 
 # Suggested questions shown in the chat widget
 suggestions:

@@ -120,6 +120,24 @@ def test_get_by_slug(client):
     assert [r["slug"] for r in page["related"]] == ["loans"]
 
 
+def test_list_returns_key_figures_of_this_tenants_documents_only(tmp_path):
+    _tenant(tmp_path, "bank-a", {"savings.md": "# S\n\n## Rates\n\nRate: 2.00% a year.\n", "loans.md": "# L\n"})
+    _tenant(tmp_path, "bank-b", {"savings.md": "# S\n\n## Rates\n\nRate: 9.99% a year.\n"})
+    for bank, value in (("bank-a", "2.00% a year"), ("bank-b", "9.99% a year")):
+        with (tmp_path / bank / "docs.yaml").open("a", encoding="utf-8") as f:
+            f.write(f"  extra.md: {{title: x}}\n")   # unlisted file: skipped
+        meta = (tmp_path / bank / "docs.yaml").read_text(encoding="utf-8")
+        meta = meta.replace("  savings.md:\n", f"  savings.md:\n    key_figure: {{label: Interest rate, value: '{value}'}}\n")
+        (tmp_path / bank / "docs.yaml").write_text(meta, encoding="utf-8")
+    app = FastAPI()
+    app.include_router(router)
+    app.state.content = ContentCatalog(str(tmp_path), "bank-a")
+    docs = {d["slug"]: d for d in TestClient(app).get("/content").json()["documents"]}
+    assert docs["savings"]["key_figure"] == {"label": "Interest rate", "value": "2.00% a year"}
+    assert docs["loans"]["key_figure"] is None
+    assert TestClient(app).get("/content/savings").json()["doc"]["key_figure"]["value"] == "2.00% a year"
+
+
 @pytest.mark.parametrize("slug", ["nope", "secret", "unlisted", "..", "..%2Fbank-b%2Fdocs%2Fsecret"])
 def test_unknown_other_tenant_unlisted_or_traversal_slugs_are_404(client, slug):
     assert client.get(f"/content/{slug}").status_code == 404
@@ -216,3 +234,48 @@ def test_site_guide_lists_every_card_under_its_customer_group(tenant_id):
         assert seg["label"] in sections, seg["label"]
         for card in seg["products"]:
             assert f"**{card['title']}**" in sections[seg["label"]], (seg["label"], card["title"])
+
+
+def _plain_text(blocks: list[dict]) -> str:
+    """Everything a document page shows, without the **bold**/*italic* markers."""
+    parts = []
+    for b in blocks:
+        if b["type"] == "list":
+            parts += [t for i in b["items"] for t in [i["text"], *i["children"]]]
+        elif b["type"] == "table":
+            parts += b["header"] + [c for row in b["rows"] for c in row]
+        else:
+            parts.append(b["text"])
+    return "\n".join(parts).replace("*", "")
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_every_key_figure_appears_word_for_word_in_its_document(tenant_id):
+    catalog = ContentCatalog(str(REAL_TENANTS), tenant_id)
+    declared = [d for d in catalog.docs.values() if d.key_figure]
+    assert declared
+    for d in declared:
+        assert d.key_figure["label"].strip() and d.key_figure["value"].strip(), d.slug
+        assert d.key_figure["value"] in _plain_text(catalog.blocks(d.slug)), (d.slug, d.key_figure)
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_every_product_on_a_customer_group_page_has_a_key_figure(tenant_id):
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    catalog = ContentCatalog(str(REAL_TENANTS), tenant_id)
+    for seg in tenant.segments:
+        for card in seg["products"]:
+            assert catalog.get(Path(card["doc"]).stem).key_figure, (seg["id"], card["title"])
+
+
+@pytest.mark.parametrize("tenant_id", TENANTS)
+def test_customer_group_copy_in_the_config_holds_no_figures(tenant_id):
+    """Figures come from the documents (key_figure in docs.yaml), so the site can't disagree with them."""
+    import re
+    from app.tenants import load_tenant
+    tenant = load_tenant(str(REAL_TENANTS), tenant_id)
+    for seg in tenant.segments:
+        texts = [seg["title"], seg["blurb"], seg.get("audience", "")]
+        texts += [v for card in seg["products"] for k, v in card.items() if k not in ("doc", "section")]
+        assert not [t for t in texts if re.search(r"\d", t)], seg["id"]
