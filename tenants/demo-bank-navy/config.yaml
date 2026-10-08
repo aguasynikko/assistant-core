@@ -22,11 +22,11 @@ greeting_fil: >-
 # Shown instead once the customer is logged in.
 app_greeting_en: >-
   You're logged in. I can check your balances, recent transactions and loans, or answer
-  questions about Demo Bank's products and services. You can ask in English or Filipino.
+  questions about Demo Bank's products and services. You can ask in English, Filipino or Taglish.
 app_greeting_fil: >-
   Naka-log in ka na. Puwede kong tingnan ang iyong balance, mga huling transaksyon at loan,
   o sagutin ang mga tanong tungkol sa mga produkto at serbisyo ng Demo Bank. Puwede kang
-  magtanong sa English o Filipino.
+  magtanong sa English, Filipino o Taglish.
 
 # Home page of the public site.
 # Everything the website shows from this file is also written into the knowledge base

@@ -125,7 +125,7 @@ def test_list_returns_key_figures_of_this_tenants_documents_only(tmp_path):
     _tenant(tmp_path, "bank-b", {"savings.md": "# S\n\n## Rates\n\nRate: 9.99% a year.\n"})
     for bank, value in (("bank-a", "2.00% a year"), ("bank-b", "9.99% a year")):
         with (tmp_path / bank / "docs.yaml").open("a", encoding="utf-8") as f:
-            f.write(f"  extra.md: {{title: x}}\n")   # unlisted file: skipped
+            f.write("  extra.md: {title: x}\n")   # unlisted file: skipped
         meta = (tmp_path / bank / "docs.yaml").read_text(encoding="utf-8")
         meta = meta.replace("  savings.md:\n", f"  savings.md:\n    key_figure: {{label: Interest rate, value: '{value}'}}\n")
         (tmp_path / bank / "docs.yaml").write_text(meta, encoding="utf-8")

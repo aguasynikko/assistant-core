@@ -61,9 +61,9 @@ Hi! I'm the Demo Bank virtual assistant. Ask me about our savings, checking and 
 
 Sa Filipino: Kumusta! Ako ang virtual assistant ng Demo Bank. Magtanong tungkol sa aming savings, checking at time deposit accounts, loans, fees at serbisyo sa branch. Para makita ang sarili mong balance o loan, hihilingin kong mag-log in ka muna nang ligtas.
 
-After you log in (and in online banking), it says: You're logged in. I can check your balances, recent transactions and loans, or answer questions about Demo Bank's products and services. You can ask in English or Filipino.
+After you log in (and in online banking), it says: You're logged in. I can check your balances, recent transactions and loans, or answer questions about Demo Bank's products and services. You can ask in English, Filipino or Taglish.
 
-Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang iyong balance, mga huling transaksyon at loan, o sagutin ang mga tanong tungkol sa mga produkto at serbisyo ng Demo Bank. Puwede kang magtanong sa English o Filipino.
+Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang iyong balance, mga huling transaksyon at loan, o sagutin ang mga tanong tungkol sa mga produkto at serbisyo ng Demo Bank. Puwede kang magtanong sa English, Filipino o Taglish.
 
 To open it, select **Ask the virtual assistant** on any page of the website. Before you ask anything, it lists **Suggested questions** (Sa Filipino: Mga puwedeng itanong) you can select.
 
