@@ -3,7 +3,7 @@ import OpenChatButton from "@/components/OpenChatButton";
 import { ChevronRight, MessageSquare, ShieldCheck } from "lucide-react";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { formatDate } from "@/lib/content";
+import { formatDate, getContentList, slugOf } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,15 @@ const h2 = "text-xl font-bold sm:text-2xl";
 // Task-first home: hero → tasks → Announcements → customer groups → security notice.
 // All bank text comes from the tenant config (rule 13); headings here are page structure.
 export default async function Home() {
-  const tenant = await getTenant();
+  const [tenant, docs] = await Promise.all([getTenant(), getContentList()]);
+  // A group's key figure: the first of its products whose document quotes one (docs.yaml), as on its page.
+  const keyFigure = (products: { title: string; doc: string }[]) => {
+    for (const p of products) {
+      const figure = docs.find((d) => d.slug === slugOf(p.doc))?.key_figure;
+      if (figure) return { product: p.title, ...figure };
+    }
+    return null;
+  };
   const sec = tenant.security ?? {};
 
   return (
@@ -75,7 +83,9 @@ export default async function Home() {
         <section id="products" aria-labelledby="groups-h" className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12">
           <h2 id="groups-h" className={h2}>Products by customer group</h2>
           <ul className={`${panel} mt-4 divide-y divide-border`}>
-            {tenant.segments.map((s) => (
+            {tenant.segments.map((s) => {
+              const figure = keyFigure(s.products);
+              return (
               <li key={s.id} className="flex flex-wrap gap-x-8 gap-y-1.5 px-4 py-4 sm:px-5">
                 <div className="flex-[1_1_18rem]">
                   <div className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{s.label}</div>
@@ -83,12 +93,19 @@ export default async function Home() {
                     <a href={`/${s.id}`} className="text-primary hover:underline">{s.title}</a>
                   </h3>
                 </div>
-                <div className="min-w-[50%] flex-[999_1_0%]">
+                <div className="min-w-[min(100%,24rem)] flex-[999_1_0%]">
                   <p className="leading-relaxed">{s.blurb}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{s.products.map((p) => p.title).join(" · ")}</p>
                 </div>
+                {figure && (
+                  <dl className="flex-[0_1_14rem] border-s-2 border-brand-accent ps-4">
+                    <dt className="text-[13px] text-muted-foreground">{figure.product} · {figure.label}</dt>
+                    <dd className="num text-lg font-semibold text-primary">{figure.value}</dd>
+                  </dl>
+                )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </section>
 
