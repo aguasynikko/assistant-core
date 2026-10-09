@@ -14,6 +14,7 @@ import { Message as MessageRow, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { keepStoredChat, type OwnerKey } from "@/lib/owner";
 
@@ -341,7 +342,8 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       ? [tenant.app_suggestions_en, tenant.app_suggestions_fil]
       : [tenant.suggestions_en, tenant.suggestions_fil];
 
-  const iconButton = "grid size-[44px] place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
+  // Icon buttons on the green header: the ghost variant with header colours.
+  const headerButton = "size-[44px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
   const last = state.messages.length - 1;
 
   // Docked, the thread sits in the page: a labelled region with a plain heading and no close button.
@@ -359,24 +361,26 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             <Title className="text-base font-semibold leading-tight text-primary-foreground">{tenant.short_name} Virtual Assistant</Title>
             <Description className="truncate text-[13px] text-primary-foreground/70">{languageNames(tenant).join(" · ")}</Description>
           </div>
-          <button
+          <Button
             ref={newChatRef}
+            variant="ghost"
+            size="icon"
             onClick={() => (state.messages.length ? setConfirmingNewChat(true) : newChat())}
             title="New chat"
             aria-label="New chat"
-            className={`${iconButton} sm:w-auto sm:gap-1.5 sm:px-2.5`}
+            className={cn(headerButton, "sm:w-auto sm:gap-1.5 sm:px-2.5")}
           >
-            <RotateCcw aria-hidden className="size-5 sm:size-4" />
+            <RotateCcw aria-hidden />
             <span className="max-sm:sr-only text-[13px] font-semibold">New chat</span>
-          </button>
+          </Button>
           {docked && loggedIn && wide && (
-            <button type="button" onClick={() => setCollapsed((c) => !c)} title={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} aria-label={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} className={iconButton}>
-              {dock ? <PanelRightClose aria-hidden className="size-5" /> : <PanelRightOpen aria-hidden className="size-5" />}
-            </button>
+            <Button type="button" variant="ghost" size="icon" onClick={() => setCollapsed((c) => !c)} title={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} aria-label={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} className={headerButton}>
+              {dock ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}
+            </Button>
           )}
           {!dock && (
-            <SheetClose title="Close" aria-label="Close chat" className={iconButton}>
-              <X aria-hidden className="size-5" />
+            <SheetClose title="Close" aria-label="Close chat" render={<Button variant="ghost" size="icon" className={headerButton} />}>
+              <X aria-hidden />
             </SheetClose>
           )}
         </div>
@@ -384,8 +388,8 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       {confirmingNewChat && (
         <div role="group" aria-labelledby="new-chat-question" className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-3 text-[13px]">
           <p id="new-chat-question" className="mr-auto text-foreground">Start a new chat? This conversation will be cleared.</p>
-          <button autoFocus onClick={newChat} className="rounded-[4px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">Start new chat</button>
-          <button onClick={cancelNewChat} className="rounded-[4px] border border-border bg-white px-3 py-1.5 font-semibold text-foreground hover:bg-muted">Cancel</button>
+          <Button autoFocus size="sm" onClick={newChat}>Start new chat</Button>
+          <Button variant="outline" size="sm" className="bg-card" onClick={cancelNewChat}>Cancel</Button>
         </div>
       )}
       {loggedIn && (
@@ -394,7 +398,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             <Lock aria-hidden className="size-4 shrink-0 text-positive" />
             <span className="truncate">Secure session · {auth?.user?.name}</span>
           </span>
-          <button onClick={logout} className="shrink-0 font-semibold text-primary hover:underline">Log out</button>
+          <Button variant="link" size="sm" className="shrink-0 font-semibold" onClick={logout}>Log out</Button>
         </div>
       )}
 
@@ -404,29 +408,33 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
           region announces answers once (#12), so its default role="log" is overridden. */}
       <MessageScroller.Provider autoScroll>
       <MessageScroller.Root className="relative flex min-h-0 flex-1 flex-col">
-      <MessageScroller.Viewport aria-label="Conversation" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white">
+      <MessageScroller.Viewport aria-label="Conversation" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-card">
       <MessageScroller.Content role="presentation" className="flex flex-col gap-5 px-4 py-4 text-[15px] leading-relaxed">
+        <MessageScroller.Item messageId="greeting">
         <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-1.5">
           <p>{greeting[0]}</p>
           <p lang="fil" className="mt-1 border-t border-border pt-3">{greeting[1]}</p>
         </article>
+        </MessageScroller.Item>
         {state.messages.length === 0 && (
+          <MessageScroller.Item messageId="suggestions">
           <div>
             <div className="mb-2 text-[13px] font-semibold text-muted-foreground">
               {tenant.suggestions_heading_en} · <span lang="fil">{tenant.suggestions_heading_fil}</span>
             </div>
             <div className="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
               {suggestions.flatMap((list, l) => list.map((q) => (
-                <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => { setInput(q); inputRef.current?.focus({ preventScroll: true }); }} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
+                <Button key={q} variant="ghost" lang={l === 1 ? "fil" : undefined} onClick={() => { setInput(q); inputRef.current?.focus({ preventScroll: true }); }} className="h-auto w-full justify-between whitespace-normal rounded-none px-3 py-2.5 text-left text-sm font-normal text-primary">
                   <span>{q}</span>
-                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                </button>
+                  <ChevronRight aria-hidden data-icon="inline-end" className="text-muted-foreground" />
+                </Button>
               )))}
             </div>
             <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
               Select a question to add it to the box, then press Send. <span lang="fil">Pumili ng tanong, saka pindutin ang Send.</span>
             </p>
           </div>
+          </MessageScroller.Item>
         )}
         {state.messages.map((m, i) =>
           m.role === "user" ? (
@@ -446,11 +454,13 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
                 <MessageContent className="gap-3">
                   {/* An answer is a notice, not a chat bubble: a bordered panel, with its Source line beneath. */}
                   {(m.text || m.streaming) && (
-                    <div className="w-full rounded-[6px] border border-border bg-card px-4 py-3 text-[15px] text-foreground">
+                    <Bubble variant="outline" className="w-full max-w-full *:data-[slot=bubble-content]:bg-card">
+                    <BubbleContent className="w-full rounded-[6px] px-4 py-3 text-[15px] text-foreground">
                       {m.text ? <RichText text={m.text} /> : (
                         <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted-foreground" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
                       )}
-                    </div>
+                    </BubbleContent>
+                    </Bubble>
                   )}
                   {m.citations && m.citations.length > 0 && <SourceLine citations={m.citations} />}
                   {m.failed && (
@@ -458,9 +468,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
                       <CircleAlert aria-hidden />
                       <AlertTitle className="font-semibold">{FAILED}</AlertTitle>
                       <AlertDescription className="flex flex-col items-start gap-2 [&_p:not(:last-child)]:mb-0">
-                        <p>Please try again, or talk to an agent below.</p>
+                        <p>{m.handoff ? "Please try again, or talk to an agent below." : "Please try again."}</p>
                         {i === last && (
-                          <Button variant="outline" size="lg" className="bg-white text-foreground" onClick={() => retry(m.failed!)} disabled={busy}>
+                          <Button variant="outline" size="lg" className="bg-card text-foreground" onClick={() => retry(m.failed!)} disabled={busy}>
                             <RotateCcw data-icon="inline-start" aria-hidden /> Retry
                           </Button>
                         )}
@@ -490,7 +500,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
                           {support.email ? <> Email {support.email}.</> : null}
                         </p>
                         {support.hotline && (
-                          <Button variant="outline" size="lg" className="bg-white text-foreground no-underline! [&_*]:no-underline!" render={<a href={`tel:${support.hotline.replace(/[^\d+]/g, "")}`} />}>
+                          <Button variant="outline" size="lg" className="bg-card text-foreground no-underline! [&_*]:no-underline!" render={<a href={`tel:${support.hotline.replace(/[^\d+]/g, "")}`} />}>
                             <Phone data-icon="inline-start" aria-hidden /> Call <span className="num">{support.hotline}</span>
                           </Button>
                         )}
@@ -505,18 +515,18 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
         )}
       </MessageScroller.Content>
       </MessageScroller.Viewport>
-      <MessageScroller.Button behavior="smooth" render={<Button variant="outline" size="sm" />} className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white inert:hidden">
+      <MessageScroller.Button behavior="smooth" render={<Button variant="outline" size="sm" />} className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-card inert:hidden">
         <ArrowDown data-icon="inline-start" aria-hidden /> Latest message
       </MessageScroller.Button>
       </MessageScroller.Root>
       </MessageScroller.Provider>
 
       {/* Input */}
-      <form onSubmit={submit} className="border-t border-border bg-white px-3 pb-2 pt-3">
+      <form onSubmit={submit} className="border-t border-border bg-card px-3 pb-2 pt-3">
         <label htmlFor="chat-input" className="sr-only">Your question</label>
         {/* The disabled Send button mustn't grey out the whole field (InputGroup's has-disabled). */}
         {/* No outline or ring on hover or focus (asked for): the box keeps one 1px border, which is dark enough to see at rest and doubles to 2px in the brand colour while typing. */}
-        <InputGroup className="h-[52px] rounded-[4px] sm:h-11 bg-white has-disabled:bg-white has-disabled:opacity-100 border-muted-foreground hover:border-muted-foreground! focus-within:border-primary focus-within:shadow-[inset_0_0_0_1px_var(--brand-primary)] has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+        <InputGroup className="h-[52px] rounded-[4px] sm:h-11 bg-card has-disabled:bg-card has-disabled:opacity-100 border-muted-foreground hover:border-muted-foreground! focus-within:border-primary focus-within:shadow-[inset_0_0_0_1px_var(--brand-primary)] has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0">
           <InputGroupInput
             ref={inputRef}
             id="chat-input"
@@ -541,7 +551,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     return createPortal(
       <aside
         aria-label={`${tenant.short_name} Virtual Assistant`}
-        className="flex h-[36rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-white xl:h-[calc(100dvh-8rem)] xl:min-h-[26rem]"
+        className="flex h-[36rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-card xl:h-[calc(100dvh-8rem)] xl:min-h-[26rem]"
       >
         {panel}
       </aside>,
@@ -571,7 +581,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
         overlay={!floating}
         finalFocus={() => (openerRef.current?.isConnected ? openerRef.current : true)}
         initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
-        className="overflow-hidden border-border bg-white shadow-none sm:data-[side=right]:inset-y-auto sm:data-[side=right]:bottom-6 sm:data-[side=right]:right-6 sm:data-[side=right]:h-[min(46rem,calc(100dvh-6rem))] [@media(max-height:500px)]:sm:data-[side=right]:bottom-3 [@media(max-height:500px)]:sm:data-[side=right]:h-[calc(100dvh-1.5rem)] sm:data-[side=right]:w-[24rem] sm:data-[side=right]:max-w-none sm:data-[side=right]:rounded-[var(--radius-panel)] sm:data-[side=right]:border sm:data-[side=right]:shadow-2xl"
+        className="overflow-hidden border-border bg-card shadow-none sm:data-[side=right]:inset-y-auto sm:data-[side=right]:bottom-6 sm:data-[side=right]:right-6 sm:data-[side=right]:h-[min(46rem,calc(100dvh-6rem))] [@media(max-height:500px)]:sm:data-[side=right]:bottom-3 [@media(max-height:500px)]:sm:data-[side=right]:h-[calc(100dvh-1.5rem)] sm:data-[side=right]:w-[24rem] sm:data-[side=right]:max-w-none sm:data-[side=right]:rounded-[var(--radius-panel)] sm:data-[side=right]:border sm:data-[side=right]:shadow-2xl"
       >
       {panel}
       </SheetContent>
