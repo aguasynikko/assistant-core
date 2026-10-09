@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ChatWidget from "@/components/ChatWidget";
-import OpenChatButton from "@/components/OpenChatButton";
-import PageBand, { bandButton } from "@/components/PageBand";
+import PageBand from "@/components/PageBand";
 import ProductList from "@/components/ProductList";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -28,7 +27,6 @@ export default async function SegmentPage({ params }: { params: Promise<{ segmen
       <SiteHeader tenant={tenant} active={s.id} />
       <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <PageBand crumbs={[{ label: "Home", href: "/" }, { label: s.label }]} title={s.title} text={s.blurb}>
-          <OpenChatButton className={bandButton}>{tenant.assistant_label}</OpenChatButton>
         </PageBand>
         <section aria-labelledby="products-h" className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10">
           <h2 id="products-h" className="text-xl font-bold">{s.label} products</h2>

@@ -480,7 +480,7 @@ test("suggested questions fill the input and send nothing; on a document page th
   await page.goto("/products/housing-loan");
   await launcher(page).click();
   dialog = page.getByRole("dialog");
-  const chips = dialog.locator("button", { hasText: "Housing Loan" });
+  const chips = dialog.locator("button", { hasText: /Housing Loan|this page say about/ });
   expect(await chips.count(), "questions about this document").toBeGreaterThanOrEqual(3);
   await expect(dialog.getByRole("button", { name: /Regular Savings|lost ATM/i })).toHaveCount(0);
   const chip = (await chips.nth(1).innerText()).trim();
@@ -552,7 +552,7 @@ test("the home headline says what to do here", async ({ page }) => {
 test("Esc after opening the Assistant from a page button returns focus to that button", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/products/housing-loan");
-  const opener = page.getByRole("main").getByRole("button", { name: /virtual assistant/i }).first();
+  const opener = page.getByRole("main").getByRole("button", { name: /summarize this page/i });
   await opener.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();

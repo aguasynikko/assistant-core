@@ -32,7 +32,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
   const skip = /overview|introduction|terms used|sample|about this/i;
   const pageQuestions = [
     `Can you summarize the key points of the ${doc.title}?`,
-    ...toc.filter((t) => !skip.test(t.text)).slice(0, 3).map((t) => (t.text.trim().endsWith("?") ? t.text.trim() : `What does the ${doc.title} say about ${t.text.trim().toLowerCase()}?`)),
+    ...toc.filter((t) => !skip.test(t.text)).slice(0, 3).map((t) => (t.text.trim().endsWith("?") ? t.text.trim() : `What does this page say about ${t.text.trim().toLowerCase()}?`)),
   ];
 
   // Related: same product family first, then other products of the same customer group, then documents
@@ -65,7 +65,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
             </a>
           )}
           <OpenChatButton ask={`Can you summarize the key points of the ${doc.title}?`} icon={false} className={bandButton}>
-            {tenant.assistant_label}
+            Summarize this page
           </OpenChatButton>
           <p className="flex basis-full items-start gap-2 text-[13px] text-primary-foreground/75">
             <Info className="mt-px h-4 w-4 shrink-0" />{tenant.disclaimer}
@@ -109,7 +109,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         {/* Contents and the lending contact sit in a sticky left rail; the reading column is the
             main part. Below lg the contents fold into a disclosure above the text. */}
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
-          <aside className="hidden lg:block">
+          <aside className="hidden self-stretch lg:block">
             <div className="sticky top-28 space-y-8">
               {toc.length >= 3 && (
                 <nav aria-label="On this page">
@@ -136,7 +136,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
               <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
                 <summary className="-my-3 block cursor-pointer py-3 font-semibold">On this page</summary>
                 <ul className="mt-1">
-                  {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="block py-2.5 text-primary hover:underline">{t.text}</a></li>)}
+                  {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="block py-3 text-primary hover:underline">{t.text}</a></li>)}
                 </ul>
               </details>
             )}

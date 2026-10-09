@@ -44,7 +44,7 @@ export default function PageBand({ crumbs, title, text, children }: {
           {crumbs.map((c, i) => (
             <Fragment key={c.label}>
               {i > 0 && <span aria-hidden> › </span>}
-              {c.href ? <a href={c.href} className="-my-3.5 inline-block py-3.5 hover:text-primary-foreground hover:underline">{c.label}</a> : <span className={i === crumbs.length - 1 ? "text-primary-foreground" : ""}>{c.label}</span>}
+              {c.href ? <a href={c.href} className="-mx-2 -my-3.5 inline-block px-2 py-3.5 hover:text-primary-foreground hover:underline">{c.label}</a> : <span className={i === crumbs.length - 1 ? "text-primary-foreground" : ""}>{c.label}</span>}
             </Fragment>
           ))}
         </nav>

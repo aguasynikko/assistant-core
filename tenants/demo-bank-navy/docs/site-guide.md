@@ -57,13 +57,13 @@ You will sign in on our secure login page. We never ask for your password in cha
 
 ## Virtual assistant: What can the Demo Bank virtual assistant (chatbot) do, and which languages does it understand?
 
-Hi! I'm the Demo Bank virtual assistant. Ask me about our savings, checking and time deposit accounts, loans, fees and branch services. To check your own balance or loans, I'll ask you to log in securely first.
+Hi! I'm the Demo Bank virtual assistant. Ask about our accounts, loans, fees and branches. For your own balance or loans, I'll ask you to log in first.
 
-Sa Filipino: Kumusta! Ako ang virtual assistant ng Demo Bank. Magtanong tungkol sa aming savings, checking at time deposit accounts, loans, fees at serbisyo sa branch. Para makita ang sarili mong balance o loan, hihilingin kong mag-log in ka muna nang ligtas.
+Sa Filipino: Kumusta! Ako ang virtual assistant ng Demo Bank. Magtanong tungkol sa accounts, loans, fees at branches. Para sa sarili mong balance o loan, hihilingin kong mag-log in ka muna.
 
-After you log in (and in online banking), it says: You're logged in. I can check your balances, recent transactions and loans, or answer questions about Demo Bank's products and services. You can ask in English, Filipino or Taglish.
+After you log in (and in online banking), it says: You're logged in. I can check your balances, transactions and loans, or answer questions about our products. Ask in English, Filipino or Taglish.
 
-Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang iyong balance, mga huling transaksyon at loan, o sagutin ang mga tanong tungkol sa mga produkto at serbisyo ng Demo Bank. Puwede kang magtanong sa English, Filipino o Taglish.
+Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang balance, transaksyon at loan mo, o sagutin ang mga tanong tungkol sa aming mga produkto. Magtanong sa English, Filipino o Taglish.
 
 To open it, select **Ask the virtual assistant** on any page of the website. Before you ask anything, it lists **Suggested questions** (Sa Filipino: Mga puwedeng itanong) you can select.
 

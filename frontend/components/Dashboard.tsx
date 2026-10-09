@@ -337,12 +337,12 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                   <dd className="text-right font-semibold"><Money v={l.outstanding_balance} /></dd>
                   {l.next_due_date && l.next_due_amount && (
                     <>
-                      {/* Both cards keep the same rows. A late payment's amount is said once, in the past-due Alert. */}
-                      <dt className="text-muted-foreground">Next payment</dt>
-                      {l.status === "past_due" ? (
-                        <dd className="text-right text-[13px] text-muted-foreground">In the alert above</dd>
-                      ) : (
-                        <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                      {/* A late payment's amount is said once, in the past-due Alert. */}
+                      {l.status !== "past_due" && (
+                        <>
+                          <dt className="text-muted-foreground">Next payment</dt>
+                          <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                        </>
                       )}
                       <dt className="text-muted-foreground">Due date</dt>
                       <dd className="text-right">{dueDate(l.next_due_date)}</dd>
