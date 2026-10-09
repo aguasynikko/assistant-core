@@ -514,7 +514,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
       {launcherSpacer}
       {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
       <SheetTrigger
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:px-2.5 xl:py-4"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:ring-1 xl:ring-inset xl:ring-primary-foreground/40 xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:px-2.5 xl:py-4"
       >
         <MessageSquare aria-hidden className="size-5" />
         <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">{tenant.assistant_label}</span>

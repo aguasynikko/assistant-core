@@ -298,9 +298,9 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                     <TableCell className="px-4 py-3 text-muted-foreground">{postedDay(t.posted_at, tenant)}</TableCell>
                     <TableCell className="whitespace-normal px-4 py-3">
                       {t.description}
-                      <span className="block text-[13px] text-muted-foreground sm:hidden">{productOf(t.account_id)} •••• {t.number_last4}</span>
+                      <span className="block text-[13px] text-muted-foreground sm:hidden">{productOf(t.account_id)} <span className="whitespace-nowrap">•••• {t.number_last4}</span></span>
                     </TableCell>
-                    <TableCell className={`px-4 py-3 text-[13px] text-muted-foreground ${phoneHidden}`}>{productOf(t.account_id)} •••• {t.number_last4}</TableCell>
+                    <TableCell className={`px-4 py-3 text-[13px] text-muted-foreground ${phoneHidden}`}>{productOf(t.account_id)} <span className="whitespace-nowrap">•••• {t.number_last4}</span></TableCell>
                     <TableCell className={`px-4 py-3 text-right font-semibold ${credit ? "text-positive" : "text-foreground"}`}>
                       {credit ? "+" : "−"}<Money v={Math.abs(Number(t.amount))} />
                     </TableCell>
@@ -339,12 +339,12 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                   <dd className="text-right font-semibold"><Money v={l.outstanding_balance} /></dd>
                   {l.next_due_date && l.next_due_amount && (
                     <>
-                      {/* A late payment's amount is in the past-due Alert; the row keeps only its date. */}
-                      {l.status !== "past_due" && (
-                        <>
-                          <dt className="text-muted-foreground">Next payment</dt>
-                          <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
-                        </>
+                      {/* Both cards keep the same rows. A late payment's amount is said once, in the past-due Alert. */}
+                      <dt className="text-muted-foreground">Next payment</dt>
+                      {l.status === "past_due" ? (
+                        <dd className="text-right text-[13px] text-muted-foreground">In the alert above</dd>
+                      ) : (
+                        <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
                       )}
                       <dt className="text-muted-foreground">Due date</dt>
                       <dd className="text-right">{dueDate(l.next_due_date)}</dd>

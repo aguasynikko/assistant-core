@@ -445,3 +445,15 @@ test("the hero's login button signs in through Keycloak, as the header's Persona
   await page.getByTestId("hero").getByRole("link", { name: "Log in to online banking" }).click();
   await page.waitForURL(/\/realms\/demo-bank\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
 });
+
+test("customer group rows keep a readable text column at 375 px (no clipped words) - #14", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/personal");
+  const titles = page.locator("main ul li h3");
+  const count = await titles.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    const box = (await titles.nth(i).boundingBox())!;
+    expect(box.width, `row ${i + 1} title column`).toBeGreaterThanOrEqual(200);
+  }
+});

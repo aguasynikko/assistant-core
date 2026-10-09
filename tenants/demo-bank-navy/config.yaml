@@ -54,8 +54,8 @@ product_actions:
 # "What would you like to do?" list on the home page
 tasks:
   - {icon: piggy-bank, label: Open a savings account, text: Requirements for individual depositors, href: "/help/account-opening-requirements"}
-  - {icon: house, label: Apply for a housing loan, text: "Eligibility, requirements and rates", href: "/products/housing-loan"}
-  - {icon: sprout, label: Apply for a farm loan, text: AgriGrow Production Loan for farmers and fisherfolk, href: "/products/agri-production-loan"}
+  - {icon: house, label: Housing loan requirements, text: "Eligibility, requirements and rates", href: "/products/housing-loan"}
+  - {icon: sprout, label: Farm loan requirements, text: AgriGrow Production Loan for farmers and fisherfolk, href: "/products/agri-production-loan"}
   - {icon: credit-card, label: Report a lost or stolen card, text: Block your card and request a replacement, href: "/help/lost-card-replacement"}
   - {icon: receipt, label: View fees and charges, text: Schedule of fees for deposit accounts and services, href: "/help/fee-schedule"}
 
