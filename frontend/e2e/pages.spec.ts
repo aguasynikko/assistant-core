@@ -568,3 +568,12 @@ test("controls on phones are at least 44px high", async ({ page }) => {
     expect((await loc.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
   }
 });
+
+test("the 'On this page' rail stays in view while reading a long document", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/products/housing-loan");
+  await page.evaluate(() => window.scrollTo(0, 2000));
+  const box = await page.getByRole("navigation", { name: "On this page" }).boundingBox();
+  expect(box!.y, "the contents list is still on screen after scrolling").toBeGreaterThanOrEqual(0);
+  expect(box!.y).toBeLessThan(400);
+});
