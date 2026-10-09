@@ -234,11 +234,21 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
           </div>
           <div className="bg-white px-5 py-5">
-            {/* The earliest payment may already be late: say so, as the past-due Alert above does, but in
-                words and ink rather than red; the Alert and the loan's badge carry the alarm. */}
-            <p className="text-sm text-muted-foreground">{next?.status === "past_due" ? "Past due payment" : "Next loan payment"}</p>
-            <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
-            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
+            {/* A late payment shows its date here, in ink, and its amount only in the past-due Alert above:
+                the amount is said once. A current payment shows its amount and date. */}
+            {next?.status === "past_due" ? (
+              <>
+                <p className="text-sm text-muted-foreground">Past due payment</p>
+                <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{dueDate(next.next_due_date!)}</p>
+                <p className="num text-[13px] text-muted-foreground">Amount in the alert above</p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">Next loan payment</p>
+                <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
+                {next && <p className="num text-[13px] text-muted-foreground">Due {dueDate(next.next_due_date!)}</p>}
+              </>
+            )}
           </div>
         </section>
 
@@ -257,7 +267,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <TableBody>
               {accounts.map((a) => (
                 <TableRow key={a.account_id}>
-                  <TableCell className="whitespace-normal px-4 py-3 font-semibold">{a.product_name}<span className="block text-[13px] font-normal text-muted-foreground sm:hidden">•••• {a.number_last4}</span></TableCell>
+                  <TableCell className="whitespace-normal px-4 py-3 font-semibold">{a.product_name}<span className="block text-[13px] font-normal text-muted-foreground sm:hidden">•••• {a.number_last4}</span><span className="block text-[13px] font-normal text-muted-foreground sm:hidden">Available <Money v={a.available_balance} /></span></TableCell>
                   <TableCell className={`px-4 py-3 text-muted-foreground ${phoneHidden}`}>•••• {a.number_last4}</TableCell>
                   <TableCell className={`px-4 py-3 text-right ${phoneHidden}`}><Money v={a.available_balance} /></TableCell>
                   <TableCell className="px-4 py-3 text-right font-semibold"><Money v={a.current_balance} /></TableCell>
@@ -329,8 +339,13 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                   <dd className="text-right font-semibold"><Money v={l.outstanding_balance} /></dd>
                   {l.next_due_date && l.next_due_amount && (
                     <>
-                      <dt className="text-muted-foreground">Next payment</dt>
-                      <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                      {/* A late payment's amount is in the past-due Alert; the row keeps only its date. */}
+                      {l.status !== "past_due" && (
+                        <>
+                          <dt className="text-muted-foreground">Next payment</dt>
+                          <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                        </>
+                      )}
                       <dt className="text-muted-foreground">Due date</dt>
                       <dd className="text-right">{dueDate(l.next_due_date)}</dd>
                     </>

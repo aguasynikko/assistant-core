@@ -72,7 +72,7 @@ test("narrow screens: the In-app assistant stacks below the accounts", async ({ 
   const scrolling = await page.locator("main table").evaluateAll((ts) => ts.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth).length);
   expect(scrolling, "tables scroll sideways at 375px").toBe(0);
   await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("•••• 6781").filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("PHP 48,340.75").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Deposit accounts" }).getByText("PHP 48,340.75").filter({ visible: true }).first()).toBeVisible();
   await expectReadable(page, 375);
   await expectReadable(page, 768);
 });
@@ -162,7 +162,7 @@ test("the summary shows the next loan payment in ink with its past-due date, and
   const label = summary.getByText("Past due payment", { exact: true });
   await expect(label).toBeVisible();
   await expect(label).not.toHaveClass(/text-negative/);
-  await expect(summary.getByText(/Was due .*2026/)).toBeVisible();
+  await expect(summary.getByText("Amount in the alert above")).toBeVisible(); // the amount is said once, in the alert
 });
 
 test("the currency code beside each figure is at least 11 px", async ({ page }) => {
@@ -173,4 +173,15 @@ test("the currency code beside each figure is at least 11 px", async ({ page }) 
   const sizes = await page.locator("span", { hasText: /^PHP$/ }).evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
   expect(sizes.length, "currency codes on the page").toBeGreaterThan(0);
   for (const size of sizes) expect(size).toBeGreaterThanOrEqual(11);
+});
+
+test("phones: the deposit accounts show each balance available to spend under the account name", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/dashboard");
+  const accounts = page.getByRole("region", { name: "Deposit accounts" });
+  await expect(accounts.getByText("Regular Savings")).toBeVisible();
+  const available = accounts.locator("span", { hasText: /^Available/ }).first();
+  await expect(available).toBeVisible();
+  await expect(available).toContainText("48,340.75");
 });
