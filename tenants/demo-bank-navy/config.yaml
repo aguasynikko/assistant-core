@@ -46,6 +46,11 @@ utility_links:
   - {label: Find a branch, href: "/help/branch-and-service-hours"}
   - {label: Security tips, href: "/help/account-security-faq"}
 
+# Next steps on every product page, under its key facts: the branch page and the hotline.
+product_actions:
+  - {label: Find a branch, href: "/help/branch-and-service-hours"}
+  - {label: "Call (02) 8888-0000", href: "tel:0288880000"}
+
 # "What would you like to do?" list on the home page
 tasks:
   - {icon: piggy-bank, label: Open a savings account, text: Requirements for individual depositors, href: "/help/account-opening-requirements"}

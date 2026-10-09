@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import ChatWidget from "./ChatWidget";
 import DocBlocks from "./DocBlocks";
-import { ChevronRight, FileText, Info } from "lucide-react";
+import { ChevronRight, FileText, Info, MapPin, Phone } from "lucide-react";
 import OpenChatButton from "./OpenChatButton";
 import PageBand, { bandButton } from "./PageBand";
 import SiteFooter from "./SiteFooter";
@@ -19,6 +19,8 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
   const segment = area === "products" ? segmentOf(tenant, slug) : undefined;
   // Key facts: the figure quoted from this document, and who the product is for (its whole-document row).
   const forWhom = segment?.products.find((p) => slugOf(p.doc) === slug && !p.section)?.for_whom;
+  // Next steps on a product page: the branch and the hotline, from the tenant config.
+  const actions = tenant.product_actions ?? [];
   const facts = [
     doc.key_figure && { term: doc.key_figure.label, detail: doc.key_figure.value, num: true },
     forWhom && { term: "For", detail: forWhom, num: false },
@@ -62,18 +64,35 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         </PageBand>
 
         {/* Key facts as a strip under the header: the figure and who the product is for, before the reading. */}
-        {facts.length > 0 && (
+        {(facts.length > 0 || (segment && actions.length > 0)) && (
           <section aria-labelledby="key-facts-h" className="mx-auto max-w-6xl px-4 pt-8">
             <div className="rounded-[var(--radius-panel)] border border-border bg-white px-5 py-4 sm:px-6">
               <h2 id="key-facts-h" className="text-sm font-semibold text-muted-foreground">Key facts</h2>
-              <dl className="mt-3 grid gap-x-10 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
-                {facts.map((f) => (
-                  <div key={f.term} className="min-w-0">
-                    <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
-                    <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
-                  </div>
-                ))}
-              </dl>
+              {facts.length > 0 && (
+                <dl className="mt-3 grid gap-x-10 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
+                  {facts.map((f) => (
+                    <div key={f.term} className="min-w-0">
+                      <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
+                      <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {segment && actions.length > 0 && (
+                <ul aria-label="Next steps" className="mt-4 flex flex-wrap gap-2">
+                  {actions.map((a) => {
+                    const Icon = a.href.startsWith("tel:") ? Phone : MapPin;
+                    return (
+                      <li key={a.href}>
+                        <a href={a.href} className="press inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-3 py-2 text-sm font-semibold text-primary hover:bg-muted">
+                          <Icon aria-hidden className="size-4" />
+                          {a.label}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           </section>
         )}

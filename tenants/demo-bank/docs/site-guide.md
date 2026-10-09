@@ -83,6 +83,11 @@ We will never ask for your password, OTP or card number by phone, text, email or
 - Toll-free: **1-800-10-888-0000**
 - Email: **support@palayanbank.example**
 
+## Products: What can I do on a Palayan Bank product page?
+
+- **Find a branch** - opens the *Branch and Service Hours* page.
+- **Call (02) 8888-0000** - call the hotline.
+
 ## Website: Where can I find things on the Palayan Bank website?
 
 - **Find a branch** - opens the *Branch and Service Hours* page.

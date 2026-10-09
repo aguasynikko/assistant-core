@@ -375,3 +375,18 @@ def test_customer_group_copy_in_the_config_holds_no_figures(tenant_id):
         texts = [seg["title"], seg["blurb"], seg.get("audience", "")]
         texts += [v for card in seg["products"] for k, v in card.items() if k not in ("doc", "section")]
         assert not [t for t in texts if re.search(r"\d", t)], seg["id"]
+
+
+def test_product_actions_are_in_the_guide_and_the_call_matches_the_hotline():
+    """Every next step on a product page is written into the site guide (rule 13), and the call
+    action dials the number the rest of the site shows."""
+    from app.tenants import load_tenant
+    base = Path(__file__).resolve().parents[2] / "tenants"
+    for tenant_id in ("demo-bank", "demo-bank-navy"):
+        t = load_tenant(str(base), tenant_id)
+        guide = (base / tenant_id / "docs" / "site-guide.md").read_text(encoding="utf-8")
+        for action in t.product_actions:
+            assert action["label"] in guide, f"{tenant_id}: {action['label']!r} missing from the site guide"
+        call = next(a for a in t.product_actions if a["href"].startswith("tel:"))
+        digits = lambda s: "".join(ch for ch in s if ch.isdigit())
+        assert digits(call["href"]) == digits(t.support["hotline"]), tenant_id

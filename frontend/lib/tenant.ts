@@ -26,6 +26,7 @@ export type Tenant = {
   /** Label of every button that opens the assistant. */
   assistant_label: string;
   utility_links: { label: string; href: string }[];
+  product_actions: { label: string; href: string }[];
   tasks: Task[];
   announcements: Announcement[];
   security: { title?: string; text?: string; footer?: string; links?: { label: string; href: string }[] };
