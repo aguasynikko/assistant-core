@@ -512,7 +512,8 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       <form onSubmit={submit} className="border-t border-border bg-white px-3 pb-2 pt-3">
         <label htmlFor="chat-input" className="sr-only">Your question</label>
         {/* The disabled Send button mustn't grey out the whole field (InputGroup's has-disabled). */}
-        <InputGroup className="h-11 rounded-[4px] bg-white has-disabled:bg-white has-disabled:opacity-100">
+        {/* No outline or ring on hover or focus (asked for): the box keeps one 1px border, which turns the brand colour while typing. */}
+        <InputGroup className="h-11 rounded-[4px] bg-white has-disabled:bg-white has-disabled:opacity-100 hover:border-border! focus-within:border-primary has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0">
           <InputGroupInput
             ref={inputRef}
             id="chat-input"
@@ -520,7 +521,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             onChange={(e) => setInput(e.target.value)}
             maxLength={2000}
             placeholder="Type your question… / Itanong dito…"
-            className="text-[15px] placeholder:text-muted-foreground"
+            className="text-[15px] outline-none! placeholder:text-muted-foreground"
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton type="submit" variant="default" size="icon-sm" disabled={busy || !input.trim()} aria-label="Send" className="size-9 rounded-[4px]">
