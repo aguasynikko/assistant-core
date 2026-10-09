@@ -417,3 +417,14 @@ for (const reduce of [false, true]) {
     expectMotion("On this page", await page.locator("details[open] > :not(summary)").first().evaluate(moving));
   });
 }
+
+test("product pages: a next step to a branch and a call action; the housing loan defines its terms - #14", async ({ page }) => {
+  await page.goto("/products/housing-loan");
+  const next = page.getByRole("list", { name: "Next steps" });
+  await expect(next.getByRole("link", { name: "Find a branch" })).toHaveAttribute("href", "/help/branch-and-service-hours");
+  await expect(next.getByRole("link", { name: "Call (02) 8888-0000" })).toHaveAttribute("href", "tel:0288880000");
+  // Each term used in the document is explained once, in the document itself.
+  for (const term of ["Repricing", "Amortization", "TCT / CCT", "MRI"]) {
+    await expect(page.locator("article").getByText(term, { exact: false }).first()).toBeVisible();
+  }
+});
