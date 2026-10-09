@@ -1,4 +1,4 @@
-# Path B diagram (arch_path_b.png) in the style of the other docs/diagrams/arch_*.png.
+# Path B diagram (arch_path_b.png) in the style of the other docs/demo-setup/diagrams/arch_*.png.
 # Writes path_b.html in the current folder; render it to PNG with headless Edge:
 #   msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1440,2250
 #          --screenshot=arch_path_b.png file:///<folder>/path_b.html

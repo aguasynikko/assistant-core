@@ -3,7 +3,7 @@
 How the assistant runs at a bank: three setups, from "nothing leaves the bank" to "the whole
 assistant in the bank's cloud account". The software, the security rules and the behaviour
 ([spec.md](../spec.md)) are the same in all three; what changes is **where each part runs** and
-**what the bank pays for**. The demo as built is in [architecture.md](../architecture.md); terms
+**what the bank pays for**. The demo as built is in [architecture.md](../demo-setup/architecture.md); terms
 follow [GLOSSARY.md](../../GLOSSARY.md).
 
 | Setup | In one sentence | Details |
@@ -149,7 +149,9 @@ prices). Ranges, not an average: the tier the bank picks moves the bill by up to
 All figures come from [`costs.py`](costs.py) (`python docs/deployment/costs.py`), which holds every
 assumption; change it when the bank's traffic, model and prices are known. **Planning ranges, not
 quotes**: cloud prices need the provider's calculator for the bank's region and contract; hardware
-needs vendor quotes.
+needs vendor quotes. The same figures, written for management, are in the
+[costing guide](AI_Customer_Assistant_Commercial_and_Costing_Guide.docx) (Word; its break-even chart
+is drawn by [`make_breakeven_chart.py`](make_breakeven_chart.py)).
 
 **MTC's fees apply to all three setups** and are set by MTC management (no amounts here):
 

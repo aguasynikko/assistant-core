@@ -1,4 +1,4 @@
-"""Architecture diagrams for the three deployment setups (same style as docs/diagrams/arch_*.png).
+"""Architecture diagrams for the three deployment setups (same style as docs/demo-setup/diagrams/arch_*.png).
 
 Run:  python docs/deployment/diagrams.py
 Writes <setup>/architecture.svg (shown in the setup's README) and <setup>/architecture.html. For a PNG

@@ -57,7 +57,7 @@ These apply to every line of code. If a task seems to require breaking one, stop
 
 ## 3. Architecture
 
-Moved to [docs/architecture.md](docs/architecture.md) (the demo as built: components, request flow, Path A/B, LLM access, tracing, ingestion, tenant config, frontend). Deployment setups at a bank (on-prem, hybrid, cloud: architecture, stack, costing): [docs/deployment/](docs/deployment/README.md). Goals and non-goals: [docs/goals.md](docs/goals.md).
+Moved to [docs/demo-setup/architecture.md](docs/demo-setup/architecture.md) (the demo as built: components, request flow, Path A/B, LLM access, tracing, ingestion, tenant config, frontend). Deployment setups at a bank (on-prem, hybrid, cloud: architecture, stack, costing): [docs/deployment/](docs/deployment/README.md). Goals and non-goals: [docs/goals.md](docs/goals.md).
 
 ---
 
@@ -126,8 +126,10 @@ assistant-core/
 │     ├─ docs.yaml          # metadata per doc (title, doc_type, product, effective_date)
 │     ├─ docs/              # knowledge base documents (md + a few pdf); site-guide.md is generated from config.yaml
 │     └─ pdf-src/           # HTML sources for the PDFs (scripts/build_pdfs.ps1)
-├─ docs/                    # architecture.md, goals.md, spec.md, deployment/ (on-prem, hybrid, cloud; engineering source of truth),
-│                           # adr/, how-to/, reference/, explanation/, reports for the boss
+├─ docs/                    # map: docs/README.md · spec.md, goals.md, adr/, agents/ (all setups)
+│  ├─ demo-setup/           # the demo as built: architecture.md, how-to/, reference/, explanation/, diagrams/, reports/ (boss)
+│  ├─ deployment/           # on-prem/, hybrid/, cloud/ (doc + architecture diagram each), costs, costing guide
+│  └─ studies/              # Qlik comparison, ticketing feasibility study
 └─ evals/
    ├─ eval_set.yaml
    ├─ check_eval_set.py     # validates sources + key facts against docs
@@ -180,13 +182,13 @@ The live list, including Phase 2 additions (`LLM_PIN_MODEL`, `LLM_REASONING_EFFO
 
 ## 7. Data model
 
-Moved to [docs/architecture.md#data-model](docs/architecture.md#data-model).
+Moved to [docs/demo-setup/architecture.md#data-model](docs/demo-setup/architecture.md#data-model).
 
 ---
 
 ## 8. LLM routing and fallback
 
-Moved to [docs/architecture.md#llm-access-backendappllmpy](docs/architecture.md#llm-access-backendappllmpy). Model lists live in `.env`, never in code; eval runs pin one model (`LLM_PIN_MODEL`) and a fallback mid-run invalidates the run.
+Moved to [docs/demo-setup/architecture.md#llm-access-backendappllmpy](docs/demo-setup/architecture.md#llm-access-backendappllmpy). Model lists live in `.env`, never in code; eval runs pin one model (`LLM_PIN_MODEL`) and a fallback mid-run invalidates the run.
 
 ---
 
@@ -502,3 +504,4 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root (created lazily
 - 2026-10-09 — **Word costing guide updated to the three setups** (`docs/AI_Customer_Assistant_Commercial_and_Costing_Guide.docx`, from `docs/deployment/`): "The three set-ups" section; Hybrid and Cloud columns in "What the client pays for" and in the comparison; token table split into simple (template, 0 tokens) and calculation (~550/90) personal replies, ~2,700 tokens per average message; on-prem by model size class with suggested open models; hybrid AI cost as value/premium tier ranges; new "Set-up 3: cloud" (infrastructure ~USD 500 / 950 / 1,800 a month); break-even chart redrawn (premium 10k–26k, value-high 26k–52k messages/day; source `docs/diagrams/make_breakeven_chart.py`); commercial path, feasibility inputs (data policy per setup, preferred model) and caveats (Singapore estimates, PHP 62.6) updated. Checked by rendering all 9 pages through Word. The online copy (Claude Doc https://claude.ai/code/artifact/705f6691-0b07-47e7-9d64-8b8390cf95a8) updated the same way; its break-even chart is a live chart redrawn from rows (4 price tiers + on-prem band).
 - 2026-10-09 — **One folder per deployment setup, with architecture diagrams.** `docs/deployment/{on-prem,hybrid,cloud}/` each hold the setup's document (`README.md`, moved from `<setup>.md`) and its architecture diagram (`architecture.svg` shown in the README, `architecture.png` for slides/Word), all drawn by `docs/deployment/diagrams.py` in the style of `docs/diagrams/arch_onprem.png` (zones: DMZ / application / data / bank core; hybrid adds an egress proxy and the cloud AI outside the bank; cloud shows the bank's cloud account with public/private subnets and managed services, linked privately to the bank data centre). The Mermaid architecture blocks in the setup docs were replaced by these diagrams; generated HTML (PNG render input) is git-ignored. Checked by rendering all three; 0 broken links.
 - 2026-10-09 — Monitoring made consistent across the three setups (user question: is Langfuse necessary? — no; monitoring is, Langfuse is an optional self-hosted tool for AI traces). Each diagram has one "Monitoring" block (logs, traces, metrics; bank SIEM / logging, or CloudWatch / Azure Monitor in the cloud setup; + optional Langfuse; no personal figures); each setup's tech-stack row says the same; `docs/deployment/README.md` integration section 5 lists where it runs per setup and what is tracked (latency, errors, router/model fallbacks, handoff rate, login prompts, template vs AI-worded replies, tokens/cost, retrieval confidence). Demo's Langfuse Cloud is never used in a bank setup.
+- 2026-10-09 — **docs/ reorganised (user request, grilling).** `docs/demo-setup/` = the demo as built (`architecture.md`, `setup-new-machine.md`, `test-questions.md`, `how-to/`, `reference/`, `explanation/`, `diagrams/` with the demo architecture images, `reports/` with the boss reports .md + .docx, index `README.md`); `docs/deployment/` gains the Word costing guide and `make_breakeven_chart.py`; new `docs/studies/` (Qlik comparison, ticketing feasibility study + its diagrams); `spec.md`, `goals.md`, `adr/`, `agents/` stay at `docs/` (they apply to every setup); new `docs/README.md` maps the folders. GLOSSARY: **Demo setup** (the demonstration with a fictional tenant and synthetic data on free services; not a way to run at a tenant). `docs/handoff.md` deleted. All links and path mentions updated (Progress log entries above keep the paths of their day); 0 broken links in 27 docs; backend content tests pass.

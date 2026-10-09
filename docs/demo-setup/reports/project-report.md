@@ -951,7 +951,7 @@ model is chosen by running **this project's eval suite** on the bank's hardware 
 
 **Phase 7 — Polish and demo**
 - Final fictional bank name and logo; light rebrand test (second tenant config + screenshot);
-  demo script (`docs/demo-script.md`, starting from `docs/test-questions.md`); final eval run and
+  demo script (`docs/demo-script.md`, starting from `docs/demo-setup/test-questions.md`); final eval run and
   a one-slide metrics summary; backup demo video; two clean rehearsals.
 
 **After the demo (recommended path — details in section 15)**
@@ -975,8 +975,8 @@ docker compose up -d --build                            # all services; returns 
 docker compose run --rm ingestion --tenant demo-bank    # load the documents
 ```
 
-Open http://localhost:3000. Full setup on a new machine: `docs/setup-new-machine.md`.
-Manual test questions with expected answers: `docs/test-questions.md`.
+Open http://localhost:3000. Full setup on a new machine: `docs/demo-setup/setup-new-machine.md`.
+Manual test questions with expected answers: `docs/demo-setup/test-questions.md`.
 
 ### 17.2 Tests
 

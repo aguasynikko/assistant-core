@@ -72,7 +72,7 @@ curl -N -X POST http://localhost:8000/chat -H "Content-Type: application/json" \
 
 The answer comes as a stream of events. The `citations` event shows the sources.
 
-If a step fails, see [Solve start problems](docs/how-to/troubleshoot-start.md).
+If a step fails, see [Solve start problems](docs/demo-setup/how-to/troubleshoot-start.md).
 
 To stop the services, use `docker compose down`. To also delete all local data, use `docker compose down -v`.
 
@@ -99,11 +99,11 @@ For the mock online banking page, open http://localhost:3000/dashboard.
 
 | Document | Content |
 |---|---|
-| [How it works](docs/explanation/how-it-works.md) | The two paths and the security rules |
-| [Solve start problems](docs/how-to/troubleshoot-start.md) | BuildKit, port and `.env` errors |
-| [Manage the data](docs/how-to/manage-data.md) | Migrations and ingestion |
-| [Change the tenant content](docs/how-to/change-tenant-content.md) | Website text, documents, site guide, PDFs |
-| [Run the tests and evals](docs/how-to/run-tests-and-evals.md) | Python setup, tests, lint, evals |
-| [Services and API](docs/reference/services-and-api.md) | Services, ports, chat events, files, layout |
-| [Set up a second computer](docs/setup-new-machine.md) | Full setup on Windows |
+| [How it works](docs/demo-setup/explanation/how-it-works.md) | The two paths and the security rules |
+| [Solve start problems](docs/demo-setup/how-to/troubleshoot-start.md) | BuildKit, port and `.env` errors |
+| [Manage the data](docs/demo-setup/how-to/manage-data.md) | Migrations and ingestion |
+| [Change the tenant content](docs/demo-setup/how-to/change-tenant-content.md) | Website text, documents, site guide, PDFs |
+| [Run the tests and evals](docs/demo-setup/how-to/run-tests-and-evals.md) | Python setup, tests, lint, evals |
+| [Services and API](docs/demo-setup/reference/services-and-api.md) | Services, ports, chat events, files, layout |
+| [Set up a second computer](docs/demo-setup/setup-new-machine.md) | Full setup on Windows |
 | [CLAUDE.md](CLAUDE.md) | The plan, the rules and the progress log |

@@ -124,7 +124,7 @@ If PowerShell blocks `Activate.ps1`, run once: `Set-ExecutionPolicy -Scope Curre
 **In the browser:** open http://localhost:3000 — the demo bank site. Try a product page, the Help
 centre, and the chat. **Login → Personal online banking** and sign in as test user `maria`
 (the test password is in `keycloak/realm-export.json`) → the online-banking dashboard.
-Full test list: `docs/test-questions.md`.
+Full test list: `docs/demo-setup/test-questions.md`.
 
 **Health:**
 

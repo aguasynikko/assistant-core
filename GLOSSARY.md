@@ -60,6 +60,10 @@ _Avoid_: ITSM (that is for employees' IT requests), ticketing tool
 
 ## Deployment
 
+**Demo setup**:
+The demonstration of the assistant: a fictional tenant with synthetic customer data, on free services; not a way to run the assistant for a real tenant.
+_Avoid_: Demo deployment, prototype
+
 **On-prem setup**:
 The way of running the assistant where every part, including the AI models, runs on the tenant's own servers, so nothing leaves its data centre.
 _Avoid_: Local, self-hosted

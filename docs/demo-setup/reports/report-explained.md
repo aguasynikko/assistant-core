@@ -1,6 +1,6 @@
 # The Project Report, Explained Simply
 
-A plain-language companion to `docs/project-report.md` / `.docx`, for presenting the project.
+A plain-language companion to `docs/demo-setup/reports/project-report.md` / `.docx`, for presenting the project.
 For each section: **what it means**, **the details that matter**, **what to say**, and
 **questions people may ask** (with answers).
 
@@ -514,8 +514,8 @@ account data and their website — and we already have the list of questions to 
 **In one sentence:** Reference material — how to run it, the tests, the commands, and a glossary.
 
 - **Tests that run automatically:** 156 (backend) + 41 (account security) + 15 (document loading).
-- **Setup on a new computer:** `docs/setup-new-machine.md`.
-- **Manual test questions with expected answers:** `docs/test-questions.md`.
+- **Setup on a new computer:** `docs/demo-setup/setup-new-machine.md`.
+- **Manual test questions with expected answers:** `docs/demo-setup/test-questions.md`.
 
 ---
 

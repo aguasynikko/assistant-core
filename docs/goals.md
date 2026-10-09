@@ -1,7 +1,7 @@
 # Goals (demo)
 
 Why the AI customer assistant exists, what the demo must prove, and by when. What the assistant
-does in detail is in [spec.md](spec.md); how it is built is in [architecture.md](architecture.md);
+does in detail is in [spec.md](spec.md); how it is built is in [architecture.md](demo-setup/architecture.md);
 the goals for running it at a bank, in any of the three deployment setups (on-prem, hybrid,
 cloud), are in [deployment/README.md](deployment/README.md#production-goals).
 
@@ -77,4 +77,4 @@ faithfulness, correctness, intent accuracy, auth enforcement, customer isolation
 If LandBank proceeds: a paid pilot, then production at the bank in the setup it chooses (on-prem,
 hybrid or cloud). Those goals (uptime, scale, compliance, support) are in
 [deployment/README.md](deployment/README.md#production-goals), with costs per setup;
-the commercial side is in the costing guide (`docs/AI_Customer_Assistant_Commercial_and_Costing_Guide.docx`).
+the commercial side is in the costing guide (`docs/deployment/AI_Customer_Assistant_Commercial_and_Costing_Guide.docx`).

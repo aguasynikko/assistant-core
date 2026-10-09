@@ -2,7 +2,7 @@
 
 What the AI customer assistant does, as a contract: behaviour, interfaces and acceptance criteria.
 It applies to the demo and to every deployment setup at a bank alike; production adds the requirements in
-[Production requirements](#production-requirements-at-a-bank). How it is built: [architecture.md](architecture.md).
+[Production requirements](#production-requirements-at-a-bank). How it is built: [architecture.md](demo-setup/architecture.md).
 Why: [goals.md](goals.md). Terms: [GLOSSARY.md](../GLOSSARY.md). The non-negotiable rules
 (CLAUDE.md §2) are referred to as R1–R13.
 
@@ -167,7 +167,7 @@ administrator can set. Login uses Authorization Code + PKCE (S256).
 
 ## Tenant configuration
 
-A tenant is one folder `tenants/<tenant_id>/` (R7, R13); see [architecture.md](architecture.md#tenant-configuration-tenantstenant_id).
+A tenant is one folder `tenants/<tenant_id>/` (R7, R13); see [architecture.md](demo-setup/architecture.md#tenant-configuration-tenantstenant_id).
 Required chat messages, each in `_en` and `_fil`: `low_confidence`, `error`, `login_required`,
 `out_of_scope`, `blocked`, `only_own_data`, `personal_error`, `cannot_calculate`. Every text the
 website shows comes from `config.yaml` and appears in the generated site guide; tests fail if the
