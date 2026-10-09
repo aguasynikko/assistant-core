@@ -61,21 +61,49 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
           </p>
         </PageBand>
 
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1fr_16rem]">
+        {/* Key facts as a strip under the header: the figure and who the product is for, before the reading. */}
+        {facts.length > 0 && (
+          <section aria-labelledby="key-facts-h" className="mx-auto max-w-6xl px-4 pt-8">
+            <div className="rounded-[var(--radius-panel)] border border-border bg-white px-5 py-4 sm:px-6">
+              <h2 id="key-facts-h" className="text-sm font-semibold text-muted-foreground">Key facts</h2>
+              <dl className="mt-3 grid gap-x-10 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
+                {facts.map((f) => (
+                  <div key={f.term} className="min-w-0">
+                    <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
+                    <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )}
+
+        {/* Stitch V1: contents and the lending contact sit in a sticky left rail; the reading column is the
+            main part. Below lg the contents fold into a disclosure above the text. */}
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <aside className="hidden lg:block">
+            <div className="sticky top-28 space-y-8">
+              {toc.length >= 3 && (
+                <nav aria-label="On this page">
+                  <div className="text-sm font-semibold text-foreground">On this page</div>
+                  <ul className="mt-3 space-y-2.5 border-l border-border text-sm">
+                    {toc.map((t) => (
+                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-primary hover:text-primary">{t.text}</a></li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+              {tenant.support?.hotline && (
+                <div className="rounded-[4px] border border-border bg-white p-4 text-sm">
+                  <div className="font-semibold text-foreground">Need help with this?</div>
+                  <a href={`tel:${tenant.support.hotline.replace(/[^\d+]/g, "")}`} className="num mt-2 block font-semibold text-primary hover:underline">{tenant.support.hotline}</a>
+                  {tenant.support.email && <a href={`mailto:${tenant.support.email}`} className="mt-1 block break-all text-primary hover:underline">{tenant.support.email}</a>}
+                </div>
+              )}
+            </div>
+          </aside>
+
           <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8">
-            {facts.length > 0 && (
-              <section aria-labelledby="key-facts-h" className="mbe-8 flex max-w-[72ch] flex-col gap-3 rounded-[4px] border border-border bg-muted px-5 py-4">
-                <h2 id="key-facts-h" className="text-base font-semibold">Key facts</h2>
-                <dl className="grid gap-x-8 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
-                  {facts.map((f) => (
-                    <div key={f.term} className="min-w-0">
-                      <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
-                      <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
             {toc.length >= 3 && (
               <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
                 <summary className="cursor-pointer font-semibold">On this page</summary>
@@ -86,21 +114,6 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
             )}
             <DocBlocks blocks={blocks} />
           </article>
-
-          <aside className="hidden lg:block">
-            <div className="sticky top-28 space-y-6">
-              {toc.length >= 3 && (
-                <div>
-                  <div className="text-sm font-semibold text-foreground">On this page</div>
-                  <ul className="mt-3 space-y-2.5 border-l border-border text-sm">
-                    {toc.map((t) => (
-                      <li key={t.id}><a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-foreground/75 hover:border-primary hover:text-primary">{t.text}</a></li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </aside>
         </div>
 
         {relatedDocs.length > 0 && (
