@@ -94,7 +94,7 @@ We will never ask for your password, OTP or card number by phone, text, email or
 - **Security tips** - opens the *Account Security and Scam Prevention FAQ* page.
 - **Log in to online banking** - opens Online banking (log in required).
 - **Browse by customer group** - opens the home page.
-- **Open a savings account** (Requirements for individual depositors) - opens the *Account Opening Requirements (Individual)* page.
+- **Savings account requirements** (What individual depositors need to open an account) - opens the *Account Opening Requirements (Individual)* page.
 - **Housing loan requirements** (Eligibility, requirements and rates) - opens the *Housing Loan* page.
 - **Farm loan requirements** (AgriGrow Production Loan for farmers and fisherfolk) - opens the *AgriGrow Production Loan* page.
 - **Report a lost or stolen card** (Block your card and request a replacement) - opens the *Lost, Stolen or Damaged ATM Card* page.
