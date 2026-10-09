@@ -4,7 +4,7 @@ Effective date: September 1, 2026
 
 > Sample content - not an official policy. Demo Bank is a fictional bank.
 
-Demo Bank: Deposit accounts and loans for individuals, businesses, farmers and public servants. Savings, checking and time deposits, plus housing, auto, salary, business and farm loans.
+Demo Bank: Check your accounts and loans, find a branch or get help with a lost card. Savings, checking and time deposits for individuals, businesses, farmers and public servants, and housing, auto, salary, business and farm loans.
 
 This guide covers what the Demo Bank website shows: products for each customer group, online banking, the virtual assistant, security reminders and how to contact us. Rates, fees, requirements and application steps are in each product's own document.
 
@@ -26,7 +26,7 @@ Banking for small and growing businesses. Checking accounts and business loans f
 - **Checking Account** - Pay suppliers, bills and rent by check. For: Individuals and sole proprietors who pay by check. Minimum initial deposit: PHP 10,000. Details: *Checking Account*.
 - **SME Business Loan** - Working capital and expansion financing. For: Sole proprietorships, partnerships and corporations. Loan amount: PHP 300,000 to PHP 10,000,000. Details: *SME Business Loan*.
 
-## Agri: What products does Demo Bank offer for farmers, fisherfolk and cooperatives?
+## Farmers: What products does Demo Bank offer for farmers, fisherfolk and cooperatives?
 
 Banking for farmers and fisherfolk. Production loans and equipment financing, payable after harvest, with crop insurance. Demo Bank has 3 products for farmers, fisherfolk and cooperatives:
 
@@ -57,13 +57,13 @@ You will sign in on our secure login page. We never ask for your password in cha
 
 ## Virtual assistant: What can the Demo Bank virtual assistant (chatbot) do, and which languages does it understand?
 
-Hi! I'm the Demo Bank virtual assistant. Ask me about our savings, checking and time deposit accounts, loans, fees and branch services. To check your own balance or loans, I'll ask you to log in securely first.
+Hi! I'm the Demo Bank virtual assistant. Ask about our accounts, loans, fees and branches. For your own balance or loans, I'll ask you to log in first.
 
-Sa Filipino: Kumusta! Ako ang virtual assistant ng Demo Bank. Magtanong tungkol sa aming savings, checking at time deposit accounts, loans, fees at serbisyo sa branch. Para makita ang sarili mong balance o loan, hihilingin kong mag-log in ka muna nang ligtas.
+Sa Filipino: Kumusta! Ako ang virtual assistant ng Demo Bank. Magtanong tungkol sa accounts, loans, fees at branches. Para sa sarili mong balance o loan, hihilingin kong mag-log in ka muna.
 
-After you log in (and in online banking), it says: You're logged in. I can check your balances, recent transactions and loans, or answer questions about Demo Bank's products and services. You can ask in English, Filipino or Taglish.
+After you log in (and in online banking), it says: You're logged in. I can check your balances, transactions and loans, or answer questions about our products. Ask in English, Filipino or Taglish.
 
-Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang iyong balance, mga huling transaksyon at loan, o sagutin ang mga tanong tungkol sa mga produkto at serbisyo ng Demo Bank. Puwede kang magtanong sa English, Filipino o Taglish.
+Sa Filipino: Naka-log in ka na. Puwede kong tingnan ang balance, transaksyon at loan mo, o sagutin ang mga tanong tungkol sa aming mga produkto. Magtanong sa English, Filipino o Taglish.
 
 To open it, select **Ask the virtual assistant** on any page of the website. Before you ask anything, it lists **Suggested questions** (Sa Filipino: Mga puwedeng itanong) you can select.
 
@@ -83,14 +83,19 @@ We will never ask for your password, OTP or card number by phone, text, email or
 - Toll-free: **1-800-10-888-0000**
 - Email: **support@demobank.example**
 
+## Products: What can I do on a Demo Bank product page?
+
+- **Find a branch** - opens the *Branch and Service Hours* page.
+- **Call (02) 8888-0000** - call the hotline.
+
 ## Website: Where can I find things on the Demo Bank website?
 
 - **Find a branch** - opens the *Branch and Service Hours* page.
 - **Security tips** - opens the *Account Security and Scam Prevention FAQ* page.
 - **Log in to online banking** - opens Online banking (log in required).
 - **Browse by customer group** - opens the home page.
-- **Open a savings account** (Requirements for individual depositors) - opens the *Account Opening Requirements (Individual)* page.
-- **Apply for a housing loan** (Eligibility, requirements and rates) - opens the *Housing Loan* page.
-- **Apply for a farm loan** (AgriGrow Production Loan for farmers and fisherfolk) - opens the *AgriGrow Production Loan* page.
+- **Savings account requirements** (What individual depositors need to open an account) - opens the *Account Opening Requirements (Individual)* page.
+- **Housing loan requirements** (Eligibility, requirements and rates) - opens the *Housing Loan* page.
+- **Farm loan requirements** (AgriGrow Production Loan for farmers and fisherfolk) - opens the *AgriGrow Production Loan* page.
 - **Report a lost or stolen card** (Block your card and request a replacement) - opens the *Lost, Stolen or Damaged ATM Card* page.
 - **View fees and charges** (Schedule of fees for deposit accounts and services) - opens the *Schedule of Fees and Charges* page.

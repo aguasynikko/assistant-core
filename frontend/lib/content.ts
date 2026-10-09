@@ -14,6 +14,8 @@ export type DocMeta = {
   effective_date: string | null;
   /** One figure quoted word for word from the document (docs.yaml), e.g. the rate. */
   key_figure: { label: string; value: string } | null;
+  /** More figures quoted from the document (docs.yaml) for the product page's Key facts strip. */
+  key_facts: { label: string; value: string }[];
   /** The accounts loan type (housing, salary…) this product document explains (docs.yaml). */
   loan_type: string | null;
   headings?: string[];

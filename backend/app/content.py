@@ -45,11 +45,13 @@ class DocInfo:
     is_pdf: bool
     # Optional {label, value} from docs.yaml; the value is quoted word for word from the document.
     key_figure: dict | None = None
+    # Optional further {label, value} facts for the product page's Key facts strip, also quoted word for word.
+    key_facts: tuple = ()
     # Optional: the account-service loan type (loans.type) this product document explains.
     loan_type: str | None = None
 
     def public(self) -> dict:
-        return {"key_figure": self.key_figure, "loan_type": self.loan_type, "slug": self.slug, "file": self.file, "title": self.title, "doc_type": self.doc_type,
+        return {"key_figure": self.key_figure, "key_facts": list(self.key_facts), "loan_type": self.loan_type, "slug": self.slug, "file": self.file, "title": self.title, "doc_type": self.doc_type,
                 "product": self.product, "language": self.language, "is_pdf": self.is_pdf,
                 "effective_date": self.effective_date.isoformat() if self.effective_date else None}
 
@@ -257,6 +259,7 @@ class ContentCatalog:
                 is_pdf=path.suffix.lower() == ".pdf",
                 key_figure={"label": str(m["key_figure"]["label"]), "value": str(m["key_figure"]["value"])}
                 if m.get("key_figure") else None,
+                key_facts=tuple({"label": str(f["label"]), "value": str(f["value"])} for f in m.get("key_facts") or ()),
                 loan_type=m.get("loan_type"))
 
     def list(self) -> list[dict]:

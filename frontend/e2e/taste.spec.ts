@@ -20,12 +20,16 @@ test("home hero shows the bank's mark, one primary action, and fits the first sc
   }
 });
 
-test("home: Tasks and Announcements end level at 1440 px", async ({ page }) => {
+test("home: the task hub sits in the hero, and Announcements sit beside Customer groups at 1440 px", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const a = (await page.getByTestId("tasks").boundingBox())!;
-  const b = (await page.getByTestId("announcements").boundingBox())!;
-  expect(Math.abs(a.y + a.height - (b.y + b.height))).toBeLessThanOrEqual(2);
+  const hero = page.getByTestId("hero");
+  // Every task is in the hub on the first screen.
+  expect(await hero.getByTestId("tasks").getByRole("link").count()).toBeGreaterThanOrEqual(3);
+  const news = (await page.getByTestId("announcements").boundingBox())!;
+  const groups = (await page.getByRole("region", { name: "Products by customer group" }).boundingBox())!;
+  expect(news.x + news.width, "Announcements sit left of the groups").toBeLessThanOrEqual(groups.x + 1);
+  expect(Math.abs(news.y - groups.y), "both columns start at the same height").toBeLessThan(120);
 });
 
 for (const [name, path] of Object.entries(PAGES)) {

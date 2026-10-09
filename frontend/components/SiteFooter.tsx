@@ -1,3 +1,4 @@
+import Hotline from "./Hotline";
 import { Mail, Phone } from "lucide-react";
 import type { Tenant } from "@/lib/tenant";
 
@@ -16,16 +17,16 @@ export default function SiteFooter({ tenant }: { tenant: Tenant }) {
           <div className={heading}>Banking for</div>
           <ul className="mt-3 space-y-1.5">
             {tenant.segments.map((s) => (
-              <li key={s.id}><a href={`/${s.id}`} className="hover:text-primary-foreground hover:underline">{s.label}</a></li>
+              <li key={s.id}><a href={`/${s.id}`} className="inline-block py-3 hover:text-primary-foreground hover:underline sm:py-0.5">{s.label}</a></li>
             ))}
-            <li><a href="/help" className="hover:text-primary-foreground hover:underline">Help centre</a></li>
+            <li><a href="/help" className="inline-block py-3 hover:text-primary-foreground hover:underline sm:py-0.5">Help centre</a></li>
           </ul>
         </nav>
         <div className="min-w-0">
           <div className={heading}>Customer care{support.hours ? `, ${support.hours}` : ""}</div>
           <ul className="num mt-3 space-y-1.5">
-            {support.hotline && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" />Hotline {support.hotline}</li>}
-            {support.toll_free && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" />Toll-free {support.toll_free}</li>}
+            {support.hotline && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" />Hotline <Hotline number={support.hotline} className="max-sm:inline-block max-sm:py-3" /></li>}
+            {support.toll_free && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" />Toll-free <Hotline number={support.toll_free} className="max-sm:inline-block max-sm:py-3" /></li>}
             {support.email && <li className="flex min-w-0 items-center gap-2"><Mail className="h-4 w-4 shrink-0" /><span className="break-all">{support.email}</span></li>}
           </ul>
         </div>

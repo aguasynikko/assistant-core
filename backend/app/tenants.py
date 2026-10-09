@@ -48,6 +48,8 @@ class Tenant(BaseModel):
     hero: dict[str, Any] = {}
     assistant_label: str = "Ask the virtual assistant"
     utility_links: list[dict[str, str]] = []
+    # Next steps on every product page, under its key facts (label + href; tel: for the hotline).
+    product_actions: list[dict[str, str]] = []
     tasks: list[dict[str, str]] = []
     announcements: list[dict[str, str]] = []
     security: dict[str, Any] = {}
@@ -72,7 +74,7 @@ class Tenant(BaseModel):
         """Branding safe to expose to the browser."""
         return self.model_dump(include={"tenant_id", "name", "short_name", "colors", "greeting_en",
                                         "greeting_fil", "app_greeting_en", "app_greeting_fil", "languages", "default_language", "disclaimer",
-                                        "hero", "assistant_label", "utility_links", "tasks", "announcements", "security",
+                                        "hero", "assistant_label", "utility_links", "product_actions", "tasks", "announcements", "security",
                                         "segments", "suggestions_en", "suggestions_fil", "support", "login_channels", "login_note",
                                         "app_suggestions_en", "app_suggestions_fil", "suggestions_heading_en", "suggestions_heading_fil",
                                         "utc_offset_hours", "timezone_label"})
