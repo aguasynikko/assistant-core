@@ -201,13 +201,31 @@ test("phones: the deposit accounts show each balance available to spend under th
 
 test("phones: the first screen shows an account row, and the hotline in the alert is a tap-to-call link", async ({ page }) => {
   await loggedIn(page);
-  await page.setViewportSize({ width: 375, height: 740 });
+  await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/dashboard");
   const row = page.getByRole("region", { name: "Deposit accounts" }).getByText("Regular Savings");
   await expect(row).toBeVisible();
   const box = await row.boundingBox();
-  expect(box!.y, "the first account row's name is on the first screen, above the bottom bar").toBeLessThan(740 - 56);
+  expect(box!.y + box!.height, "the first account row is on the first screen, above the bottom bar").toBeLessThan(800 - 56);
   const call = page.locator("main").getByRole("alert").filter({ hasText: /past due/i }).getByRole("link", { name: "(02) 8888-0000" });
   await expect(call).toHaveAttribute("href", "tel:0288880000");
   expect((await call.boundingBox())!.height, "the number stays on one line").toBeLessThan(30);
+});
+
+test("wide screens: the docked assistant fits the screen below the header, and a suggestion does not scroll the page", async ({ page }) => {
+  await loggedIn(page);
+  for (const height of [720, 900]) {
+    await page.setViewportSize({ width: 1440, height });
+    await page.goto("/dashboard");
+    const dock = page.getByRole("complementary", { name: /assistant/i });
+    const input = dock.getByLabel("Your question");
+    await expect(input).toBeVisible();
+    const box = await input.boundingBox();
+    expect(box!.y + box!.height, `the input is on the first screen at ${height}px`).toBeLessThanOrEqual(height);
+    const header = await page.locator("header").first().boundingBox();
+    expect((await dock.boundingBox())!.y, "the dock starts below the sticky header").toBeGreaterThanOrEqual(header!.y + header!.height);
+    await dock.locator("button", { hasText: "?" }).first().click();
+    await expect(input).not.toHaveValue("");
+    expect(await page.evaluate(() => window.scrollY), "a suggestion does not move the page").toBe(0);
+  }
 });

@@ -7,7 +7,7 @@ export function HeroMark({ className = "" }: { className?: string }) {
 
 /** Button on a primary-coloured band: the one treatment for "ask the assistant" there (outlined). */
 export const bandButton =
-  "press inline-flex items-center gap-2 whitespace-nowrap rounded-[4px] border border-primary-foreground/50 px-4 py-2 text-sm font-semibold hover:bg-primary-foreground/10";
+  "press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[4px] border border-primary-foreground/50 px-4 py-2 text-sm font-semibold hover:bg-primary-foreground/10";
 
 /**
  * The header band shared by Customer-group, product, help and document pages: breadcrumb, title and a

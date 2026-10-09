@@ -269,7 +269,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       const question = (e as CustomEvent<{ question?: string }>).detail?.question;
       update((s) => ({ ...s, open: true }));
       if (question) setInput(question);
-      inputRef.current?.focus(); // docked: the thread is already on the page
+      inputRef.current?.focus({ preventScroll: true }); // docked: the thread is already on the page
     };
     window.addEventListener(OPEN_CHAT_EVENT, open);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
@@ -394,7 +394,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             </div>
             <div className="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
               {suggestions.flatMap((list, l) => list.map((q) => (
-                <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => { setInput(q); inputRef.current?.focus(); }} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
+                <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => { setInput(q); inputRef.current?.focus({ preventScroll: true }); }} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
                   <span>{q}</span>
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </button>
@@ -514,7 +514,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     return createPortal(
       <aside
         aria-label={`${tenant.short_name} Virtual Assistant`}
-        className="flex h-[36rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-white xl:h-[calc(100dvh-2rem)]"
+        className="flex h-[36rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-white xl:h-[calc(100dvh-8rem)] xl:min-h-[26rem]"
       >
         {panel}
       </aside>,

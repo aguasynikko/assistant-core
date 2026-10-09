@@ -60,7 +60,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         >
           {doc.effective_date && <span className="num text-primary-foreground/85">Effective {formatDate(doc.effective_date)}</span>}
           {doc.is_pdf && (
-            <a href={`/content-pdf/${doc.slug}`} className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4 decoration-primary-foreground/40 hover:decoration-primary-foreground">
+            <a href={`/content-pdf/${doc.slug}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline underline-offset-4 decoration-primary-foreground/40 hover:decoration-primary-foreground">
               <FileText className="h-4 w-4" /> Download PDF
             </a>
           )}
@@ -93,7 +93,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
                     const Icon = a.href.startsWith("tel:") ? Phone : MapPin;
                     return (
                       <li key={a.href}>
-                        <a href={a.href} className="press inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-3 py-2 text-sm font-semibold text-primary hover:bg-muted">
+                        <a href={a.href} className="press inline-flex min-h-11 items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-3 py-2 text-sm font-semibold text-primary hover:bg-muted">
                           <Icon aria-hidden className="size-4" />
                           {a.label}
                         </a>
@@ -134,7 +134,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
           <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8 lg:min-w-[min(100%,36rem)] lg:justify-self-start">
             {toc.length >= 3 && (
               <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
-                <summary className="cursor-pointer font-semibold">On this page</summary>
+                <summary className="-my-3 block cursor-pointer py-3 font-semibold">On this page</summary>
                 <ul className="mt-2 space-y-1.5">
                   {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="text-primary hover:underline">{t.text}</a></li>)}
                 </ul>

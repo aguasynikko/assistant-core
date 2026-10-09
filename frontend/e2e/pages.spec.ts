@@ -494,5 +494,7 @@ test("phone numbers are tap-to-call links on one line (footer, product page)", a
   await page.goto("/products/housing-loan");
   const call = page.locator("footer").getByRole("link", { name: "(02) 8888-0000" });
   await expect(call).toHaveAttribute("href", "tel:0288880000");
-  expect((await call.boundingBox())!.height).toBeLessThan(30);
+  const height = (await call.boundingBox())!.height;
+  expect(height, "a tap target of at least 44px").toBeGreaterThanOrEqual(44);
+  expect(height, "on one line").toBeLessThan(55);
 });

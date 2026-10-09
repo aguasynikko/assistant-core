@@ -151,7 +151,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
     ? <>call us at <Hotline number={support.hotline} className="text-primary" />{support.hours ? ` (${support.hours})` : ""}</>
     : "visit any branch";
   const th = "h-auto px-4 py-2.5 text-sm font-semibold";
-  const cell = "bg-white px-5 py-5 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-3 max-sm:py-3.5";
+  const cell = "bg-white px-5 py-5 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-3 max-sm:py-3";
   const figure = "num mt-1 font-heading text-[1.65rem] font-semibold max-sm:mt-0 max-sm:text-xl";
   const loading = !data && !error;
   // Phones: the number and account move under the name, and Available is left out (Current stays).
@@ -160,9 +160,9 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const alertCls = "px-4 py-3 border-negative/40 bg-white *:[svg]:text-negative";
 
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:py-8 xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)]">
       {/* About 65% for the banking canvas, about 35% for the In-app assistant as a full-height wing. */}
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         {/* Welcome */}
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
@@ -215,7 +215,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                     : `A payment on loan •••• ${l.number_last4} is overdue. `}
                   Please pay as soon as you can. If you can’t pay the full amount, {callUs} to talk about your options.
                 </p>
-                {help && <p className="mt-2"><a href={help.href} className="font-semibold text-primary">How to pay: {help.title}</a></p>}
+                {help && <p className="mt-1"><a href={help.href} className="-my-3 flex min-h-11 w-fit items-center font-semibold text-primary">How to pay: {help.title}</a></p>}
               </AlertDescription>
             </Alert>
           );
@@ -239,7 +239,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             {next?.status === "past_due" ? (
               <>
                 <p className={figure}>{dueDate(next.next_due_date!)}</p>
-                <p className="num text-[13px] text-muted-foreground max-sm:basis-full"><span className="font-semibold text-foreground">Past due</span><span className="block">Amount in the alert above</span></p>
+                <p className="num text-[13px] text-muted-foreground max-sm:basis-full"><span className="font-semibold text-foreground">Past due</span><span className="sm:hidden">. </span><span className="sm:block">Amount in the alert above</span></p>
               </>
             ) : (
               <>
@@ -359,7 +359,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
 
       {/* The In-app assistant (ChatWidget `docked`) renders here: beside the accounts on wide
           screens; below xl the assistant is the sheet opened from the bottom bar instead. */}
-      <div id={ASSISTANT_DOCK_ID} className="hidden min-w-0 xl:sticky xl:top-4 xl:block" />
+      <div id={ASSISTANT_DOCK_ID} className="hidden min-w-0 xl:sticky xl:top-28 xl:block" />
     </div>
   );
 }

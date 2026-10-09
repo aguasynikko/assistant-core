@@ -51,7 +51,7 @@ export default async function Home() {
                     </SignInLink>
                   )}
                   {tenant.hero.more && (
-                    <a href={tenant.hero.more.href} className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold underline decoration-primary-foreground/40 underline-offset-4 hover:decoration-primary-foreground">
+                    <a href={tenant.hero.more.href} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-semibold underline decoration-primary-foreground/40 underline-offset-4 hover:decoration-primary-foreground">
                       {tenant.hero.more.label}
                       <ArrowDown aria-hidden className="size-4" />
                     </a>
@@ -144,7 +144,7 @@ export default async function Home() {
                         <a href={`/${s.id}`} className="row-link text-primary">{s.title}</a>
                       </h3>
                       {figure && (
-                        <p className="mt-1 text-sm text-muted-foreground">{figure.product}, {figure.label.toLowerCase()}: <span className="num font-semibold text-primary">{figure.value}</span></p>
+                        <p className="mt-1 text-sm text-muted-foreground">{figure.product}, {figure.label.toLowerCase()}: <span className="num whitespace-nowrap font-semibold text-primary">{figure.value}</span></p>
                       )}
                     </div>
                     <ArrowRight aria-hidden className="nudge size-5 shrink-0 text-muted-foreground" />
@@ -164,7 +164,7 @@ export default async function Home() {
               </p>
               <span className="flex flex-wrap gap-x-5 gap-y-1 ps-8 text-sm font-semibold">
                 {(sec.links ?? []).map((l) => (
-                  <a key={l.href} href={l.href} className="text-primary hover:underline">{l.label}</a>
+                  <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center text-primary hover:underline">{l.label}</a>
                 ))}
               </span>
             </div>
