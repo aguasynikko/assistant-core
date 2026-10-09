@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
-import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageSquare, PanelRightClose, PanelRightOpen, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { ASSISTANT_DOCK_ID, OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { MessageScroller } from "@shadcn/react/message-scroller";
@@ -175,9 +175,12 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   // The page renders the dock only for a logged-in customer, and it is shown from xl up (beside the
   // accounts); until then and below xl this stays a sheet opened from the launcher bar.
   const wide = useWide();
+  const [collapsed, setCollapsed] = useState(false); // online banking at xl: the docked wing can be hidden
   useEffect(() => {
-    setDock(docked && loggedIn && wide ? document.getElementById(ASSISTANT_DOCK_ID) : null);
-  }, [docked, loggedIn, wide]);
+    const holder = document.getElementById(ASSISTANT_DOCK_ID);
+    holder?.setAttribute("data-collapsed", String(Boolean(docked && loggedIn && wide && collapsed)));
+    setDock(docked && loggedIn && wide && !collapsed ? holder : null);
+  }, [docked, loggedIn, wide, collapsed]);
   // From xl up the open sheet sits beside the page, not over it: no dimming layer, the page stays usable,
   // and the page's width shrinks by the sheet's width (html.assistant-open, globals.css).
   const beside = Boolean(state?.open) && wide && !dock;
@@ -368,6 +371,11 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
           >
             <RotateCcw aria-hidden className="size-5" />
           </button>
+          {docked && loggedIn && wide && (
+            <button type="button" onClick={() => setCollapsed((c) => !c)} title={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} aria-label={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} className={iconButton}>
+              {dock ? <PanelRightClose aria-hidden className="size-5" /> : <PanelRightOpen aria-hidden className="size-5" />}
+            </button>
+          )}
           {!dock && (
             <SheetClose title="Close" aria-label="Close chat" className={iconButton}>
               <X aria-hidden className="size-5" />
@@ -476,7 +484,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
                       <AlertTitle className="font-semibold">Talk to an agent</AlertTitle>
                       <AlertDescription className="flex flex-col items-start gap-3 [&_p:not(:last-child)]:mb-0">
                         <p>
-                          A live agent can help with this. (Demo: the handoff is simulated.)
+                          A live agent can help with this.
                           {support.toll_free ? <> Toll-free <span className="num whitespace-nowrap">{support.toll_free}</span>.</> : null}
                           {support.email ? <> Email {support.email}.</> : null}
                         </p>

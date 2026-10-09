@@ -154,13 +154,14 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const cell = "bg-white px-5 py-5 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-3 max-sm:py-3";
   const figure = "num mt-1 font-heading text-[1.65rem] font-semibold max-sm:mt-0 max-sm:text-xl";
   const loading = !data && !error;
+  const errorOnly = !data && Boolean(error); // nothing to show but the error: no empty tables
   // Phones: the number and account move under the name, and Available is left out (Current stays).
   const phoneHidden = "hidden sm:table-cell";
   const panel = "min-w-0 rounded-[var(--radius-panel)] border border-border bg-white";
   const alertCls = "px-4 py-3 border-negative/40 bg-white *:[svg]:text-negative";
 
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:py-8 xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:py-8 xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)] xl:has-[[data-collapsed=true]]:grid-cols-1">
       {/* About 65% for the banking canvas, about 35% for the In-app assistant as a full-height wing. */}
       <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         {/* Welcome */}
@@ -223,7 +224,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
 
         {/* Summary: gap-px over a border-coloured background draws the dividers. On phones each cell is one
             row (label left, figure right) so the accounts start on the first screen. */}
-        <section aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
+        <section hidden={errorOnly} aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
           <div className={cell}>
             <p className="text-sm text-muted-foreground">Total deposits</p>
             <p className={figure + " text-primary"}>{data ? <Money v={total} /> : "-"}</p>
@@ -251,7 +252,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
         </section>
 
         {/* Deposit accounts */}
-        <section aria-labelledby="acc-h" className={panel}>
+        <section hidden={errorOnly} aria-labelledby="acc-h" className={panel}>
           <h2 id="acc-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Deposit accounts</h2>
           <Table className="num text-[15px]">
             <TableHeader className="border-b-2 border-primary bg-muted">
@@ -277,7 +278,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
         </section>
 
         {/* Transactions */}
-        <section aria-labelledby="tx-h" className={panel}>
+        <section hidden={errorOnly} aria-labelledby="tx-h" className={panel}>
           <h2 id="tx-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Recent transactions</h2>
           <Table className="num text-[15px]">
             <TableHeader className="border-b-2 border-primary bg-muted">
@@ -317,7 +318,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
         </section>
 
         {/* Loans */}
-        <section aria-labelledby="loan-h" className={panel}>
+        <section hidden={errorOnly} aria-labelledby="loan-h" className={panel}>
           <h2 id="loan-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Loans</h2>
           <ul className="grid gap-px overflow-hidden rounded-b-[var(--radius-panel)] bg-border sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
             {loans.map((l) => (
@@ -359,7 +360,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
 
       {/* The In-app assistant (ChatWidget `docked`) renders here: beside the accounts on wide
           screens; below xl the assistant is the sheet opened from the bottom bar instead. */}
-      <div id={ASSISTANT_DOCK_ID} className="hidden min-w-0 xl:sticky xl:top-28 xl:block" />
+      <div id={ASSISTANT_DOCK_ID} className="hidden min-w-0 xl:sticky xl:top-28 xl:block xl:data-[collapsed=true]:hidden" />
     </div>
   );
 }

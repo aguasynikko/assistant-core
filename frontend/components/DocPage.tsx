@@ -80,7 +80,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
               {facts.length > 0 && (
                 <dl className="mt-3 grid gap-x-10 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
                   {facts.map((f) => (
-                    <div key={f.term} className={!f.num ? "col-span-full min-w-0" : f.detail.length > 16 ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+                    <div key={f.term} className={!f.num ? "col-span-full min-w-0" : f.detail.length > 16 ? "col-span-full min-w-0" : "min-w-0"}>
                       <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
                       <dd className={f.num ? `num font-heading text-2xl font-semibold text-primary ${f.detail.length > 16 ? "sm:whitespace-nowrap" : ""}` : "text-[15px] text-foreground"}>{f.detail}</dd>
                     </div>
@@ -134,9 +134,9 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
           <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8 lg:min-w-[min(100%,36rem)] lg:justify-self-start">
             {toc.length >= 3 && (
               <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
-                <summary className="-my-3 block cursor-pointer py-3 font-semibold">On this page</summary>
+                <summary className="-my-3.5 block cursor-pointer py-3.5 font-semibold">On this page</summary>
                 <ul className="mt-1">
-                  {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="block py-3 text-primary hover:underline">{t.text}</a></li>)}
+                  {toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="block py-3.5 text-primary hover:underline">{t.text}</a></li>)}
                 </ul>
               </details>
             )}

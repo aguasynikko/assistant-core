@@ -96,7 +96,7 @@ export default async function Home() {
                     <div className="flex items-baseline gap-3">
                       <time dateTime={a.date} className="num w-[6.75rem] shrink-0 text-[13px] text-muted-foreground">{formatDate(a.date, { short: true })}</time>
                       {a.href ? (
-                        <a href={a.href} className="font-semibold text-primary hover:underline max-sm:inline-block max-sm:py-2.5">{a.title}</a>
+                        <a href={a.href} className="font-semibold text-primary hover:underline max-sm:inline-block max-sm:py-3">{a.title}</a>
                       ) : (
                         // Asks the Assistant rather than opening a page: the icon says so before the click.
                         <OpenChatButton ask={a.ask} icon={false} className="flex items-baseline gap-1.5 text-start font-semibold text-primary hover:underline">

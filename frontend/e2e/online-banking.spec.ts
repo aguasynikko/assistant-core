@@ -229,3 +229,26 @@ test("wide screens: the docked assistant fits the screen below the header, and a
     expect(await page.evaluate(() => window.scrollY), "a suggestion does not move the page").toBe(0);
   }
 });
+
+test("wide screens: the docked assistant can be hidden, the accounts take the width, and it can be docked again", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard");
+  const dock = page.getByRole("complementary", { name: /assistant/i });
+  const accounts = page.getByRole("region", { name: "Deposit accounts" });
+  const narrow = (await accounts.boundingBox())!.width;
+  await dock.getByRole("button", { name: "Hide the assistant" }).click();
+  await expect(dock).toHaveCount(0);
+  expect((await accounts.boundingBox())!.width, "accounts use the freed width").toBeGreaterThan(narrow * 1.3);
+  await page.getByRole("button", { name: "Ask the virtual assistant" }).click(); // the launcher tab comes back
+  await page.getByRole("dialog").getByRole("button", { name: /Dock the assistant/ }).click();
+  await expect(dock).toBeVisible();
+});
+
+test("a failed load shows the error alone, with no empty tables", async ({ page }) => {
+  await loggedIn(page, () => ({ status: 502, body: { error: "unavailable" } }));
+  await page.goto("/dashboard");
+  await expect(page.locator("main").getByRole("alert")).toContainText(/couldn.t load/i);
+  await expect(page.getByRole("region", { name: "Deposit accounts" })).toBeHidden();
+  await expect(page.getByRole("region", { name: "Summary" })).toBeHidden();
+});
