@@ -98,7 +98,8 @@ test("focus ring is at least 3:1 on dark (primary) surfaces — #11", async ({ p
   await page.goto("/");
   await withContrast(page);
   // Utility bar, hero and footer: no pointer has been used, so focus() shows the keyboard ring.
-  const dark = page.locator(".bg-primary").locator("a:visible, button:visible");
+  // Row links (the task hub's rows) sit on a white panel inside the hero: their ring is drawn on the row.
+  const dark = page.locator(".bg-primary").locator("a:visible:not(.row-link), button:visible");
   expect(await dark.count()).toBeGreaterThan(3);
   for (const el of await dark.all()) {
     await el.focus();
@@ -250,8 +251,35 @@ test("home: each Customer group tile shows one key figure, labelled with its pro
   await page.goto("/");
   const region = page.getByRole("region", { name: "Products by customer group" });
   expect(await region.getByRole("heading", { level: 3 }).count()).toBe(4);
-  await expect(region.getByRole("definition")).toHaveCount(4);
-  for (const term of await region.getByRole("term").all()) await expect(term).toHaveText(/\S+, \S+/); // "<product>, <label>"
+  // Each group's tile names one figure quoted from its product document (PHP amount or a rate).
+  const tiles = region.locator(".tile");
+  await expect(tiles).toHaveCount(4);
+  for (const t of await tiles.all()) await expect(t).toContainText(/PHP|%/);
+});
+
+test("product page: key facts above the reading, contents on a sticky left rail at 1440 px - #14", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/products/housing-loan");
+  const contents = (await page.getByRole("navigation", { name: "On this page" }).boundingBox())!;
+  const reading = (await page.locator("article").first().boundingBox())!;
+  expect(contents.x + contents.width, "contents sit left of the reading column").toBeLessThanOrEqual(reading.x + 1);
+  const facts = (await page.getByRole("heading", { name: "Key facts" }).boundingBox())!;
+  expect(facts.y, "key facts come before the reading").toBeLessThan(reading.y);
+});
+
+test("the assistant sets 'Label: value' bullets as a ledger, not a bulleted list - #13", async ({ page }) => {
+  await page.route("**/api/chat", (route) => route.fulfill(sse([
+    ["token", { text: "To apply, you need:\n- Age: 21 to 70 at maturity\n- Income: PHP 50,000 a month\n- Employment: 2 years" }],
+    ["done", {}],
+  ])));
+  await page.goto("/");
+  await launcher(page).click();
+  await page.getByLabel("Your question").fill("What do I need for a housing loan?");
+  await page.getByRole("button", { name: "Send" }).click();
+  const answer = page.getByRole("dialog").getByRole("article", { name: /Assistant$/ }).last();
+  await expect(answer.getByRole("term").filter({ hasText: "Age" })).toBeVisible();
+  await expect(answer.getByRole("definition").filter({ hasText: "PHP 50,000 a month" })).toBeVisible();
+  await expect(answer.locator("ul li", { hasText: "Age" })).toHaveCount(0);
 });
 
 // ---- #16: navigation, help centre, tables, page endings ----

@@ -51,6 +51,10 @@ test("wide screens: the In-app assistant is docked beside the accounts, no launc
   const side = await dock.boundingBox();
   expect(side!.x, "assistant sits to the right of the accounts").toBeGreaterThanOrEqual(accounts!.x + accounts!.width);
   expect(side!.y, "assistant starts level with the accounts").toBeLessThan(accounts!.y + accounts!.height);
+  // About a 65/35 split: the banking canvas is the larger part, the assistant a full-height wing beside it.
+  const share = side!.width / (accounts!.width + side!.width);
+  expect(share, "assistant takes about a third of the width").toBeGreaterThan(0.28);
+  expect(share).toBeLessThan(0.4);
   // No floating launcher competing with the docked assistant.
   await expect(page.getByRole("button", { name: /virtual assistant/i })).toHaveCount(await page.locator("main").getByRole("button", { name: /virtual assistant/i }).count());
 });
