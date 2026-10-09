@@ -234,11 +234,11 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
           </div>
           <div className="bg-white px-5 py-5">
-            {/* The earliest payment may already be late: the detail says so. The figure stays in ink; the
-                past-due Alert and the loan's badge carry the alarm, not every number. */}
-            <p className="text-sm text-muted-foreground">Next loan payment</p>
+            {/* The earliest payment may already be late: say so, as the past-due Alert above does, but in
+                words and ink rather than red; the Alert and the loan's badge carry the alarm. */}
+            <p className="text-sm text-muted-foreground">{next?.status === "past_due" ? "Past due payment" : "Next loan payment"}</p>
             <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
-            {next && <p className="num text-[13px] text-muted-foreground">Due {dueDate(next.next_due_date!)}{next.status === "past_due" ? " (past due)" : ""}</p>}
+            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
           </div>
         </section>
 

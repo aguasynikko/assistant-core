@@ -157,9 +157,10 @@ test("the summary shows the next loan payment in ink with its past-due date, and
   await txs.getByRole("button", { name: "Show more transactions" }).click();
   await expect(txs.getByRole("row")).toHaveCount(13); // header and twelve rows
 
-  // The next payment is shown in ink; the past-due date is said in words, not in red.
-  const label = page.getByText("Next loan payment", { exact: true });
+  // A late payment is still called what it is, in ink rather than red; the date is said in words.
+  const summary = page.getByRole("region", { name: "Summary" });
+  const label = summary.getByText("Past due payment", { exact: true });
   await expect(label).toBeVisible();
   await expect(label).not.toHaveClass(/text-negative/);
-  await expect(page.getByText(/Due .*\(past due\)/)).toBeVisible();
+  await expect(summary.getByText(/Was due .*2026/)).toBeVisible();
 });
