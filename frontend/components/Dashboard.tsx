@@ -2,8 +2,8 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { CircleAlert, Lock, MessageSquare, RefreshCw } from "lucide-react";
-import { ASSISTANT_DOCK_ID, openChat } from "./OpenChatButton";
+import { CircleAlert, Lock, RefreshCw } from "lucide-react";
+import { ASSISTANT_DOCK_ID } from "./OpenChatButton";
 import { dataForOwner } from "@/lib/owner";
 import type { Tenant } from "@/lib/tenant";
 import { formatDate, hrefFor, slugifyHeading, type DocMeta } from "@/lib/content";
@@ -143,6 +143,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const next = loans
     .filter((l) => l.next_due_date && l.next_due_amount)
     .sort((a, b) => (a.next_due_date! < b.next_due_date! ? -1 : 1))[0];
+  const lateDate = pastDue.map((l) => l.next_due_date).filter(Boolean).sort()[0];
   const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
   const asOf = accounts[0]?.as_of;
   const support = tenant.support ?? {};
@@ -164,13 +165,6 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
             <p className="num mt-1 text-sm text-muted-foreground">{asOf ? `Balances as of ${asOfTime(asOf, tenant)}` : error ? "Balances not available" : "Loading your accounts…"}</p>
           </div>
-          {/* Below xl: moves focus to the In-app assistant stacked under the accounts. From xl it sits beside them, so no button. */}
-          <button
-            onClick={() => openChat()}
-            className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted xl:hidden"
-          >
-            <MessageSquare aria-hidden className="h-4 w-4" /> {tenant.assistant_label}
-          </button>
         </div>
 
         {error === "session" && (
@@ -234,13 +228,13 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
           </div>
           <div className="bg-white px-5 py-5">
-            {/* A late payment shows its date here, in ink, and its amount only in the past-due Alert above:
-                the amount is said once. A current payment shows its amount and date. */}
-            {next?.status === "past_due" ? (
+            {/* A late payment leads with how many loans are late and says when the oldest was due, in ink; its
+                amount is said once, in the past-due Alert above. A current payment shows its amount and date. */}
+            {lateDate ? (
               <>
-                <p className="text-sm text-muted-foreground">Past due payment</p>
-                <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{dueDate(next.next_due_date!)}</p>
-                <p className="num text-[13px] text-muted-foreground">Amount in the alert above</p>
+                <p className="text-sm text-muted-foreground">{pastDue.length === 1 ? "Past due payment" : "Past due payments"}</p>
+                <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{pastDue.length} {pastDue.length === 1 ? "loan" : "loans"}</p>
+                <p className="num text-[13px] text-muted-foreground">{pastDue.length === 1 ? "Was due" : "Oldest was due"} {dueDate(lateDate)}</p>
               </>
             ) : (
               <>
@@ -360,8 +354,8 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
       </div>
 
       {/* The In-app assistant (ChatWidget `docked`) renders here: beside the accounts on wide
-          screens, below them on narrow ones. */}
-      <div id={ASSISTANT_DOCK_ID} className="min-w-0 xl:sticky xl:top-4" />
+          screens; below xl the assistant is the sheet opened from the bottom bar instead. */}
+      <div id={ASSISTANT_DOCK_ID} className="hidden min-w-0 xl:sticky xl:top-4 xl:block" />
     </div>
   );
 }

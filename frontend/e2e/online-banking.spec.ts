@@ -59,15 +59,24 @@ test("wide screens: the In-app assistant is docked beside the accounts, no launc
   await expect(page.getByRole("button", { name: /virtual assistant/i })).toHaveCount(await page.locator("main").getByRole("button", { name: /virtual assistant/i }).count());
 });
 
-test("narrow screens: the In-app assistant stacks below the accounts", async ({ page }) => {
+test("narrow screens: the assistant opens from a bottom bar, not below the loans", async ({ page }) => {
   await loggedIn(page);
+  for (const width of [375, 768]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("complementary", { name: /assistant/i })).toHaveCount(0);
+    const bar = page.getByRole("button", { name: /virtual assistant/i });
+    await expect(bar).toBeVisible();
+    const box = await bar.boundingBox();
+    expect(box!.y + box!.height, "the bar sits along the bottom of the screen").toBeGreaterThanOrEqual(740 - 1);
+    expect(box!.width, "and spans the screen").toBeGreaterThanOrEqual(width - 1);
+    await bar.click();
+    await expect(page.getByRole("dialog").getByLabel("Your question")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/dashboard");
-  const dock = page.getByRole("complementary", { name: /assistant/i });
-  await expect(dock.getByLabel("Your question")).toBeAttached();
-  const loans = await page.getByRole("region", { name: "Loans" }).boundingBox();
-  const side = await dock.boundingBox();
-  expect(side!.y).toBeGreaterThanOrEqual(loans!.y + loans!.height);
   // Tables fit the phone: no sideways scrolling, masked numbers and current balances still shown.
   const scrolling = await page.locator("main table").evaluateAll((ts) => ts.filter((t) => t.parentElement!.scrollWidth > t.parentElement!.clientWidth).length);
   expect(scrolling, "tables scroll sideways at 375px").toBe(0);
@@ -143,7 +152,7 @@ test("an expired session asks the customer to log in again", async ({ page }) =>
   await expect(alert.getByRole("button", { name: "Log in again" })).toBeVisible();
 });
 
-test("the summary shows the next loan payment in ink with its past-due date, and more transactions on request", async ({ page }) => {
+test("the summary counts late loans in ink with the due date, and more transactions on request", async ({ page }) => {
   await loggedIn(page);
   const row = (i: number) => ({ account_id: "a1", number_last4: "6781", posted_at: `2026-09-${String(28 - i).padStart(2, "0")}T02:00:00Z`, description: `Transfer ${i + 1}`, amount: "-100.00" });
   // The first page holds ten rows (so "Show more" is offered); the longer list holds twelve.
@@ -162,7 +171,10 @@ test("the summary shows the next loan payment in ink with its past-due date, and
   const label = summary.getByText("Past due payment", { exact: true });
   await expect(label).toBeVisible();
   await expect(label).not.toHaveClass(/text-negative/);
-  await expect(summary.getByText("Amount in the alert above")).toBeVisible(); // the amount is said once, in the alert
+  // The headline is how many loans are late, not a date or the amount (said once, in the alert).
+  await expect(summary.getByText("1 loan", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Was due Sep 15, 2026")).toBeVisible();
+  await expect(summary).not.toContainText("18,500");
 });
 
 test("the currency code beside each figure is at least 11 px", async ({ page }) => {

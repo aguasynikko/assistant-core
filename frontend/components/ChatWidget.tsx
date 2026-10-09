@@ -155,9 +155,18 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
   useEffect(() => {
     setState(load());
   }, []);
-  // The page renders the dock only for a logged-in customer; until then this stays a sheet.
+  // The page renders the dock only for a logged-in customer, and it is shown from xl up (beside the
+  // accounts); until then and below xl this stays a sheet opened from the launcher bar.
   useEffect(() => {
-    setDock(docked && loggedIn ? document.getElementById(ASSISTANT_DOCK_ID) : null);
+    if (!docked || !loggedIn) {
+      setDock(null);
+      return;
+    }
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const sync = () => setDock(wide.matches ? document.getElementById(ASSISTANT_DOCK_ID) : null);
+    sync();
+    wide.addEventListener("change", sync);
+    return () => wide.removeEventListener("change", sync);
   }, [docked, loggedIn]);
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
