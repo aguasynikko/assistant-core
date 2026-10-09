@@ -3,6 +3,7 @@ import OpenChatButton from "@/components/OpenChatButton";
 import { ArrowDown, ArrowRight, ChevronRight, CreditCard, FileText, House, MessageSquare, PiggyBank, Receipt, ShieldCheck, Sprout, type LucideIcon } from "lucide-react";
 import { HeroMark } from "@/components/PageBand";
 import SiteFooter from "@/components/SiteFooter";
+import SignInLink from "@/components/SignInLink";
 import SiteHeader from "@/components/SiteHeader";
 import { formatDate, getContentList, slugOf } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
@@ -44,10 +45,10 @@ export default async function Home() {
               {(tenant.hero?.cta || tenant.hero?.more) && (
                 <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
                   {tenant.hero.cta && (
-                    <a href={tenant.hero.cta.href} className="press inline-flex items-center gap-2 whitespace-nowrap rounded-[4px] bg-white px-5 py-3 font-semibold text-primary hover:bg-white/90">
+                    <SignInLink href={tenant.hero.cta.href} className="press inline-flex items-center gap-2 whitespace-nowrap rounded-[4px] bg-white px-5 py-3 font-semibold text-primary hover:bg-white/90">
                       {tenant.hero.cta.label}
                       <ArrowRight aria-hidden className="size-4" />
-                    </a>
+                    </SignInLink>
                   )}
                   {tenant.hero.more && (
                     <a href={tenant.hero.more.href} className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold underline decoration-primary-foreground/40 underline-offset-4 hover:decoration-primary-foreground">

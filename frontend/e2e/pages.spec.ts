@@ -428,3 +428,20 @@ test("product pages: a next step to a branch and a call action; the housing loan
     await expect(page.locator("article").getByText(term, { exact: false }).first()).toBeVisible();
   }
 });
+
+test("an announcement that asks the assistant puts the question in the input, and sends nothing - #15", async ({ page }) => {
+  let chatCalls = 0;
+  await page.route("**/api/chat", (route) => { chatCalls++; return route.abort(); });
+  await page.goto("/");
+  await page.getByTestId("announcements").getByRole("button", { name: /asks the virtual assistant/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Your question")).not.toHaveValue("");
+  await page.waitForTimeout(500);
+  expect(chatCalls, "no model call from a click on an announcement").toBe(0);
+});
+
+test("the hero's login button signs in through Keycloak, as the header's Personal channel does - #9", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("hero").getByRole("link", { name: "Log in to online banking" }).click();
+  await page.waitForURL(/\/realms\/demo-bank\/protocol\/openid-connect\/auth/, { timeout: 30_000 });
+});

@@ -28,7 +28,7 @@ const amount = (v: string | number) => Number(v).toLocaleString("en-PH", { minim
 const peso = (v: string | number) => `PHP ${amount(v)}`;
 /** Currency code small beside a figure, so the figure leads. */
 const Money = ({ v }: { v: string | number }) => (
-  <span className="num whitespace-nowrap"><span className="me-1.5 text-[0.65em] font-semibold opacity-75">PHP</span>{" "}{amount(v)}</span>
+  <span className="num whitespace-nowrap"><span className="me-1.5 text-[max(0.65em,11px)] font-semibold opacity-75">PHP</span>{" "}{amount(v)}</span>
 );
 
 // Times in the tenant's time zone (from config), independent of the viewer's computer.

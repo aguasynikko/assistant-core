@@ -251,16 +251,14 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
     void send(pending, state.sessionId);
   }, [state, ownerOk, status, loggedIn, send, update]);
 
-  // "Ask" buttons elsewhere on the page open the widget, optionally with a question to send.
-  const latest = useRef({ state, send, busy });
-  latest.current = { state, send, busy };
+  // "Ask" buttons elsewhere on the page open the widget with their question in the input, unsent: the
+  // customer presses Send, so no model call starts from a click on a link or a button.
   useEffect(() => {
     const open = (e: Event) => {
       const question = (e as CustomEvent<{ question?: string }>).detail?.question;
       update((s) => ({ ...s, open: true }));
+      if (question) setInput(question);
       inputRef.current?.focus(); // docked: the thread is already on the page
-      const { state: s, send: go, busy: waiting } = latest.current;
-      if (question && s && !waiting) void go(question, s.sessionId);
     };
     window.addEventListener(OPEN_CHAT_EVENT, open);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);

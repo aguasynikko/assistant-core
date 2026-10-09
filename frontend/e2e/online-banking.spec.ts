@@ -164,3 +164,13 @@ test("the summary shows the next loan payment in ink with its past-due date, and
   await expect(label).not.toHaveClass(/text-negative/);
   await expect(summary.getByText(/Was due .*2026/)).toBeVisible();
 });
+
+test("the currency code beside each figure is at least 11 px", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Regular Savings").first()).toBeVisible(); // figures are drawn once the data arrives
+  const sizes = await page.locator("span", { hasText: /^PHP$/ }).evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+  expect(sizes.length, "currency codes on the page").toBeGreaterThan(0);
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(11);
+});
