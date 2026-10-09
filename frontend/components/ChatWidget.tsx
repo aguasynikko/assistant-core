@@ -120,7 +120,7 @@ function SourceLine({ citations }: { citations: Citation[] }) {
             <li key={j} className="flex items-start gap-1.5 text-foreground">
               <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
               <span>
-                {href ? <a href={href} className="font-semibold text-primary underline-offset-2 hover:underline">{label}</a> : label}
+                {href ? <a href={href} className="-my-2 inline-block py-2 font-semibold text-primary underline-offset-2 hover:underline">{label}</a> : label}
                 {c.effective_date ? <span className="num text-muted-foreground"> · Effective {formatDate(c.effective_date)}</span> : null}
               </span>
             </li>
@@ -165,6 +165,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   const inputRef = useRef<HTMLInputElement>(null);
   const newChatRef = useRef<HTMLButtonElement>(null);
   const resumed = useRef(false);
+  const failuresInARow = useRef(0); // the agent card appears on the second failure, not the first
   // The page button that opened the Assistant (null: the launcher did); focus goes back there on close.
   const openerRef = useRef<HTMLElement | null>(null);
   const [dock, setDock] = useState<HTMLElement | null>(null);
@@ -253,9 +254,11 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             }
           }
         }
+        failuresInARow.current = 0;
       } catch {
         answer = answer ? `${answer} ${FAILED}` : FAILED;
-        patchLast((m) => ({ ...m, failed: question, handoff: true }));
+        const again = ++failuresInARow.current >= 2;
+        patchLast((m) => ({ ...m, failed: question, handoff: again }));
       } finally {
         patchLast((m) => ({ ...m, streaming: false }));
         setAnnouncement(answer.replace(/\*\*/g, ""));
@@ -512,8 +515,8 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       <form onSubmit={submit} className="border-t border-border bg-white px-3 pb-2 pt-3">
         <label htmlFor="chat-input" className="sr-only">Your question</label>
         {/* The disabled Send button mustn't grey out the whole field (InputGroup's has-disabled). */}
-        {/* No outline or ring on hover or focus (asked for): the box keeps one 1px border, which turns the brand colour while typing. */}
-        <InputGroup className="h-11 rounded-[4px] bg-white has-disabled:bg-white has-disabled:opacity-100 hover:border-border! focus-within:border-primary has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+        {/* No outline or ring on hover or focus (asked for): the box keeps one 1px border, which is dark enough to see at rest and doubles to 2px in the brand colour while typing. */}
+        <InputGroup className="h-[52px] rounded-[4px] sm:h-11 bg-white has-disabled:bg-white has-disabled:opacity-100 border-muted-foreground hover:border-muted-foreground! focus-within:border-primary focus-within:shadow-[inset_0_0_0_1px_var(--brand-primary)] has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0">
           <InputGroupInput
             ref={inputRef}
             id="chat-input"
@@ -524,12 +527,12 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             className="text-[15px] outline-none! placeholder:text-muted-foreground"
           />
           <InputGroupAddon align="inline-end">
-            <InputGroupButton type="submit" variant="default" size="icon-sm" disabled={busy || !input.trim()} aria-label="Send" className="size-9 rounded-[4px]">
+            <InputGroupButton type="submit" variant="default" size="icon-sm" disabled={busy || !input.trim()} aria-label="Send" className="size-[44px] rounded-[4px] sm:size-9">
               <SendHorizontal aria-hidden />
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <p className="mt-2 text-center text-[13px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
+        <p className="mt-2 text-center text-[13px] leading-snug text-muted-foreground [@media(max-height:500px)]:hidden">{tenant.disclaimer}</p>
       </form>
       </>
   );
@@ -547,7 +550,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   }
 
   return (
-    <Sheet open={state.open} onOpenChange={setOpen} modal={!floating} disablePointerDismissal={floating}>
+    <Sheet open={state.open} onOpenChange={setOpen} modal={floating ? "trap-focus" : true} disablePointerDismissal={floating}>
       {launcherSpacer}
       {/* Phones: a bar along the bottom. From sm: a labelled pill in the bottom-right corner. */}
       <SheetTrigger
@@ -568,7 +571,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
         overlay={!floating}
         finalFocus={() => (openerRef.current?.isConnected ? openerRef.current : true)}
         initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
-        className="overflow-hidden border-border bg-white shadow-none sm:data-[side=right]:inset-y-auto sm:data-[side=right]:bottom-6 sm:data-[side=right]:right-6 sm:data-[side=right]:h-[min(46rem,calc(100dvh-6rem))] sm:data-[side=right]:w-[24rem] sm:data-[side=right]:max-w-none sm:data-[side=right]:rounded-[var(--radius-panel)] sm:data-[side=right]:border sm:data-[side=right]:shadow-2xl"
+        className="overflow-hidden border-border bg-white shadow-none sm:data-[side=right]:inset-y-auto sm:data-[side=right]:bottom-6 sm:data-[side=right]:right-6 sm:data-[side=right]:h-[min(46rem,calc(100dvh-6rem))] [@media(max-height:500px)]:sm:data-[side=right]:bottom-3 [@media(max-height:500px)]:sm:data-[side=right]:h-[calc(100dvh-1.5rem)] sm:data-[side=right]:w-[24rem] sm:data-[side=right]:max-w-none sm:data-[side=right]:rounded-[var(--radius-panel)] sm:data-[side=right]:border sm:data-[side=right]:shadow-2xl"
       >
       {panel}
       </SheetContent>

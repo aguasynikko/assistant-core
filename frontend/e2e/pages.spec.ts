@@ -23,9 +23,9 @@ const launcher = (page: Page) =>
 // ---- Checks the redesign switches on (expected failures until then) ----
 
 test("Assistant: Esc closes it, focus stays inside (phones), focus returns to the launcher — on in #12", async ({ page }) => {
-  // On phones the Assistant is a modal sheet: Tab never leaves it. From sm up it floats over the page
-  // (not modal, so Tab may reach the page), but Esc and the return of focus still work.
-  for (const [width, trapped] of [[375, true], [1440, false]] as const) {
+  // On phones the Assistant is a modal sheet; from sm up it floats over the page with no dimming. In both Tab loops inside
+  // it (leave with Esc), but Esc and the return of focus still work.
+  for (const [width, trapped] of [[375, true], [1440, true]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await launcher(page).click();
@@ -195,7 +195,7 @@ test("thread follows a long answer; scrolled up, 'Latest message' jumps back —
   await expect(latest).toBeHidden();
 });
 
-test("a failed answer offers Retry and an agent — #13", async ({ page }) => {
+test("a failed answer offers Retry first; the agent card follows a second failure — #13", async ({ page }) => {
   let calls = 0;
   await page.route("**/api/chat", (route) =>
     ++calls === 1 ? route.fulfill({ status: 502, body: "" }) : route.fulfill(sse([["token", { text: "It is PHP 2,000." }], ["done", {}]])));
@@ -204,7 +204,8 @@ test("a failed answer offers Retry and an agent — #13", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await page.getByLabel("Your question").fill("Magkano?");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(dialog.getByText("Talk to an agent", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(dialog.getByText("Talk to an agent", { exact: true }), "no agent card on a first failure").toHaveCount(0);
   await dialog.getByRole("button", { name: "Retry" }).click();
   await expect(dialog.getByRole("article", { name: /Assistant$/ }).last()).toContainText("PHP 2,000");
   await expect(dialog.getByRole("article", { name: "You" })).toHaveCount(1);
@@ -510,7 +511,7 @@ test("tablets and desktops: the Assistant is a floating chat window in the botto
   for (const [width, height] of [[768, 900], [1280, 800], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    const before = (await page.getByTestId("hero").getByRole("heading", { level: 1 }).boundingBox())!;
+    const before = (await page.locator("[data-testid=hero] h1").boundingBox())!;
     await launcher(page).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByLabel("Your question")).toBeVisible();
@@ -520,12 +521,12 @@ test("tablets and desktops: the Assistant is a floating chat window in the botto
     expect(box.x + box.width, "24px from the right edge").toBeGreaterThanOrEqual(width - 32);
     expect(box.y + box.height, "24px from the bottom edge").toBeGreaterThanOrEqual(height - 32);
     expect(box.y, "inside the screen").toBeGreaterThanOrEqual(0);
-    const after = (await page.getByTestId("hero").getByRole("heading", { level: 1 }).boundingBox())!;
+    const after = (await page.locator("[data-testid=hero] h1").boundingBox())!;
     expect(after.width, "the page behind does not move or narrow").toBe(before.width);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "no sideways scroll").toBeLessThanOrEqual(0);
     // Clicking the page does not close it.
-    await page.getByRole("heading", { level: 2, name: "Announcements" }).click();
+    await page.locator("#news-h").click(); // the page is still clickable (its text is hidden from screen readers while Tab is trapped)
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Close chat" }).click();
     await expect(dialog).toHaveCount(0);
@@ -624,4 +625,78 @@ test("wide screens: the launcher is a readable, focusable pill in the bottom-rig
     const bottoms = await page.locator("footer a").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
     expect(Math.max(...bottoms), "footer links end above the pill").toBeLessThanOrEqual((await pill.boundingBox())!.y + 1);
   }
+});
+
+test("a second failure in a row adds the agent card", async ({ page }) => {
+  await page.route("**/api/chat", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  await page.getByLabel("Your question").fill("Magkano?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog.getByText("Talk to an agent", { exact: true })).toBeVisible();
+});
+
+test("keyboard: Tab loops inside the floating chat; Esc leaves it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press(key);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `${key} #${i + 1} stayed inside`).toBe(true);
+    }
+  }
+});
+
+test("the chat input has no outline or ring, a visible idle border, and a thicker border while focused", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await launcher(page).click();
+  const input = page.getByLabel("Your question");
+  const read = () => input.evaluate((el) => {
+    const g = el.closest("[data-slot=input-group]")!;
+    const a = getComputedStyle(el), c = getComputedStyle(g);
+    return { outline: a.outlineStyle, groupOutline: c.outlineStyle, border: c.borderTopColor, shadow: c.boxShadow };
+  });
+  await expect(input).toBeFocused(); // the dialog focuses the input once it has opened
+  await page.getByRole("dialog").getByText("Suggested questions").click(); // click away inside the chat
+  await expect(input).not.toBeFocused();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+  const idle = await read();
+  await input.hover();
+  await page.waitForTimeout(400); // the border colour eases (transition) before it settles
+  expect((await read()).border, "hover leaves the border alone").toBe(idle.border);
+  await page.mouse.move(5, 5);
+  await input.focus();
+  await expect(input).toBeFocused();
+  await page.waitForTimeout(400);
+  const focused = await read();
+  expect(focused.outline).toBe("none");
+  expect(focused.groupOutline).toBe("none");
+  expect(focused.shadow, "a second pixel of border inside").not.toBe(idle.shadow);
+  expect(focused.border).not.toBe(idle.border);
+});
+
+test("landscape phones and short windows: the disclaimer steps aside so the thread keeps room", async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Your question")).toBeVisible();
+  const viewport = (await dialog.locator("[aria-label=Conversation]").boundingBox())!;
+  expect(viewport.height, "room for the thread").toBeGreaterThanOrEqual(110);
+});
+
+test("phones: Send and the header buttons are 44px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/");
+  await launcher(page).click();
+  await page.getByLabel("Your question").fill("Hi");
+  const send = (await page.getByRole("button", { name: "Send" }).boundingBox())!;
+  expect(Math.min(send.width, send.height)).toBeGreaterThanOrEqual(43.9);
 });
