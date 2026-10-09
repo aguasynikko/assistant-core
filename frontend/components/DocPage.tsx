@@ -80,9 +80,9 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
               {facts.length > 0 && (
                 <dl className="mt-3 grid gap-x-10 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
                   {facts.map((f) => (
-                    <div key={f.term} className={f.num ? "min-w-0" : "col-span-full min-w-0"}>
+                    <div key={f.term} className={!f.num ? "col-span-full min-w-0" : f.detail.length > 16 ? "min-w-0 sm:col-span-2" : "min-w-0"}>
                       <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
-                      <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
+                      <dd className={f.num ? `num font-heading text-2xl font-semibold text-primary ${f.detail.length > 16 ? "sm:whitespace-nowrap" : ""}` : "text-[15px] text-foreground"}>{f.detail}</dd>
                     </div>
                   ))}
                 </dl>

@@ -1,7 +1,7 @@
 import ChatWidget from "@/components/ChatWidget";
 import OpenChatButton from "@/components/OpenChatButton";
 import { ArrowDown, ArrowRight, ChevronRight, CreditCard, FileText, House, MessageSquare, PiggyBank, Receipt, ShieldCheck, Sprout, type LucideIcon } from "lucide-react";
-import { HeroMark } from "@/components/PageBand";
+import { HeroMark, TerraceArt } from "@/components/PageBand";
 import SiteFooter from "@/components/SiteFooter";
 import SignInLink from "@/components/SignInLink";
 import SiteHeader from "@/components/SiteHeader";
@@ -38,6 +38,7 @@ export default async function Home() {
       <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
         <section data-testid="hero" className="relative isolate overflow-hidden bg-primary text-primary-foreground">
           <HeroMark className="-right-24 top-1/2 -z-10 h-[160%] -translate-y-1/2 sm:-right-16" />
+          <TerraceArt className="h-40" />
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-14 sm:pb-16 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
             <div>
               <h1 className="max-w-3xl text-[clamp(1.875rem,3.6vw,2.5rem)] font-bold leading-[1.15]">{tenant.hero?.title ?? tenant.name}</h1>
