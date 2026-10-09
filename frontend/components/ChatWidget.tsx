@@ -294,9 +294,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  // The launcher is a bar along the bottom (below xl) or a pill in the corner (xl and up); this spacer keeps it off the page's last
+  // The launcher is a bottom bar (below xl) or a corner pill (xl up); this spacer keeps it off the last
   // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
-  const launcherSpacer = <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0" />;
+  const launcherSpacer = <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0" />;
   if (!state || !ownerOk) return launcherSpacer;   // never show a chat that belongs to someone else
 
   // Drop the failed turn and ask again.
@@ -555,12 +555,12 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
         render={
           <Button
             size="lg"
-            className="fixed inset-x-0 bottom-0 z-40 h-[calc(3.5rem+env(safe-area-inset-bottom))] w-auto justify-center rounded-none pb-[env(safe-area-inset-bottom)] font-semibold xl:inset-x-auto xl:bottom-6 xl:right-6 xl:h-12 xl:rounded-[var(--radius-panel)] xl:px-5 xl:pb-0 xl:shadow-md xl:ring-2 xl:ring-white"
+            className="fixed inset-x-0 bottom-0 z-40 h-[calc(3.5rem+env(safe-area-inset-bottom))] w-auto justify-center rounded-none pb-[env(safe-area-inset-bottom)] font-semibold xl:inset-x-auto xl:bottom-6 xl:right-6 xl:h-12 xl:rounded-[var(--radius-panel)] xl:px-5 xl:pb-0 xl:shadow-md xl:ring-2 xl:ring-background focus-visible:ring-4 focus-visible:ring-foreground"
           />
         }
       >
         <MessageSquare data-icon="inline-start" aria-hidden />
-        <span>{tenant.assistant_label}</span>
+        {tenant.assistant_label}
       </SheetTrigger>
 
       <SheetContent

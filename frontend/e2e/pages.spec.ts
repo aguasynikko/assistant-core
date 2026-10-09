@@ -578,18 +578,35 @@ test("the 'On this page' rail stays in view while reading a long document", asyn
   expect(box!.y).toBeLessThan(400);
 });
 
-test("wide screens: the launcher is a horizontal pill in the bottom-right corner, clear of the footer", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  const pill = launcher(page);
-  const box = (await pill.boundingBox())!;
-  expect(box.width, "wider than tall: not a vertical tab").toBeGreaterThan(box.height * 2);
-  expect(1440 - (box.x + box.width), "24px from the right edge").toBeLessThanOrEqual(32);
-  expect(900 - (box.y + box.height), "24px from the bottom edge").toBeLessThanOrEqual(32);
-  expect(await pill.evaluate((el) => getComputedStyle(el.querySelector("span")!).writingMode)).toBe("horizontal-tb");
-  // At the bottom of the page the pill sits below the footer content, not over it.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const links = await page.locator("footer a").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
-  const pillTop = (await pill.boundingBox())!.y;
-  expect(Math.max(...links), "footer links end above the pill").toBeLessThanOrEqual(pillTop + 1);
+test("wide screens: the launcher is a readable, focusable pill in the bottom-right corner, clear of the footer", async ({ page }) => {
+  const W = 1440, H = 900;
+  await page.setViewportSize({ width: W, height: H });
+  for (const path of ["/", "/products/housing-loan", "/help"]) {
+    await page.goto(path);
+    const pill = launcher(page);
+    const box = (await pill.boundingBox())!;
+    expect(box.width, "wider than tall: not a vertical tab").toBeGreaterThan(box.height * 2);
+    expect(box.height, "a tap target of at least 44px").toBeGreaterThanOrEqual(44);
+    expect(W - (box.x + box.width), "about 24px from the right edge").toBeLessThanOrEqual(32);
+    expect(H - (box.y + box.height), "about 24px from the bottom edge").toBeLessThanOrEqual(32);
+    // Text contrast on the pill's own background (AA: 4.5:1).
+    const ratio = await pill.evaluate((el) => {
+      const lum = (c: string) => { const [r, g, b] = c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map((v) => { const s = Number(v) / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const cs = getComputedStyle(el);
+      const [a, b] = [lum(cs.color), lum(cs.backgroundColor)].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    });
+    expect(ratio, "label contrast").toBeGreaterThanOrEqual(4.5);
+    // Keyboard focus is visibly different from the resting state.
+    const resting = await pill.evaluate((el) => getComputedStyle(el).boxShadow);
+    await pill.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(pill).toBeFocused();
+    expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), "a distinct focus indicator").not.toBe(resting);
+    // At the bottom of the page the pill sits below the footer content, not over it.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const bottoms = await page.locator("footer a").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+    expect(Math.max(...bottoms), "footer links end above the pill").toBeLessThanOrEqual((await pill.boundingBox())!.y + 1);
+  }
 });
