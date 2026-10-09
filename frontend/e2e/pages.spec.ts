@@ -22,20 +22,27 @@ const launcher = (page: Page) =>
 
 // ---- Checks the redesign switches on (expected failures until then) ----
 
-test("Assistant: Esc closes it, focus stays inside, focus returns to the launcher — on in #12", async ({ page }) => {
-  await page.goto("/");
-  await launcher(page).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  for (let i = 0; i < 15; i++) {
-    await page.keyboard.press("Tab");
-    // Base UI's focus trap wraps from a hidden guard on the next animation frame; read focus after it.
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `focus left the Assistant after ${i + 1} Tab(s)`).toBe(true);
+test("Assistant: Esc closes it, focus stays inside (below xl), focus returns to the launcher — on in #12", async ({ page }) => {
+  // Below xl the Assistant is a modal sheet: Tab never leaves it. From xl up it sits beside the page
+  // (not modal, so Tab may reach the page), but Esc and the return of focus still work.
+  for (const [width, trapped] of [[1100, true], [1440, false]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await launcher(page).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    if (trapped) {
+      for (let i = 0; i < 15; i++) {
+        await page.keyboard.press("Tab");
+        // Base UI's focus trap wraps from a hidden guard on the next animation frame; read focus after it.
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `focus left the Assistant after ${i + 1} Tab(s)`).toBe(true);
+      }
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(launcher(page)).toBeFocused();
   }
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(launcher(page)).toBeFocused();
 });
 
 test("Assistant: screen readers hear 'Typing…' then the answer once; New chat asks first — #12", async ({ page }) => {
@@ -497,4 +504,47 @@ test("phone numbers are tap-to-call links on one line (footer, product page)", a
   const height = (await call.boundingBox())!.height;
   expect(height, "a tap target of at least 44px").toBeGreaterThanOrEqual(44);
   expect(height, "on one line").toBeLessThan(55);
+});
+
+test("wide screens: the open Assistant sits beside the page, which stays readable and usable", async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await launcher(page).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("Your question")).toBeVisible();
+    await expect(page.locator('[data-slot="sheet-overlay"]'), "no dimming layer").toHaveCount(0);
+    const side = (await dialog.boundingBox())!;
+    const h1 = (await page.getByTestId("hero").getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(h1.x + h1.width, `the page narrows to fit beside the Assistant at ${width}px`).toBeLessThanOrEqual(side.x);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, "no sideways scroll").toBeLessThanOrEqual(0);
+    // Clicking the page does not close it.
+    await page.getByRole("heading", { level: 2, name: "Announcements" }).click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Close chat" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveClass(/assistant-open/);
+  }
+});
+
+test("below xl the open Assistant still covers the page with a dimming layer", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto("/");
+  await launcher(page).click();
+  await expect(page.getByRole("dialog").getByLabel("Your question")).toBeVisible();
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(1);
+});
+
+test("the Filipino greeting has the same weight as the English one", async ({ page }) => {
+  await page.goto("/");
+  await launcher(page).click();
+  const article = page.getByRole("dialog").locator("article").first();
+  const style = (loc: ReturnType<typeof article.locator>) => loc.evaluate((el) => { const c = getComputedStyle(el); return `${c.fontSize} ${c.color}`; });
+  expect(await style(article.locator('p[lang="fil"]'))).toBe(await style(article.locator("p:not([lang])").first()));
+});
+
+test("the home headline says what to do here", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("hero").getByRole("heading", { level: 1 })).toHaveText(/Check your accounts and loans/);
 });

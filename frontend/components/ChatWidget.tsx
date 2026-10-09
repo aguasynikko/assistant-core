@@ -131,6 +131,19 @@ function SourceLine({ citations }: { citations: Citation[] }) {
   );
 }
 
+/** True from xl (80rem) up: there the assistant sits beside the page (or docked in it) instead of covering it. */
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 80rem)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return wide;
+}
+
 export default function ChatWidget({ tenant, inApp = false, docked = false, pageSuggestions }: {
   tenant: Tenant;
   /** Questions about the page the customer is reading (a document); they replace the general suggestions. */
@@ -159,17 +172,17 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   }, []);
   // The page renders the dock only for a logged-in customer, and it is shown from xl up (beside the
   // accounts); until then and below xl this stays a sheet opened from the launcher bar.
+  const wide = useWide();
   useEffect(() => {
-    if (!docked || !loggedIn) {
-      setDock(null);
-      return;
-    }
-    const wide = window.matchMedia("(min-width: 80rem)");
-    const sync = () => setDock(wide.matches ? document.getElementById(ASSISTANT_DOCK_ID) : null);
-    sync();
-    wide.addEventListener("change", sync);
-    return () => wide.removeEventListener("change", sync);
-  }, [docked, loggedIn]);
+    setDock(docked && loggedIn && wide ? document.getElementById(ASSISTANT_DOCK_ID) : null);
+  }, [docked, loggedIn, wide]);
+  // From xl up the open sheet sits beside the page, not over it: no dimming layer, the page stays usable,
+  // and the page's width shrinks by the sheet's width (html.assistant-open, globals.css).
+  const beside = Boolean(state?.open) && wide && !dock;
+  useEffect(() => {
+    document.documentElement.classList.toggle("assistant-open", beside);
+    return () => document.documentElement.classList.remove("assistant-open");
+  }, [beside]);
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
@@ -385,7 +398,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       <MessageScroller.Content role="presentation" className="flex flex-col gap-5 px-4 py-4 text-[15px] leading-relaxed">
         <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-1.5">
           <p>{greeting[0]}</p>
-          <p lang="fil" className="text-[13px] leading-snug text-muted-foreground">{greeting[1]}</p>
+          <p lang="fil" className="mt-1 border-t border-border pt-3">{greeting[1]}</p>
         </article>
         {state.messages.length === 0 && (
           <div>
@@ -523,7 +536,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   }
 
   return (
-    <Sheet open={state.open} onOpenChange={setOpen}>
+    <Sheet open={state.open} onOpenChange={setOpen} modal={!wide} disablePointerDismissal={wide}>
       {launcherSpacer}
       {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
       <SheetTrigger
@@ -536,6 +549,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       <SheetContent
         side="right"
         showCloseButton={false}
+        overlay={!wide}
         initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
         className="overflow-hidden border-border bg-white shadow-none"
       >

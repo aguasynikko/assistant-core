@@ -4,7 +4,7 @@ Effective date: September 1, 2026
 
 > Sample content - not an official policy. Palayan Bank is a fictional bank.
 
-Palayan Bank: Deposit accounts and loans for individuals, businesses, farmers and public servants. Savings, checking and time deposits, plus housing, auto, salary, business and farm loans.
+Palayan Bank: Check your accounts and loans, find a branch or get help with a lost card. Savings, checking and time deposits for individuals, businesses, farmers and public servants, and housing, auto, salary, business and farm loans.
 
 This guide covers what the Palayan Bank website shows: products for each customer group, online banking, the virtual assistant, security reminders and how to contact us. Rates, fees, requirements and application steps are in each product's own document.
 
