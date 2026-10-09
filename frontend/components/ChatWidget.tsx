@@ -292,9 +292,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  // The launcher is a bottom bar (phones) or a corner pill (sm up); this spacer keeps it off the last
+  // The launcher is a bottom bar (phones) or a corner pill (sm up); this spacer (hidden when the page has a footer, which carries the clearance itself) keeps it off the last
   // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
-  const launcherSpacer = <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0" />;
+  const launcherSpacer = <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0 [body:has(footer#contact)_&]:hidden" />;
   if (!state || !ownerOk) return launcherSpacer;   // never show a chat that belongs to someone else
 
   // Drop the failed turn and ask again.

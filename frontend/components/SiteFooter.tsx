@@ -8,7 +8,7 @@ export default function SiteFooter({ tenant }: { tenant: Tenant }) {
   const support = tenant.support ?? {};
   const heading = "font-heading text-base font-semibold text-primary-foreground";
   return (
-    <footer id="contact" className="scroll-mt-24 bg-primary text-[15px] text-primary-foreground/80">
+    <footer id="contact" className="scroll-mt-24 bg-primary pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[15px] text-primary-foreground/80">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
         <div className="min-w-0">
           <div className="font-heading text-xl font-semibold text-primary-foreground">{tenant.name}</div>
