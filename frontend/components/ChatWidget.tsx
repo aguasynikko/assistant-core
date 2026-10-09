@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn, useSession } from "next-auth/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
 import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -59,24 +59,50 @@ function renderInline(text: string, key: string) {
   });
 }
 
+// "- Label: value" bullets read as a ledger (label beside value); other bullets stay a list.
+const LEDGER_ROW = /^\s*[-*]\s+([^:*]{2,40}?):\s+(.+)$/;
+
 function RichText({ text }: { text: string }) {
   const lines = text.split("\n");
   const out: React.ReactNode[] = [];
   let list: React.ReactNode[] = [];
-  const flush = () => {
+  let ledger: React.ReactNode[] = [];
+  const flushList = () => {
     if (list.length) out.push(<ul key={`ul-${out.length}`} className="flex list-disc flex-col gap-0.5 pl-5">{list}</ul>);
     list = [];
   };
+  const flushLedger = () => {
+    if (ledger.length) {
+      out.push(
+        <dl key={`dl-${out.length}`} className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-[4px] border border-border px-3 py-2.5 text-[14px]">
+          {ledger}
+        </dl>,
+      );
+    }
+    ledger = [];
+  };
   lines.forEach((line, i) => {
+    const row = line.match(LEDGER_ROW);
     const item = line.match(/^\s*[-*]\s+(.*)$/);
-    if (item) {
+    if (row) {
+      flushList();
+      ledger.push(
+        <Fragment key={i}>
+          <dt className="text-muted-foreground">{renderInline(row[1], `dt${i}`)}</dt>
+          <dd className="font-medium text-foreground">{renderInline(row[2], `dd${i}`)}</dd>
+        </Fragment>,
+      );
+    } else if (item) {
+      flushLedger();
       list.push(<li key={i}>{renderInline(item[1], `li${i}`)}</li>);
     } else {
-      flush();
+      flushLedger();
+      flushList();
       if (line.trim()) out.push(<p key={i}>{renderInline(line, `p${i}`)}</p>);
     }
   });
-  flush();
+  flushLedger();
+  flushList();
   return <div className="flex flex-col gap-2">{out}</div>;
 }
 
@@ -381,14 +407,13 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
             <article aria-label={`${tenant.short_name} Assistant`} className={i >= last - 1 ? "msg-in" : undefined}>
               <MessageRow align="start">
                 <MessageContent className="gap-3">
+                  {/* An answer is a notice, not a chat bubble: a bordered panel, with its Source line beneath. */}
                   {(m.text || m.streaming) && (
-                    <Bubble variant="ghost" className="w-full">
-                      <BubbleContent className="w-full text-[15px] text-foreground">
-                        {m.text ? <RichText text={m.text} /> : (
-                          <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted-foreground" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
-                        )}
-                      </BubbleContent>
-                    </Bubble>
+                    <div className="w-full rounded-[6px] border border-border bg-card px-4 py-3 text-[15px] text-foreground">
+                      {m.text ? <RichText text={m.text} /> : (
+                        <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted-foreground" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
+                      )}
+                    </div>
                   )}
                   {m.citations && m.citations.length > 0 && <SourceLine citations={m.citations} />}
                   {m.failed && (
