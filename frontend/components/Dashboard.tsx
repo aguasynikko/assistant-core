@@ -74,6 +74,18 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const [loaded, setLoaded] = useState<{ owner: string; data: AccountData } | null>(null);
   const [failed, setFailed] = useState<{ owner: string; attempt: number; kind: Exclude<LoadError, null> } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // "Show more transactions": asks the account service for more rows, for this customer only.
+  const [txLimit, setTxLimit] = useState(10);
+  const [moreTx, setMoreTx] = useState<{ owner: string; limit: number; txs: Tx[] } | null>(null);
+  useEffect(() => {
+    if (!owner || txLimit <= 10) return;
+    let current = true;
+    fetch(`/api/me/transactions?limit=${txLimit}`, { cache: "no-store" })
+      .then((x) => (x.ok ? x.json() : Promise.reject(new Error(String(x.status)))))
+      .then((t) => { if (current) setMoreTx({ owner, limit: txLimit, txs: t.transactions }); })
+      .catch(() => {});   // keep the rows already on the page
+    return () => { current = false; };
+  }, [owner, txLimit]);
 
   useEffect(() => {
     if (!owner) return;
@@ -93,6 +105,8 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
     return () => { current = false; };
   }, [owner, attempt]);
   const data = dataForOwner(loaded, owner);
+  // The rows shown: the first page, or the longer list once the customer asked for more (same customer only).
+  const shownTx = moreTx && moreTx.owner === owner && moreTx.limit === txLimit ? moreTx.txs : data?.txs ?? [];
   // A failure is shown only to the customer it happened to, and goes away when they retry.
   const error: LoadError = failed && failed.owner === owner && failed.attempt === attempt ? failed.kind : null;
 
@@ -220,12 +234,11 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
           </div>
           <div className="bg-white px-5 py-5">
-            {/* The earliest payment may already be late: say so, as the past-due Alert above does. */}
-            <p className={`text-sm ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
-              {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
-            </p>
-            <p className={`num mt-1 font-heading text-[1.65rem] font-semibold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
-            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
+            {/* The earliest payment may already be late: the detail says so. The figure stays in ink; the
+                past-due Alert and the loan's badge carry the alarm, not every number. */}
+            <p className="text-sm text-muted-foreground">Next loan payment</p>
+            <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
+            {next && <p className="num text-[13px] text-muted-foreground">Due {dueDate(next.next_due_date!)}{next.status === "past_due" ? " (past due)" : ""}</p>}
           </div>
         </section>
 
@@ -268,7 +281,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(data?.txs ?? []).map((t, i) => {
+              {shownTx.map((t, i) => {
                 const credit = Number(t.amount) >= 0;
                 return (
                   <TableRow key={i}>
@@ -288,6 +301,11 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
               {loading && <TableRow><TableCell colSpan={4} className="px-4 py-5 text-muted-foreground">Loading…</TableCell></TableRow>}
             </TableBody>
           </Table>
+          {data && txLimit === 10 && data.txs.length >= 10 && (
+            <div className="border-t border-border px-5 py-3">
+              <button type="button" onClick={() => setTxLimit(50)} className="text-sm font-semibold text-primary hover:underline">Show more transactions</button>
+            </div>
+          )}
         </section>
 
         {/* Loans */}
@@ -314,7 +332,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                       <dt className="text-muted-foreground">Next payment</dt>
                       <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
                       <dt className="text-muted-foreground">Due date</dt>
-                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dueDate(l.next_due_date)}</dd>
+                      <dd className="text-right">{dueDate(l.next_due_date)}</dd>
                     </>
                   )}
                 </dl>

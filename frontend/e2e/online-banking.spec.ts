@@ -142,3 +142,24 @@ test("an expired session asks the customer to log in again", async ({ page }) =>
   await expect(alert).toContainText(/session/i);
   await expect(alert.getByRole("button", { name: "Log in again" })).toBeVisible();
 });
+
+test("the summary shows the next loan payment in ink with its past-due date, and more transactions on request", async ({ page }) => {
+  await loggedIn(page);
+  const row = (i: number) => ({ account_id: "a1", number_last4: "6781", posted_at: `2026-09-${String(28 - i).padStart(2, "0")}T02:00:00Z`, description: `Transfer ${i + 1}`, amount: "-100.00" });
+  // The first page holds ten rows (so "Show more" is offered); the longer list holds twelve.
+  await page.route("**/api/me/transactions?limit=10", (route) => route.fulfill({ json: { transactions: Array.from({ length: 10 }, (_, i) => row(i)) } }));
+  await page.route("**/api/me/transactions?limit=50", (route) => route.fulfill({ json: { transactions: Array.from({ length: 12 }, (_, i) => row(i)) } }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard");
+
+  const txs = page.getByRole("region", { name: "Recent transactions" });
+  await expect(txs.getByRole("row")).toHaveCount(11); // header and ten rows
+  await txs.getByRole("button", { name: "Show more transactions" }).click();
+  await expect(txs.getByRole("row")).toHaveCount(13); // header and twelve rows
+
+  // The next payment is shown in ink; the past-due date is said in words, not in red.
+  const label = page.getByText("Next loan payment", { exact: true });
+  await expect(label).toBeVisible();
+  await expect(label).not.toHaveClass(/text-negative/);
+  await expect(page.getByText(/Due .*\(past due\)/)).toBeVisible();
+});
