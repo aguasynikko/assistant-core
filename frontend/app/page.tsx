@@ -52,7 +52,7 @@ export default async function Home() {
                     </SignInLink>
                   )}
                   {tenant.hero.more && (
-                    <a href={tenant.hero.more.href} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-semibold underline decoration-primary-foreground/40 underline-offset-4 hover:decoration-primary-foreground">
+                    <a href={tenant.hero.more.href} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap font-semibold underline decoration-primary-foreground/40 underline-offset-4 hover:decoration-primary-foreground">
                       {tenant.hero.more.label}
                       <ArrowDown aria-hidden className="size-4" />
                     </a>
@@ -96,7 +96,7 @@ export default async function Home() {
                     <div className="flex items-baseline gap-3">
                       <time dateTime={a.date} className="num w-[6.75rem] shrink-0 text-[13px] text-muted-foreground">{formatDate(a.date, { short: true })}</time>
                       {a.href ? (
-                        <a href={a.href} className="font-semibold text-primary hover:underline">{a.title}</a>
+                        <a href={a.href} className="font-semibold text-primary hover:underline max-sm:inline-block max-sm:py-2.5">{a.title}</a>
                       ) : (
                         // Asks the Assistant rather than opening a page: the icon says so before the click.
                         <OpenChatButton ask={a.ask} icon={false} className="flex items-baseline gap-1.5 text-start font-semibold text-primary hover:underline">
@@ -165,7 +165,7 @@ export default async function Home() {
               </p>
               <span className="flex flex-wrap gap-x-5 gap-y-1 ps-8 text-sm font-semibold">
                 {(sec.links ?? []).map((l) => (
-                  <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center text-primary hover:underline">{l.label}</a>
+                  <a key={l.href} href={l.href} className="inline-flex min-h-[44px] items-center text-primary hover:underline">{l.label}</a>
                 ))}
               </span>
             </div>

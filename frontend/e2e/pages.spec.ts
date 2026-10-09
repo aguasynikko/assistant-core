@@ -548,3 +548,23 @@ test("the home headline says what to do here", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("hero").getByRole("heading", { level: 1 })).toHaveText(/Check your accounts and loans/);
 });
+
+test("Esc after opening the Assistant from a page button returns focus to that button", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/products/housing-loan");
+  const opener = page.getByRole("main").getByRole("button", { name: /virtual assistant/i }).first();
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("controls on phones are at least 44px high", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/products/housing-loan");
+  for (const loc of [page.getByRole("button", { name: "Menu" }), page.getByRole("button", { name: /^Log in/ }), page.getByRole("main").getByRole("link", { name: "Download PDF" })]) {
+    expect((await loc.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+  }
+});

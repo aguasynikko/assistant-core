@@ -9,7 +9,7 @@ type Link = { key: string; label: string; href: string };
 export default function NavSheet({ tabs, utility, active }: { tabs: Link[]; utility: { label: string; href: string }[]; active?: string }) {
   return (
     <Sheet>
-      <SheetTrigger className="inline-flex size-11 shrink-0 items-center justify-center rounded-[4px] border border-border text-primary hover:bg-muted lg:hidden">
+      <SheetTrigger className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-[4px] border border-border text-primary hover:bg-muted lg:hidden">
         <Menu className="size-5" aria-hidden />
         <span className="sr-only">Menu</span>
       </SheetTrigger>

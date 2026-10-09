@@ -215,7 +215,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                     : `A payment on loan •••• ${l.number_last4} is overdue. `}
                   Please pay as soon as you can. If you can’t pay the full amount, {callUs} to talk about your options.
                 </p>
-                {help && <p className="mt-1"><a href={help.href} className="-my-3 flex min-h-11 w-fit items-center font-semibold text-primary">How to pay: {help.title}</a></p>}
+                {help && <p className="mt-1"><a href={help.href} className="-my-3 flex min-h-[44px] w-fit items-center font-semibold text-primary">How to pay: {help.title}</a></p>}
               </AlertDescription>
             </Alert>
           );

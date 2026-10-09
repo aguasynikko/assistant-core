@@ -165,6 +165,8 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   const inputRef = useRef<HTMLInputElement>(null);
   const newChatRef = useRef<HTMLButtonElement>(null);
   const resumed = useRef(false);
+  // The page button that opened the Assistant (null: the launcher did); focus goes back there on close.
+  const openerRef = useRef<HTMLElement | null>(null);
   const [dock, setDock] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -279,6 +281,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   // customer presses Send, so no model call starts from a click on a link or a button.
   useEffect(() => {
     const open = (e: Event) => {
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const question = (e as CustomEvent<{ question?: string }>).detail?.question;
       update((s) => ({ ...s, open: true }));
       if (question) setInput(question);
@@ -320,6 +323,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     newChatRef.current?.focus();
   };
   const setOpen = (open: boolean) => {
+    if (open) openerRef.current = null; // opened from the launcher: focus goes back to it
     if (!open) {
       setConfirmingNewChat(false);
       setAnnouncement("");
@@ -337,7 +341,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       ? [tenant.app_suggestions_en, tenant.app_suggestions_fil]
       : [tenant.suggestions_en, tenant.suggestions_fil];
 
-  const iconButton = "grid size-11 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
+  const iconButton = "grid size-[44px] place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
   const last = state.messages.length - 1;
 
   // Docked, the thread sits in the page: a labelled region with a plain heading and no close button.
@@ -550,6 +554,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
         side="right"
         showCloseButton={false}
         overlay={!wide}
+        finalFocus={() => (openerRef.current?.isConnected ? openerRef.current : true)}
         initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
         className="overflow-hidden border-border bg-white shadow-none"
       >
