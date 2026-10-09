@@ -294,9 +294,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  // Below xl the launcher is a bar along the bottom; this spacer keeps it off the page's last
+  // The launcher is a bar along the bottom (below xl) or a pill in the corner (xl and up); this spacer keeps it off the page's last
   // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
-  const launcherSpacer = <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 xl:hidden" />;
+  const launcherSpacer = <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0" />;
   if (!state || !ownerOk) return launcherSpacer;   // never show a chat that belongs to someone else
 
   // Drop the failed turn and ask again.
@@ -550,12 +550,17 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   return (
     <Sheet open={state.open} onOpenChange={setOpen} modal={!wide} disablePointerDismissal={wide}>
       {launcherSpacer}
-      {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
+      {/* Below xl a bar along the bottom; from xl a labelled pill in the bottom-right corner. */}
       <SheetTrigger
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:ring-1 xl:ring-inset xl:ring-primary-foreground/40 xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:px-2.5 xl:py-4"
+        render={
+          <Button
+            size="lg"
+            className="fixed inset-x-0 bottom-0 z-40 h-[calc(3.5rem+env(safe-area-inset-bottom))] w-auto justify-center rounded-none pb-[env(safe-area-inset-bottom)] font-semibold xl:inset-x-auto xl:bottom-6 xl:right-6 xl:h-12 xl:rounded-[var(--radius-panel)] xl:px-5 xl:pb-0 xl:shadow-md xl:ring-2 xl:ring-white"
+          />
+        }
       >
-        <MessageSquare aria-hidden className="size-5" />
-        <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">{tenant.assistant_label}</span>
+        <MessageSquare data-icon="inline-start" aria-hidden />
+        <span>{tenant.assistant_label}</span>
       </SheetTrigger>
 
       <SheetContent

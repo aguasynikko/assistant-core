@@ -577,3 +577,19 @@ test("the 'On this page' rail stays in view while reading a long document", asyn
   expect(box!.y, "the contents list is still on screen after scrolling").toBeGreaterThanOrEqual(0);
   expect(box!.y).toBeLessThan(400);
 });
+
+test("wide screens: the launcher is a horizontal pill in the bottom-right corner, clear of the footer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const pill = launcher(page);
+  const box = (await pill.boundingBox())!;
+  expect(box.width, "wider than tall: not a vertical tab").toBeGreaterThan(box.height * 2);
+  expect(1440 - (box.x + box.width), "24px from the right edge").toBeLessThanOrEqual(32);
+  expect(900 - (box.y + box.height), "24px from the bottom edge").toBeLessThanOrEqual(32);
+  expect(await pill.evaluate((el) => getComputedStyle(el.querySelector("span")!).writingMode)).toBe("horizontal-tb");
+  // At the bottom of the page the pill sits below the footer content, not over it.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const links = await page.locator("footer a").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+  const pillTop = (await pill.boundingBox())!.y;
+  expect(Math.max(...links), "footer links end above the pill").toBeLessThanOrEqual(pillTop + 1);
+});
