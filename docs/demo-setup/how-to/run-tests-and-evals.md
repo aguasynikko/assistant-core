@@ -36,6 +36,22 @@ The GitHub workflow `.github/workflows/ci.yml` runs the lint, the backend, accou
 
 > **CAUTION:** If the database is not available, some tests are skipped. The skipped tests include the customer isolation tests. Make sure that the test output shows no skipped tests.
 
+## Run the browser check (Playwright)
+
+The check walks the Checkpoint 4 scenarios in a real browser against the running system (frontend on port 3000, Keycloak on port 8080, documents ingested). It also checks every page type at 375, 768 and 1440 px: no sideways scrolling, one h1.
+
+> **CAUTION:** Do not run the full check in the 24 hours before a rehearsal or a demo. Each run makes 3 answer-model calls (2 FAQ answers and 1 LLM-written personal reply) and about 8 router calls, from the same free Groq quota. Wait a minute between runs: back to back, gpt-oss-120b hits its limit of 8,000 tokens per minute, the answer falls back to gpt-oss-20b (often without sources) and the English FAQ check fails.
+
+```bash
+cd frontend
+npx playwright install chromium                               # one time per computer
+npm run e2e                                                   # against http://localhost:3000
+E2E_BASE_URL=https://<frontend-url> npm run e2e               # against another deployment
+npx playwright test pages.spec.ts online-banking.spec.ts      # page checks only, no LLM calls
+```
+
+A failure leaves a trace in `frontend/test-results/` (`npx playwright show-trace <trace.zip>`).
+
 ## Run the evals
 
 > **CAUTION:** The evals use the free Groq quota. Each model has approximately 200,000 tokens per day. Live chat uses the same quota. Do not run the evals in the 24 hours before a rehearsal or a demo.

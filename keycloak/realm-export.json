@@ -1,6 +1,7 @@
 {
   "realm": "demo-bank",
-  "displayName": "Demo Bank",
+  "displayName": "Palayan Bank",
+  "displayNameHtml": "<div>Palayan Bank</div><p><small>Demo: log in as maria, jose, ana or carlo</small></p>",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,

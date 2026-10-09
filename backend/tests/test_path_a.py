@@ -18,7 +18,7 @@ class FakeRetriever:
         self.confident = confident
 
     async def retrieve(self, tenant, question):
-        p = Passage("c1", "Requirements", "text", "Housing Loan", "housing-loan.pdf", date(2026, 8, 1), 0.7)
+        p = Passage("c1", "Requirements", "text", "Housing Loan", "housing-loan.pdf", date(2026, 8, 1), 0.7, "product")
         return RetrievalResult([p], self.confident, 0.7)
 
 
@@ -61,6 +61,7 @@ def test_cited_answer_has_citations_and_no_handoff():
     assert "handoff" not in events(result)
     [citations] = [d["citations"] for name, d in result if name == "citations"]
     assert citations[0]["source_uri"] == "housing-loan.pdf"
+    assert citations[0]["doc_type"] == "product"   # the widget links products to /products, the rest to /help
     assert result[-1] == ("done", result[-1][1]) and result[-1][1]["handoff"] is False
 
 

@@ -33,7 +33,7 @@ def _fil(language: str) -> bool:
 
 def check_and_fill(draft: str, facts: Facts) -> str:
     names = PLACEHOLDER.findall(draft)
-    if unknown := sorted(set(names) - set(facts.values)):
+    if set(names) - set(facts.values):
         raise Rejected("unknown_placeholder")
     outside = PLACEHOLDER.sub("", draft)
     if re.search(r"\d", outside):

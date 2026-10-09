@@ -36,6 +36,10 @@ Thumbs.db
 # Eval run artefacts (reports are committed; raw dumps are not)
 evals/reports/*.jsonl
 
+# Playwright output
+frontend/test-results/
+frontend/playwright-report/
+
 # Local agent tooling (per developer; skills-lock.json is the committed manifest)
 .agents/
 .claude/

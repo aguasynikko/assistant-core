@@ -1,32 +1,29 @@
 import ChatWidget from "@/components/ChatWidget";
 import HelpSearch from "@/components/HelpSearch";
 import OpenChatButton from "@/components/OpenChatButton";
+import PageBand, { bandButton } from "@/components/PageBand";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { getContentList } from "@/lib/content";
 import { getTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Help centre" };
 
 export default async function HelpCentre() {
   const [tenant, docs] = await Promise.all([getTenant(), getContentList()]);
   const support = tenant.support ?? {};
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[100dvh] flex-col">
       <SiteHeader tenant={tenant} active="help" />
-      <main className="flex-1">
-        <section className="bg-brand text-brand-contrast">
-          <div className="mx-auto max-w-6xl px-4 py-10">
-            <nav aria-label="Breadcrumb" className="text-[13px] text-brand-contrast/70"><a href="/" className="hover:text-brand-contrast hover:underline">Home</a> <span aria-hidden>›</span> Help centre</nav>
-            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">How can we help?</h1>
-            <p className="mt-3 max-w-xl text-[17px] text-brand-contrast/80">
-              FAQs, fees, policies and product details. Can’t find it? Call us{support.hotline ? ` at ${support.hotline}` : ""} or ask the assistant.
-            </p>
-            <OpenChatButton className="mt-6 inline-flex items-center gap-2 rounded-[4px] border border-brand-contrast/40 px-4 py-2 text-sm font-semibold hover:bg-brand-contrast/10">
-              Ask the assistant
-            </OpenChatButton>
-          </div>
-        </section>
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-28 focus:outline-none">
+        <PageBand
+          crumbs={[{ label: "Home", href: "/" }, { label: "Help centre" }]}
+          title="How can we help?"
+          text={`FAQs, fees, policies and product details. Can’t find it? Call us${support.hotline ? ` at ${support.hotline}` : ""} or ask the assistant.`}
+        >
+          <OpenChatButton className={bandButton}>{tenant.assistant_label}</OpenChatButton>
+        </PageBand>
         <section className="mx-auto max-w-6xl px-4 py-10">
           <HelpSearch docs={docs} />
         </section>

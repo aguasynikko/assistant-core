@@ -1,49 +1,152 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Tenant colours are set as CSS variables on <body> (app/layout.tsx) from the backend's tenant config.
-   Neutral and status colours are the same for every tenant. */
+/* Tenant colours are set as CSS variables on <html> (app/layout.tsx) from the backend's tenant config.
+   shadcn's semantic tokens below point at them, so components re-theme per tenant (CLAUDE.md rule 7).
+   Light only: no dark mode (design decision 2026-10-08). */
+:root {
+  --background: var(--brand-surface);
+  --foreground: var(--brand-text);
+  --card: #ffffff;
+  --card-foreground: var(--brand-text);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-text);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-contrast);
+  /* Neutrals are mixed from the tenant's surface and text colours, so they carry its tint. */
+  --secondary: color-mix(in oklab, var(--brand-surface) 55%, white);
+  --secondary-foreground: var(--brand-text);
+  --muted: var(--secondary);     /* table headers, quiet panels */
+  --muted-foreground: color-mix(in oklab, var(--brand-text) 78%, var(--brand-surface)); /* secondary text, ≥ 4.5:1 on the surface */
+  --accent: var(--secondary);    /* hover/selected rows in menus (shadcn's meaning, not the brand accent) */
+  --accent-foreground: var(--brand-text);
+  --destructive: #b42318;
+  --border: color-mix(in oklab, var(--brand-surface) 85%, var(--brand-text));
+  --input: color-mix(in oklab, var(--brand-surface) 72%, var(--brand-text));
+  --ring: var(--brand-primary);
+  --radius: 0.375rem;            /* 6px */
+}
+
 @theme inline {
-  --color-brand: var(--brand-primary);
-  --color-brand-contrast: var(--brand-primary-contrast);
-  --color-accent: var(--brand-accent);
-  --color-surface: var(--brand-surface);
-  --color-ink: var(--brand-text);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  --color-line: #d5dbe3;        /* borders and dividers */
-  --color-subtle: #f1f3f6;      /* table headers, assistant messages */
-  --color-muted: #5a6472;       /* secondary text */
+  /* Brand accent: decoration only (the active tab underline and the logo mark) - too light to carry or sit behind text. */
+  --color-brand-accent: var(--brand-accent);
   --color-positive: #1d6b44;    /* credits, current */
-  --color-negative: #b42318;    /* past due, errors */
+  --color-negative: var(--destructive); /* past due, errors */
   --color-warning: #8a5a00;
 
   --font-sans: var(--font-body), "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --radius-panel: 6px;
+  --font-heading: var(--font-display), var(--font-sans);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-panel: var(--radius);
 }
 
-html {
-  scroll-behavior: smooth;
-  font-size: 15px;
+@layer base {
+  * { @apply border-border; }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    font-size: 15px;
+  }
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { font-family: var(--font-heading); text-wrap: balance; }
 }
 
-body {
-  background: var(--brand-surface);
-  color: var(--brand-text);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-h1, h2, h3 { text-wrap: balance; }
-
-/* One visible focus style everywhere. */
-:where(a, button, input, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--brand-accent);
+/* One visible focus style everywhere, at least 3:1 against what it sits on: the primary colour on
+   light surfaces, the light accent on dark (primary) surfaces. */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
+:where(.bg-primary) :focus-visible { outline-color: var(--brand-accent); }
 
-/* Amounts and dates line up in columns. */
-.num { font-variant-numeric: tabular-nums; }
+/* A list row that opens from its one link: the link's ::after covers the row, so a screen reader
+   reads only the link text as the link. The ring moves from the link to the row. */
+.row-card { position: relative; }
+.row-link::after { content: ""; position: absolute; inset: 0; }
+.row-link:focus-visible { outline: 2px solid transparent; }
+.row-card:has(.row-link:focus-visible) { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.row-card:active { background: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .row-card:hover { background: color-mix(in oklch, var(--muted) 60%, white); }
+  .row-card:hover :is(.row-link, .row-more) { color: var(--primary); text-decoration: underline; }
+}
 
-/* Chat typing indicator (the only animation). */
+/* Motion: four uses only, each explaining a change - the Assistant drawer (sheet.tsx), a new message
+   appearing, a menu or "On this page" opening, and the cited section a Source link opened. Transform
+   and opacity, 150–250 ms, decelerating; all off under prefers-reduced-motion (below). */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(0.375rem); } }
+.msg-in { animation: rise-in 200ms var(--ease-out); }
+
+@keyframes drop-in { from { opacity: 0; transform: translateY(-0.25rem); } }
+details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
+
+/* A document section opened from an assistant Source link: a tint fades in (250 ms), holds still
+   while the eye lands, then fades (250 ms, after a 1.5 s delay) to a faint mark that stays while
+   the section is targeted. Two short transitions, no long-running animation. */
+.source-target { position: relative; isolation: isolate; }
+.source-target:target::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.5rem;
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklch, var(--brand-accent) 22%, white);
+  animation: source-in 250ms var(--ease-out), source-settle 250ms var(--ease-out) 1.5s forwards;
+}
+@keyframes source-in { from { opacity: 0; } }
+@keyframes source-settle { to { opacity: 0.4; } }
+
+/* Amounts and dates line up in columns, with lining figures so they sit on the baseline. */
+.num { font-variant-numeric: lining-nums tabular-nums; }
+
+/* The bank's own mark (the tenant logo, cropped to its left-hand square) as a tone-on-tone shape on a
+   primary-coloured band. Decoration only: the real logo sits in the header. */
+.hero-mark {
+  background: color-mix(in oklab, var(--brand-primary) 92%, white);
+  -webkit-mask: url(/mark) left center / auto 100% no-repeat;
+  mask: url(/mark) left center / auto 100% no-repeat;
+}
+
+/* Tactile feedback: buttons sink 1px when pressed; arrows nudge when their row or tile is hovered.
+   Transform only, off under reduced motion (below). */
+.press, button { transition: transform 150ms var(--ease-out); }
+.press:active, button:not(:disabled):active { transform: translateY(1px); }
+.nudge { transition: transform 200ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .row-card:hover .nudge, .tile:hover .nudge { transform: translateX(3px); }
+  .tile-primary:hover { background: color-mix(in oklab, var(--brand-primary) 94%, white); }
+}
+
+/* Chat typing indicator. */
 @keyframes blink {
   0%, 80%, 100% { opacity: 0.2; }
   40% { opacity: 1; }
@@ -55,7 +158,10 @@ h1, h2, h3 { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .typing span { animation: none; opacity: 0.6; }
+  .press, button, .nudge { transition: none; }
+  /* Sheets, menus, messages and the cited section appear without moving or fading. */
+  [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="dropdown-menu-content"],
+  .msg-in, details[open] > :not(summary), .source-target:target::before { transition: none; animation: none; }
 }
 
 .no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }

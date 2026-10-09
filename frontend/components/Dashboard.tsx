@@ -2,10 +2,14 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { ChatIcon, InfoIcon, LockIcon } from "./Icons";
-import { openChat } from "./OpenChatButton";
+import { CircleAlert, Lock, MessageSquare, RefreshCw } from "lucide-react";
+import { ASSISTANT_DOCK_ID, openChat } from "./OpenChatButton";
 import { dataForOwner } from "@/lib/owner";
 import type { Tenant } from "@/lib/tenant";
+import { formatDate, hrefFor, slugifyHeading, type DocMeta } from "@/lib/content";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Account = {
   account_id: string; type: string; product_name: string; number_last4: string;
@@ -19,37 +23,57 @@ type Loan = {
 
 type AccountData = { accounts: Account[]; txs: Tx[]; loans: Loan[] };
 
-const LOAN_NAMES: Record<string, string> = { housing: "Housing Loan", salary: "Salary Loan", auto: "Auto Loan", sme: "SME Business Loan" };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const peso = (v: string | number) =>
-  `₱${Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const amount = (v: string | number) => Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** "PHP 1,234.00" for running text; the Assistant and the documents use PHP too. */
+const peso = (v: string | number) => `PHP ${amount(v)}`;
+/** Currency code small beside a figure, so the figure leads. */
+const Money = ({ v }: { v: string | number }) => (
+  <span className="num whitespace-nowrap"><span className="me-1.5 text-[0.65em] font-semibold opacity-75">PHP</span>{" "}{amount(v)}</span>
+);
 
 // Times in the tenant's time zone (from config), independent of the viewer's computer.
-function local(iso: string, t: Tenant) {
+function inTenantZone(iso: string, t: Tenant) {
   const d = new Date(new Date(iso).getTime() + t.utc_offset_hours * 3600_000);
-  return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), min: d.getUTCMinutes() };
+  return { date: d.toISOString().slice(0, 10), h: d.getUTCHours(), min: d.getUTCMinutes() };
 }
-const day = (iso: string, t: Tenant) => { const x = local(iso, t); return `${MONTHS[x.m]} ${x.d}`; };
-const stamp = (iso: string, t: Tenant) => {
-  const x = local(iso, t);
-  return `${MONTHS[x.m]} ${x.d}, ${x.y}, ${x.h % 12 || 12}:${String(x.min).padStart(2, "0")} ${x.h < 12 ? "AM" : "PM"} ${t.timezone_label}`;
+/** "Sep 30" */
+const postedDay = (iso: string, t: Tenant) => formatDate(inTenantZone(iso, t).date, { short: true, year: false });
+/** "Sep 30, 2026, 8:00 AM PHT" */
+const asOfTime = (iso: string, t: Tenant) => {
+  const x = inTenantZone(iso, t);
+  return `${formatDate(x.date, { short: true })}, ${x.h % 12 || 12}:${String(x.min).padStart(2, "0")} ${x.h < 12 ? "AM" : "PM"} ${t.timezone_label}`;
 };
-const dateOnly = (s: string) => { const [y, m, d] = s.split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+/** A due date ("2026-10-15") as "Oct 15, 2026". */
+const dueDate = (date: string) => formatDate(date, { short: true });
+
+/** The product document that explains this loan type (docs.yaml `loan_type`). */
+const loanDoc = (type: string, docs: DocMeta[]) => docs.find((d) => d.loan_type === type);
+const loanName = (type: string, docs: DocMeta[]) => loanDoc(type, docs)?.title ?? `${type.charAt(0).toUpperCase()}${type.slice(1)} loan`;
+
+/** The loan's own product document, at its repayment section when it has one. */
+function repaymentHelp(type: string, docs: DocMeta[]) {
+  const doc = loanDoc(type, docs);
+  if (!doc) return null;
+  const section = doc.headings?.find((h) => /repay/i.test(h));
+  return { title: doc.title, href: `${hrefFor(doc)}${section ? `#${slugifyHeading(section)}` : ""}` };
+}
 
 function greeting(t: Tenant) {
-  const h = local(new Date().toISOString(), t).h;
+  const h = inTenantZone(new Date().toISOString(), t).h;
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-export default function Dashboard({ tenant }: { tenant: Tenant }) {
+type LoadError = "session" | "unavailable" | null;
+
+export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocMeta[] }) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
   const owner = loggedIn ? auth?.ownerKey ?? null : null;
   // Account data is kept with the customer it was loaded for and shown only to that customer
   // (lib/owner.ts): if another customer logs in on the same tab, the previous figures never show.
   const [loaded, setLoaded] = useState<{ owner: string; data: AccountData } | null>(null);
-  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ owner: string; attempt: number; kind: Exclude<LoadError, null> } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!owner) return;
@@ -65,34 +89,33 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
       });
     Promise.all([get("balances"), get("transactions?limit=10"), get("loans")])
       .then(([b, t, l]) => { if (current) setLoaded({ owner, data: { accounts: b.accounts, txs: t.transactions, loans: l.loans } }); })
-      .catch(() => { if (current) setFailedFor(owner); });
+      .catch((e: Error) => { if (current) setFailed({ owner, attempt, kind: e.message === "401" ? "session" : "unavailable" }); });
     return () => { current = false; };
-  }, [owner]);
+  }, [owner, attempt]);
   const data = dataForOwner(loaded, owner);
-  const error = failedFor !== null && failedFor === owner;
+  // A failure is shown only to the customer it happened to, and goes away when they retry.
+  const error: LoadError = failed && failed.owner === owner && failed.attempt === attempt ? failed.kind : null;
 
-  if (status === "loading") return <div className="mx-auto max-w-6xl px-4 py-16 text-muted">Loading…</div>;
+  if (status === "loading") return <div className="mx-auto max-w-6xl px-4 py-16 text-muted-foreground">Loading…</div>;
 
   if (!loggedIn) {
     return (
       <div className="mx-auto grid max-w-6xl place-items-center px-4 py-16">
-        <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-line border-t-[3px] border-t-brand bg-white p-8">
+        <div className="w-full max-w-md rounded-[var(--radius-panel)] border border-border bg-white p-8">
           <div className="flex items-center gap-3">
-            <LockIcon className="h-6 w-6 text-brand" />
+            <Lock aria-hidden className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold">Online banking</h1>
           </div>
-          <p className="mt-3 leading-relaxed text-muted">
-            Log in to see your accounts, recent transactions and loans, and ask the assistant about them.
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            See your accounts, recent transactions and loans, and ask the assistant about them.
           </p>
+          <p className="mt-3 leading-relaxed text-muted-foreground">{tenant.login_note}</p>
           <button
             onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-brand px-5 py-3 font-semibold text-brand-contrast hover:bg-brand/90"
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
           >
-            <LockIcon className="h-4 w-4" /> Log in to online banking
+            <Lock aria-hidden className="h-4 w-4" /> Log in to online banking
           </button>
-          <p className="mt-4 flex gap-2 border-t border-line pt-4 text-[13px] text-muted">
-            <InfoIcon className="mt-px h-4 w-4 shrink-0" />Demo: use one of the test customers (e.g. maria).
-          </p>
         </div>
       </div>
     );
@@ -100,6 +123,7 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
 
   const accounts = data?.accounts ?? [];
   const loans = data?.loans ?? [];
+  const pastDue = loans.filter((l) => l.status === "past_due");
   const total = accounts.reduce((s, a) => s + Number(a.current_balance), 0);
   const owed = loans.reduce((s, l) => s + Number(l.outstanding_balance), 0);
   const next = loans
@@ -107,142 +131,204 @@ export default function Dashboard({ tenant }: { tenant: Tenant }) {
     .sort((a, b) => (a.next_due_date! < b.next_due_date! ? -1 : 1))[0];
   const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
   const asOf = accounts[0]?.as_of;
-  const th = "px-4 py-2.5 text-[13px] font-semibold uppercase tracking-wide text-ink";
+  const support = tenant.support ?? {};
+  const callUs = support.hotline ? `call us at ${support.hotline}${support.hours ? ` (${support.hours})` : ""}` : "visit any branch";
+  const th = "h-auto px-4 py-2.5 text-sm font-semibold";
+  const loading = !data && !error;
+  // Phones: the number and account move under the name, and Available is left out (Current stays).
+  const phoneHidden = "hidden sm:table-cell";
+  const panel = "min-w-0 rounded-[var(--radius-panel)] border border-border bg-white";
+  const alertCls = "px-4 py-3 border-negative/40 bg-white *:[svg]:text-negative";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      {/* Welcome */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
-          <p className="num mt-1 text-sm text-muted">{asOf ? `Balances as of ${stamp(asOf, tenant)}` : "Loading your accounts…"}</p>
+    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-6">
+        {/* Welcome */}
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+          <div>
+            <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
+            <p className="num mt-1 text-sm text-muted-foreground">{asOf ? `Balances as of ${asOfTime(asOf, tenant)}` : error ? "Balances not available" : "Loading your accounts…"}</p>
+          </div>
+          {/* Below xl: moves focus to the In-app assistant stacked under the accounts. From xl it sits beside them, so no button. */}
+          <button
+            onClick={() => openChat()}
+            className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted xl:hidden"
+          >
+            <MessageSquare aria-hidden className="h-4 w-4" /> {tenant.assistant_label}
+          </button>
         </div>
-        <button
-          onClick={() => openChat()}
-          className="inline-flex items-center gap-2 rounded-[4px] border border-brand/40 bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-subtle"
-        >
-          <ChatIcon className="h-4 w-4" /> Ask about your accounts
-        </button>
-      </div>
 
-      {error && (
-        <p role="alert" className="mt-6 border-l-[3px] border-negative bg-white px-4 py-3 text-sm text-negative">
-          We couldn’t load your accounts right now. Please refresh, or log in again if your session expired.
-        </p>
-      )}
+        {error === "session" && (
+          <Alert className={alertCls}>
+            <CircleAlert aria-hidden />
+            <AlertTitle className="font-semibold text-negative">Your session has ended</AlertTitle>
+            <AlertDescription className="text-foreground">
+              <p>For your security, online banking logs you out after a while. Log in again to see your accounts.</p>
+              <button
+                onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
+                className="mt-3 inline-flex items-center gap-2 rounded-[4px] bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                <Lock aria-hidden className="size-4" /> Log in again
+              </button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {error === "unavailable" && (
+          <Alert className={alertCls}>
+            <CircleAlert aria-hidden />
+            <AlertTitle className="font-semibold text-negative">We couldn’t load your accounts</AlertTitle>
+            <AlertDescription className="text-foreground">
+              <p>This is a problem on our side, not with your accounts. Try again in a moment. If it keeps happening, {callUs}.</p>
+              <button
+                onClick={() => setAttempt((n) => n + 1)}
+                className="mt-3 inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 font-semibold text-primary hover:bg-muted"
+              >
+                <RefreshCw aria-hidden className="size-4" /> Try again
+              </button>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {/* Summary: gap-px over a border-coloured background draws the dividers */}
-      <section aria-label="Summary" className="mt-6 grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line bg-line sm:grid-cols-3">
-        <div className="bg-white px-5 py-4">
-          <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Total deposits</p>
-          <p className="num mt-1 text-2xl font-bold text-brand">{data ? peso(total) : "—"}</p>
-        </div>
-        <div className="bg-white px-5 py-4">
-          <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Loan balance</p>
-          <p className="num mt-1 text-2xl font-bold">{data ? peso(owed) : "—"}</p>
-        </div>
-        <div className="bg-white px-5 py-4">
-          <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Next loan payment</p>
-          <p className="num mt-1 text-2xl font-bold">{next ? peso(next.next_due_amount!) : "—"}</p>
-          {next && <p className="num text-[13px] text-muted">Due {dateOnly(next.next_due_date!)}</p>}
-        </div>
-      </section>
+        {pastDue.map((l) => {
+          const help = repaymentHelp(l.type, docs);
+          return (
+            <Alert key={l.loan_id} className={alertCls}>
+              <CircleAlert aria-hidden />
+              <AlertTitle className="font-semibold text-negative">Your {loanName(l.type, docs)} payment is past due</AlertTitle>
+              <AlertDescription className="num text-foreground">
+                <p>
+                  {l.next_due_amount && l.next_due_date
+                    ? `${peso(l.next_due_amount)} on loan •••• ${l.number_last4} was due on ${dueDate(l.next_due_date)}. `
+                    : `A payment on loan •••• ${l.number_last4} is overdue. `}
+                  Please pay as soon as you can. If you can’t pay the full amount, {callUs} to talk about your options.
+                </p>
+                {help && <p className="mt-2"><a href={help.href} className="font-semibold text-primary">How to pay: {help.title}</a></p>}
+              </AlertDescription>
+            </Alert>
+          );
+        })}
 
-      {/* Deposit accounts */}
-      <section aria-labelledby="acc-h" className="mt-6 rounded-[var(--radius-panel)] border border-line bg-white">
-        <h2 id="acc-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Deposit accounts</h2>
-        <div className="overflow-x-auto">
-          <table className="num w-full min-w-[34rem] border-collapse text-left text-[15px]">
-            <thead className="border-b-2 border-brand bg-subtle">
-              <tr>
-                <th scope="col" className={th}>Account</th>
-                <th scope="col" className={th}>Number</th>
-                <th scope="col" className={`${th} text-right`}>Available</th>
-                <th scope="col" className={`${th} text-right`}>Current</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {accounts.map((a) => (
-                <tr key={a.account_id}>
-                  <td className="px-4 py-3 font-semibold">{a.product_name}</td>
-                  <td className="px-4 py-3 text-muted">•••• {a.number_last4}</td>
-                  <td className="px-4 py-3 text-right">{peso(a.available_balance)}</td>
-                  <td className="px-4 py-3 text-right font-semibold">{peso(a.current_balance)}</td>
-                </tr>
-              ))}
-              {!data && !error && <tr><td colSpan={4} className="px-4 py-5 text-muted">Loading…</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        {/* Transactions */}
-        <section aria-labelledby="tx-h" className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-white lg:col-span-2">
-          <h2 id="tx-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Recent transactions</h2>
-          <div className="overflow-x-auto">
-            <table className="num w-full min-w-[34rem] border-collapse text-left text-[15px]">
-              <thead className="border-b-2 border-brand bg-subtle">
-                <tr>
-                  <th scope="col" className={th}>Date</th>
-                  <th scope="col" className={th}>Description</th>
-                  <th scope="col" className={th}>Account</th>
-                  <th scope="col" className={`${th} text-right`}>Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {(data?.txs ?? []).map((t, i) => {
-                  const credit = Number(t.amount) >= 0;
-                  return (
-                    <tr key={i}>
-                      <td className="whitespace-nowrap px-4 py-3 text-muted">{day(t.posted_at, tenant)}</td>
-                      <td className="px-4 py-3">{t.description}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-[13px] text-muted">{productOf(t.account_id)} •••• {t.number_last4}</td>
-                      <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${credit ? "text-positive" : "text-ink"}`}>
-                        {credit ? "+" : "−"}{peso(Math.abs(Number(t.amount)))}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {data && data.txs.length === 0 && <tr><td colSpan={4} className="px-4 py-5 text-muted">No recent transactions.</td></tr>}
-                {!data && !error && <tr><td colSpan={4} className="px-4 py-5 text-muted">Loading…</td></tr>}
-              </tbody>
-            </table>
+        {/* Summary: gap-px over a border-coloured background draws the dividers */}
+        <section aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
+          <div className="bg-white px-5 py-5">
+            <p className="text-sm text-muted-foreground">Total deposits</p>
+            <p className="num mt-1 font-heading text-[1.65rem] font-semibold text-primary">{data ? <Money v={total} /> : "-"}</p>
+          </div>
+          <div className="bg-white px-5 py-5">
+            <p className="text-sm text-muted-foreground">Loan balance</p>
+            <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
+          </div>
+          <div className="bg-white px-5 py-5">
+            {/* The earliest payment may already be late: say so, as the past-due Alert above does. */}
+            <p className={`text-sm ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
+              {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
+            </p>
+            <p className={`num mt-1 font-heading text-[1.65rem] font-semibold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
+            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
           </div>
         </section>
 
+        {/* Deposit accounts */}
+        <section aria-labelledby="acc-h" className={panel}>
+          <h2 id="acc-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Deposit accounts</h2>
+          <Table className="num text-[15px]">
+            <TableHeader className="border-b-2 border-primary bg-muted">
+              <TableRow className="hover:bg-transparent">
+                <TableHead scope="col" className={th}>Account</TableHead>
+                <TableHead scope="col" className={`${th} ${phoneHidden}`}>Number</TableHead>
+                <TableHead scope="col" className={`${th} ${phoneHidden} text-right`}>Available</TableHead>
+                <TableHead scope="col" className={`${th} text-right`}>Current</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {accounts.map((a) => (
+                <TableRow key={a.account_id}>
+                  <TableCell className="whitespace-normal px-4 py-3 font-semibold">{a.product_name}<span className="block text-[13px] font-normal text-muted-foreground sm:hidden">•••• {a.number_last4}</span></TableCell>
+                  <TableCell className={`px-4 py-3 text-muted-foreground ${phoneHidden}`}>•••• {a.number_last4}</TableCell>
+                  <TableCell className={`px-4 py-3 text-right ${phoneHidden}`}><Money v={a.available_balance} /></TableCell>
+                  <TableCell className="px-4 py-3 text-right font-semibold"><Money v={a.current_balance} /></TableCell>
+                </TableRow>
+              ))}
+              {loading && <TableRow><TableCell colSpan={4} className="px-4 py-5 text-muted-foreground">Loading…</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </section>
+
+        {/* Transactions */}
+        <section aria-labelledby="tx-h" className={panel}>
+          <h2 id="tx-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Recent transactions</h2>
+          <Table className="num text-[15px]">
+            <TableHeader className="border-b-2 border-primary bg-muted">
+              <TableRow className="hover:bg-transparent">
+                <TableHead scope="col" className={th}>Date</TableHead>
+                <TableHead scope="col" className={th}>Description</TableHead>
+                <TableHead scope="col" className={`${th} ${phoneHidden}`}>Account</TableHead>
+                <TableHead scope="col" className={`${th} text-right`}>Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(data?.txs ?? []).map((t, i) => {
+                const credit = Number(t.amount) >= 0;
+                return (
+                  <TableRow key={i}>
+                    <TableCell className="px-4 py-3 text-muted-foreground">{postedDay(t.posted_at, tenant)}</TableCell>
+                    <TableCell className="whitespace-normal px-4 py-3">
+                      {t.description}
+                      <span className="block text-[13px] text-muted-foreground sm:hidden">{productOf(t.account_id)} •••• {t.number_last4}</span>
+                    </TableCell>
+                    <TableCell className={`px-4 py-3 text-[13px] text-muted-foreground ${phoneHidden}`}>{productOf(t.account_id)} •••• {t.number_last4}</TableCell>
+                    <TableCell className={`px-4 py-3 text-right font-semibold ${credit ? "text-positive" : "text-foreground"}`}>
+                      {credit ? "+" : "−"}<Money v={Math.abs(Number(t.amount))} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {data && data.txs.length === 0 && <TableRow><TableCell colSpan={4} className="px-4 py-5 text-muted-foreground">No recent transactions.</TableCell></TableRow>}
+              {loading && <TableRow><TableCell colSpan={4} className="px-4 py-5 text-muted-foreground">Loading…</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </section>
+
         {/* Loans */}
-        <section aria-labelledby="loan-h" className="min-w-0 rounded-[var(--radius-panel)] border border-line bg-white">
-          <h2 id="loan-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Loans</h2>
-          <ul className="divide-y divide-line">
+        <section aria-labelledby="loan-h" className={panel}>
+          <h2 id="loan-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Loans</h2>
+          <ul className="grid gap-px overflow-hidden rounded-b-[var(--radius-panel)] bg-border sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
             {loans.map((l) => (
-              <li key={l.loan_id} className="px-5 py-4">
+              <li key={l.loan_id} className="bg-white px-5 py-4">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold">{LOAN_NAMES[l.type] ?? l.type}</span>
-                  <span className={`ml-auto rounded-[3px] border px-1.5 py-px text-[12px] font-semibold uppercase tracking-wide ${l.status === "past_due" ? "border-negative/40 bg-negative/5 text-negative" : "border-positive/40 bg-positive/5 text-positive"}`}>
+                  <span className="font-semibold">{loanName(l.type, docs)}</span>
+                  <Badge
+                    variant="outline"
+                    className={`ml-auto font-semibold ${l.status === "past_due" ? "border-negative/40 bg-negative/5 text-negative" : "border-positive/40 bg-positive/5 text-positive"}`}
+                  >
                     {l.status === "past_due" ? "Past due" : "Current"}
-                  </span>
+                  </Badge>
                 </div>
-                <div className="num mt-0.5 text-[13px] text-muted">•••• {l.number_last4}</div>
+                <div className="num mt-0.5 text-[13px] text-muted-foreground">•••• {l.number_last4}</div>
                 <dl className="num mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                  <dt className="text-muted">Outstanding</dt>
-                  <dd className="text-right font-semibold">{peso(l.outstanding_balance)}</dd>
+                  <dt className="text-muted-foreground">Outstanding</dt>
+                  <dd className="text-right font-semibold"><Money v={l.outstanding_balance} /></dd>
                   {l.next_due_date && l.next_due_amount && (
                     <>
-                      <dt className="text-muted">Next payment</dt>
-                      <dd className="text-right font-semibold">{peso(l.next_due_amount)}</dd>
-                      <dt className="text-muted">Due date</dt>
-                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dateOnly(l.next_due_date)}</dd>
+                      <dt className="text-muted-foreground">Next payment</dt>
+                      <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                      <dt className="text-muted-foreground">Due date</dt>
+                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dueDate(l.next_due_date)}</dd>
                     </>
                   )}
                 </dl>
               </li>
             ))}
-            {data && loans.length === 0 && <li className="px-5 py-5 text-sm text-muted">No loans.</li>}
-            {!data && !error && <li className="px-5 py-5 text-sm text-muted">Loading…</li>}
+            {data && loans.length === 0 && <li className="bg-white px-5 py-5 text-sm text-muted-foreground sm:col-span-2">No loans.</li>}
+            {loading && <li className="bg-white px-5 py-5 text-sm text-muted-foreground sm:col-span-2">Loading…</li>}
           </ul>
         </section>
       </div>
+
+      {/* The In-app assistant (ChatWidget `docked`) renders here: beside the accounts on wide
+          screens, below them on narrow ones. */}
+      <div id={ASSISTANT_DOCK_ID} className="min-w-0 xl:sticky xl:top-4" />
     </div>
   );
 }
+

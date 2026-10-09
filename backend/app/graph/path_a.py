@@ -34,6 +34,7 @@ def _citation(p) -> dict:
         "section": p.section,
         "effective_date": format_date(p.effective_date) if p.effective_date else None,
         "source_uri": p.source_uri,
+        "doc_type": p.doc_type,
     }
 
 

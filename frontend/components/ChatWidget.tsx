@@ -3,23 +3,34 @@
 import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_STORAGE_KEY, logout } from "./AuthBar";
-import { ChatIcon, ChevronRightIcon, CloseIcon, DocIcon, HeadsetIcon, LockIcon, MailIcon, PhoneIcon, RefreshIcon, SendIcon } from "./Icons";
-import { OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageSquare, Phone, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ASSISTANT_DOCK_ID, OPEN_CHAT_EVENT } from "./OpenChatButton";
+import { MessageScroller } from "@shadcn/react/message-scroller";
+import { citationHref, citationSection, formatDate } from "@/lib/content";
+import { languageNames, type Tenant } from "@/lib/tenant";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Message as MessageRow, MessageContent } from "@/components/ui/message";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { keepStoredChat, type OwnerKey } from "@/lib/owner";
-import { citationHref } from "@/lib/content";
-import type { Tenant } from "@/lib/tenant";
 
-type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string };
+type Citation = { title: string; section?: string; effective_date?: string | null; source_uri?: string; doc_type?: string | null };
 type Message = {
   role: "user" | "assistant";
   text: string;
   citations?: Citation[];
   login?: boolean;      // show "Log in securely"
   handoff?: boolean;    // show the agent panel
+  failed?: string;      // the question whose answer didn't come through (offers Retry)
   streaming?: boolean;
 };
-// owner: who the chat belongs to (lib/owner.ts) — null while it was used logged out.
+// owner: who the chat belongs to (lib/owner.ts) - null while it was used logged out.
 type Stored = { sessionId: string; messages: Message[]; pending: string | null; open: boolean; owner?: OwnerKey };
+
+const FAILED = "Sorry, the answer didn't come through.";
 
 function newSessionId() {
   return `web-${crypto.randomUUID()}`;
@@ -43,7 +54,7 @@ function renderInline(text: string, key: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|\[\d+(?:,\s*\d+)*\])/g);
   return parts.map((p, i) => {
     if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={`${key}-${i}`}>{p.slice(2, -2)}</strong>;
-    if (/^\[\d+(?:,\s*\d+)*\]$/.test(p)) return <sup key={`${key}-${i}`} className="ml-0.5 text-[10px] opacity-60">{p}</sup>;
+    if (/^\[\d+(?:,\s*\d+)*\]$/.test(p)) return <sup key={`${key}-${i}`} aria-hidden className="ml-0.5 text-[11px] text-muted-foreground">{p}</sup>; // the Source line names the source
     return <span key={`${key}-${i}`}>{p}</span>;
   });
 }
@@ -53,7 +64,7 @@ function RichText({ text }: { text: string }) {
   const out: React.ReactNode[] = [];
   let list: React.ReactNode[] = [];
   const flush = () => {
-    if (list.length) out.push(<ul key={`ul-${out.length}`} className="my-1 list-disc space-y-0.5 pl-5">{list}</ul>);
+    if (list.length) out.push(<ul key={`ul-${out.length}`} className="flex list-disc flex-col gap-0.5 pl-5">{list}</ul>);
     list = [];
   };
   lines.forEach((line, i) => {
@@ -62,17 +73,43 @@ function RichText({ text }: { text: string }) {
       list.push(<li key={i}>{renderInline(item[1], `li${i}`)}</li>);
     } else {
       flush();
-      if (line.trim()) out.push(<p key={i} className="my-1">{renderInline(line, `p${i}`)}</p>);
+      if (line.trim()) out.push(<p key={i}>{renderInline(line, `p${i}`)}</p>);
     }
   });
   flush();
-  return <>{out}</>;
+  return <div className="flex flex-col gap-2">{out}</div>;
 }
 
-export default function ChatWidget({ tenant, suggestions, inApp = false }: {
+/** "Source: Housing Loan › Requirements · Effective August 1, 2026", linking to that section. */
+function SourceLine({ citations }: { citations: Citation[] }) {
+  return (
+    <div className="flex flex-col gap-1 border-t border-border pt-2 text-[13px]">
+      <div className="font-semibold text-muted-foreground">{citations.length > 1 ? "Sources" : "Source"}</div>
+      <ul className="flex flex-col gap-1">
+        {citations.map((c, j) => {
+          const href = citationHref(c);
+          const section = citationSection(c);
+          const label = section ? `${c.title} › ${section}` : c.title;
+          return (
+            <li key={j} className="flex items-start gap-1.5 text-foreground">
+              <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
+              <span>
+                {href ? <a href={href} className="font-semibold text-primary underline-offset-2 hover:underline">{label}</a> : label}
+                {c.effective_date ? <span className="num text-muted-foreground"> · Effective {formatDate(c.effective_date)}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export default function ChatWidget({ tenant, inApp = false, docked = false }: {
   tenant: Tenant;
-  suggestions?: string[];
   inApp?: boolean; // embedded in online banking, where the customer is normally logged in
+  /** Online banking: once logged in, show the thread in the page's dock (ASSISTANT_DOCK_ID), not a sheet. */
+  docked?: boolean;
 }) {
   const { data: auth, status } = useSession();
   const loggedIn = Boolean(auth?.loggedIn);
@@ -81,12 +118,21 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
   const [state, setState] = useState<Stored | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
+  // Screen readers hear "Typing…" and then the finished answer, once; never the streaming text.
+  const [announcement, setAnnouncement] = useState("");
+  const [confirmingNewChat, setConfirmingNewChat] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const newChatRef = useRef<HTMLButtonElement>(null);
   const resumed = useRef(false);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     setState(load());
   }, []);
+  // The page renders the dock only for a logged-in customer; until then this stays a sheet.
+  useEffect(() => {
+    setDock(docked && loggedIn ? document.getElementById(ASSISTANT_DOCK_ID) : null);
+  }, [docked, loggedIn]);
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
@@ -97,18 +143,13 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     if (!state || currentOwner === undefined) return;
     if (!keepStoredChat(state.owner, currentOwner)) {
       resumed.current = false;
+      setAnnouncement("");   // the hidden status region may still hold the previous customer's answer
+      setConfirmingNewChat(false);
       setState({ sessionId: newSessionId(), messages: [], pending: null, open: false, owner: currentOwner });
     } else if (currentOwner && state.owner !== currentOwner) {
       setState((s) => (s ? { ...s, owner: currentOwner } : s));   // a logged-out chat continues after login
     }
   }, [state, currentOwner]);
-  // Scroll only the message list to its end. (scrollIntoView would also scroll every ancestor,
-  // including this panel, pushing the header and messages out of view.) Braces matter: an effect
-  // must return nothing or a cleanup function.
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [state?.messages, state?.open]);
 
   const update = useCallback((fn: (s: Stored) => Stored) => setState((s) => (s ? fn(s) : s)), []);
   const patchLast = useCallback(
@@ -122,6 +163,8 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
       const question = text.trim();
       if (!question) return;
       setBusy(true);
+      setAnnouncement("Typing…");
+      let answer = "";
       update((s) => ({
         ...s,
         open: true,
@@ -149,7 +192,10 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
             const dataLine = block.match(/^data: (.*)$/m)?.[1];
             if (!event || !dataLine) continue;
             const data = JSON.parse(dataLine);
-            if (event === "token") patchLast((m) => ({ ...m, text: m.text + data.text }));
+            if (event === "token") {
+              answer += data.text;
+              patchLast((m) => ({ ...m, text: m.text + data.text }));
+            }
             else if (event === "citations") patchLast((m) => ({ ...m, citations: data.citations }));
             else if (event === "handoff") patchLast((m) => ({ ...m, handoff: true }));
             else if (event === "login_required") {
@@ -159,13 +205,11 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
           }
         }
       } catch {
-        patchLast((m) => ({
-          ...m,
-          text: m.text || "Sorry, something went wrong. Please try again.",
-          handoff: true,
-        }));
+        answer = answer ? `${answer} ${FAILED}` : FAILED;
+        patchLast((m) => ({ ...m, failed: question, handoff: true }));
       } finally {
         patchLast((m) => ({ ...m, streaming: false }));
+        setAnnouncement(answer.replace(/\*\*/g, ""));
         setBusy(false);
       }
     },
@@ -188,6 +232,7 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     const open = (e: Event) => {
       const question = (e as CustomEvent<{ question?: string }>).detail?.question;
       update((s) => ({ ...s, open: true }));
+      inputRef.current?.focus(); // docked: the thread is already on the page
       const { state: s, send: go, busy: waiting } = latest.current;
       if (question && s && !waiting) void go(question, s.sessionId);
     };
@@ -195,7 +240,17 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  if (!state || !ownerOk) return null;
+  // Below xl the launcher is a bar along the bottom; this spacer keeps it off the page's last
+  // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
+  const launcherSpacer = <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 xl:hidden" />;
+  if (!state || !ownerOk) return launcherSpacer;   // never show a chat that belongs to someone else
+
+  // Drop the failed turn and ask again.
+  const retry = (question: string) => {
+    if (busy) return;
+    update((s) => ({ ...s, messages: s.messages.slice(0, -2) }));
+    void send(question, state.sessionId);
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,177 +262,249 @@ export default function ChatWidget({ tenant, suggestions, inApp = false }: {
 
   const newChat = () => {
     resumed.current = false;
+    setConfirmingNewChat(false);
+    setAnnouncement("");
     setState({ sessionId: newSessionId(), messages: [], pending: null, open: true, owner: currentOwner ?? null });
+    inputRef.current?.focus();
+  };
+  const cancelNewChat = () => {
+    setConfirmingNewChat(false);
+    newChatRef.current?.focus();
+  };
+  const setOpen = (open: boolean) => {
+    if (!open) {
+      setConfirmingNewChat(false);
+      setAnnouncement("");
+    }
+    update((s) => ({ ...s, open }));
   };
 
   const support = tenant.support ?? {};
+  // Greeting and suggested questions in both languages, from the tenant config.
+  const appMode = loggedIn || inApp;
+  const greeting = appMode ? [tenant.app_greeting_en, tenant.app_greeting_fil] : [tenant.greeting_en, tenant.greeting_fil];
+  const suggestions = appMode
+    ? [tenant.app_suggestions_en, tenant.app_suggestions_fil]
+    : [tenant.suggestions_en, tenant.suggestions_fil];
 
-  if (!state.open) {
-    return (
-      <button
-        onClick={() => update((s) => ({ ...s, open: true }))}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-[var(--radius-panel)] border border-brand-contrast/20 bg-brand px-4 py-3 font-semibold text-brand-contrast shadow-lg shadow-black/20 hover:bg-brand/90"
-        aria-label={`Open the ${tenant.short_name} virtual assistant`}
-      >
-        <ChatIcon className="h-5 w-5" />
-        Ask {tenant.short_name}
-      </button>
-    );
-  }
+  const iconButton = "grid size-11 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
+  const last = state.messages.length - 1;
 
-  const iconButton = "grid h-9 w-9 place-items-center rounded-[4px] text-brand-contrast/85 hover:bg-brand-contrast/10 hover:text-brand-contrast";
+  // Docked, the thread sits in the page: a labelled region with a plain heading and no close button.
+  const Title = dock ? "h2" : SheetTitle;
+  const Description = dock ? "p" : SheetDescription;
 
-  return (
-    <div
-      role="dialog"
-      aria-label={`${tenant.short_name} virtual assistant`}
-      className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl shadow-black/25 sm:bottom-5 sm:right-5 sm:h-[640px] sm:max-h-[88vh] sm:w-[400px] sm:rounded-[8px] sm:border sm:border-line"
-    >
-      {/* Header */}
-      <div className="border-b-[3px] border-accent bg-brand px-4 py-3 text-brand-contrast">
+  const panel = (
+      <>
+      <span role="status" className="sr-only">{announcement}</span>
+      {/* Header: the only place the assistant's name is shown. */}
+      <div className="bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
-          <ChatIcon className="h-6 w-6 shrink-0" />
+          <MessageSquare aria-hidden className="size-6 shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold">{tenant.short_name} Virtual Assistant</div>
-            <div className="truncate text-[13px] text-brand-contrast/70">English · Filipino</div>
+            <Title className="truncate text-base font-semibold text-primary-foreground">{tenant.short_name} Virtual Assistant</Title>
+            <Description className="truncate text-[13px] text-primary-foreground/70">{languageNames(tenant).join(" · ")}</Description>
           </div>
-          <button onClick={newChat} title="New chat" aria-label="New chat" className={iconButton}>
-            <RefreshIcon className="h-5 w-5" />
+          <button
+            ref={newChatRef}
+            onClick={() => (state.messages.length ? setConfirmingNewChat(true) : newChat())}
+            title="New chat"
+            aria-label="New chat"
+            className={iconButton}
+          >
+            <RotateCcw aria-hidden className="size-5" />
           </button>
-          <button onClick={() => update((s) => ({ ...s, open: false }))} title="Close" aria-label="Close chat" className={iconButton}>
-            <CloseIcon className="h-5 w-5" />
-          </button>
+          {!dock && (
+            <SheetClose title="Close" aria-label="Close chat" className={iconButton}>
+              <X aria-hidden className="size-5" />
+            </SheetClose>
+          )}
         </div>
       </div>
+      {confirmingNewChat && (
+        <div role="group" aria-labelledby="new-chat-question" className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-3 text-[13px]">
+          <p id="new-chat-question" className="mr-auto text-foreground">Start a new chat? This conversation will be cleared.</p>
+          <button autoFocus onClick={newChat} className="rounded-[4px] bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">Start new chat</button>
+          <button onClick={cancelNewChat} className="rounded-[4px] border border-border bg-white px-3 py-1.5 font-semibold text-foreground hover:bg-muted">Cancel</button>
+        </div>
+      )}
       {loggedIn && (
-        <div className="flex items-center justify-between gap-2 border-b border-line bg-subtle px-4 py-2 text-[13px]">
-          <span className="flex min-w-0 items-center gap-1.5 text-ink">
-            <LockIcon className="h-4 w-4 shrink-0 text-positive" />
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-[13px]">
+          <span className="flex min-w-0 items-center gap-1.5 text-foreground">
+            <Lock aria-hidden className="size-4 shrink-0 text-positive" />
             <span className="truncate">Secure session · {auth?.user?.name}</span>
           </span>
-          <button onClick={logout} className="shrink-0 font-semibold text-brand hover:underline">Log out</button>
+          <button onClick={logout} className="shrink-0 font-semibold text-primary hover:underline">Log out</button>
         </div>
       )}
 
-      {/* Messages */}
-      <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-white px-4 py-4 text-[15px]" aria-live="polite">
-        <AssistantRow name={tenant.short_name}>
-          <div className="rounded-[6px] bg-subtle px-3.5 py-2.5 leading-relaxed">
-            {loggedIn
-              ?`Hi ${auth?.user?.name}! I can check your balances, transactions and loans, or answer questions about ${tenant.short_name}'s products. English or Filipino is fine.`
-              : tenant.greeting_en}
-          </div>
-        </AssistantRow>
+      {/* Thread */}
+      {/* MessageScroller follows streaming text only while the reader is at the end; a new question
+          (scrollAnchor) brings the thread to it. Content is not a live region: the hidden status
+          region announces answers once (#12), so its default role="log" is overridden. */}
+      <MessageScroller.Provider autoScroll>
+      <MessageScroller.Root className="relative flex min-h-0 flex-1 flex-col">
+      <MessageScroller.Viewport aria-label="Conversation" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white">
+      <MessageScroller.Content role="presentation" className="flex flex-col gap-5 px-4 py-4 text-[15px] leading-relaxed">
+        <article aria-label={`${tenant.short_name} Assistant`} className="flex flex-col gap-1.5">
+          <p>{greeting[0]}</p>
+          <p lang="fil" className="text-[13px] leading-snug text-muted-foreground">{greeting[1]}</p>
+        </article>
         {state.messages.length === 0 && (
           <div>
-            <div className="mb-2 text-[13px] font-semibold text-muted">Suggested questions</div>
-            <div className="divide-y divide-line overflow-hidden rounded-[6px] border border-line">
-              {(suggestions ?? (loggedIn ? tenant.app_suggestions : tenant.suggestions)).map((q) => (
-                <button key={q} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-brand hover:bg-subtle">
+            <div className="mb-2 text-[13px] font-semibold text-muted-foreground">
+              {tenant.suggestions_heading_en} · <span lang="fil">{tenant.suggestions_heading_fil}</span>
+            </div>
+            <div className="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
+              {suggestions.flatMap((list, l) => list.map((q) => (
+                <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
                   <span>{q}</span>
-                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </button>
-              ))}
+              )))}
             </div>
           </div>
         )}
         {state.messages.map((m, i) =>
           m.role === "user" ? (
-            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-[6px] bg-brand px-3.5 py-2.5 leading-relaxed text-brand-contrast">
-              <span className="sr-only">You: </span>{m.text}
-            </div>
+            <MessageScroller.Item key={i} messageId={`m${i}`} scrollAnchor>
+            <article aria-label="You" className={i >= last - 1 ? "msg-in" : undefined}>
+              <MessageRow align="end">
+                <Bubble variant="muted" align="end">
+                  <BubbleContent className="rounded-[6px] text-[15px] text-foreground">{m.text}</BubbleContent>
+                </Bubble>
+              </MessageRow>
+            </article>
+            </MessageScroller.Item>
           ) : (
-            <AssistantRow key={i} name={tenant.short_name}>
-              <div className="rounded-[6px] bg-subtle px-3.5 py-2.5 leading-relaxed">
-                {m.text ? <RichText text={m.text} /> : (
-                  <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
-                )}
-              </div>
-              {m.citations && m.citations.length > 0 && (
-                <div className="mt-2 border-l-2 border-line pl-3">
-                  <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Sources</div>
-                  <ul className="mt-1 space-y-1">
-                    {m.citations.map((c, j) => {
-                      const href = citationHref(c);
-                      return (
-                        <li key={j} title={c.section ?? ""} className="flex items-start gap-1.5 text-[13px] text-ink">
-                          <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-                          <span>
-                            {href ? <a href={href} className="font-semibold text-brand hover:underline">{c.title}</a> : c.title}
-                            {c.effective_date ? <span className="num text-muted"> · Effective {c.effective_date}</span> : null}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-              {m.login && !loggedIn && (
-                <div className="mt-2 rounded-[6px] border border-line border-l-[3px] border-l-brand bg-white p-3.5">
-                  <div className="flex items-center gap-2 font-semibold text-brand">
-                    <LockIcon className="h-4 w-4" /> Secure login required
-                  </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-                    You’ll sign in on the {tenant.short_name} login page. We never ask for your password or OTP in chat.
-                  </p>
-                  <button
-                    onClick={() => signIn("keycloak", { callbackUrl: window.location.pathname })}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast hover:bg-brand/90"
-                  >
-                    <LockIcon className="h-4 w-4" /> Log in securely
-                  </button>
-                </div>
-              )}
-              {m.handoff && (
-                <div className="mt-2 rounded-[6px] border border-line border-l-[3px] border-l-accent bg-white p-3.5">
-                  <div className="flex items-center gap-2 font-semibold">
-                    <HeadsetIcon className="h-4 w-4 text-brand" /> Talk to an agent
-                  </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">A live agent can help with this. (Demo: the handoff is simulated.)</p>
-                  <ul className="num mt-2 space-y-1 text-[13px]">
-                    {support.hotline && (
-                      <li className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 shrink-0 text-brand" />{support.hotline}{support.toll_free ? ` · ${support.toll_free}` : ""}</li>
-                    )}
-                    {support.email && <li className="flex items-center gap-2"><MailIcon className="h-4 w-4 shrink-0 text-brand" />{support.email}</li>}
-                  </ul>
-                </div>
-              )}
-            </AssistantRow>
+            <MessageScroller.Item key={i} messageId={`m${i}`}>
+            <article aria-label={`${tenant.short_name} Assistant`} className={i >= last - 1 ? "msg-in" : undefined}>
+              <MessageRow align="start">
+                <MessageContent className="gap-3">
+                  {(m.text || m.streaming) && (
+                    <Bubble variant="ghost" className="w-full">
+                      <BubbleContent className="w-full text-[15px] text-foreground">
+                        {m.text ? <RichText text={m.text} /> : (
+                          <span className="typing inline-flex gap-0.5 text-lg leading-none text-muted-foreground" aria-label="Typing"><span>•</span><span>•</span><span>•</span></span>
+                        )}
+                      </BubbleContent>
+                    </Bubble>
+                  )}
+                  {m.citations && m.citations.length > 0 && <SourceLine citations={m.citations} />}
+                  {m.failed && (
+                    <Alert>
+                      <CircleAlert aria-hidden />
+                      <AlertTitle className="font-semibold">{FAILED}</AlertTitle>
+                      <AlertDescription className="flex flex-col items-start gap-2 [&_p:not(:last-child)]:mb-0">
+                        <p>Please try again, or talk to an agent below.</p>
+                        {i === last && (
+                          <Button variant="outline" size="lg" className="bg-white text-foreground" onClick={() => retry(m.failed!)} disabled={busy}>
+                            <RotateCcw data-icon="inline-start" aria-hidden /> Retry
+                          </Button>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  {m.login && !loggedIn && (
+                    <Alert role="note" className="border-primary/40">
+                      <Lock aria-hidden className="text-primary" />
+                      <AlertTitle className="font-semibold text-primary">Secure login required</AlertTitle>
+                      <AlertDescription className="flex flex-col gap-3 [&_p:not(:last-child)]:mb-0">
+                        <p>You’ll sign in on the {tenant.short_name} login page. We never ask for your password or OTP in chat.</p>
+                        <Button size="lg" className="w-full" onClick={() => signIn("keycloak", { callbackUrl: window.location.pathname })}>
+                          <Lock data-icon="inline-start" aria-hidden /> Log in securely
+                        </Button>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  {m.handoff && (
+                    <Alert role="note">
+                      <Headset aria-hidden className="text-primary" />
+                      <AlertTitle className="font-semibold">Talk to an agent</AlertTitle>
+                      <AlertDescription className="flex flex-col items-start gap-3 [&_p:not(:last-child)]:mb-0">
+                        <p>
+                          A live agent can help with this. (Demo: the handoff is simulated.)
+                          {support.toll_free ? <> Toll-free <span className="num whitespace-nowrap">{support.toll_free}</span>.</> : null}
+                          {support.email ? <> Email {support.email}.</> : null}
+                        </p>
+                        {support.hotline && (
+                          <Button variant="outline" size="lg" className="bg-white text-foreground no-underline! [&_*]:no-underline!" render={<a href={`tel:${support.hotline.replace(/[^\d+]/g, "")}`} />}>
+                            <Phone data-icon="inline-start" aria-hidden /> Call <span className="num">{support.hotline}</span>
+                          </Button>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </MessageContent>
+              </MessageRow>
+            </article>
+            </MessageScroller.Item>
           ),
         )}
-      </div>
+      </MessageScroller.Content>
+      </MessageScroller.Viewport>
+      <MessageScroller.Button behavior="smooth" render={<Button variant="outline" size="sm" />} className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white inert:hidden">
+        <ArrowDown data-icon="inline-start" aria-hidden /> Latest message
+      </MessageScroller.Button>
+      </MessageScroller.Root>
+      </MessageScroller.Provider>
 
       {/* Input */}
-      <form onSubmit={submit} className="border-t border-line bg-white px-3 pb-2 pt-3">
-        <div className="flex items-stretch gap-2">
-          <label htmlFor="chat-input" className="sr-only">Your question</label>
-          <input
+      <form onSubmit={submit} className="border-t border-border bg-white px-3 pb-2 pt-3">
+        <label htmlFor="chat-input" className="sr-only">Your question</label>
+        {/* The disabled Send button mustn't grey out the whole field (InputGroup's has-disabled). */}
+        <InputGroup className="h-11 rounded-[4px] bg-white has-disabled:bg-white has-disabled:opacity-100">
+          <InputGroupInput
+            ref={inputRef}
             id="chat-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={2000}
             placeholder="Type your question… / Itanong dito…"
-            className="min-w-0 flex-1 rounded-[4px] border border-line bg-white px-3 py-2.5 text-[15px] outline-none placeholder:text-ink/40 focus:border-brand focus:ring-1 focus:ring-brand"
+            className="text-[15px] placeholder:text-muted-foreground"
           />
-          <button
-            disabled={busy || !input.trim()}
-            aria-label="Send"
-            className="grid w-11 shrink-0 place-items-center rounded-[4px] bg-brand text-brand-contrast hover:bg-brand/90 disabled:opacity-35"
-          >
-            <SendIcon className="h-4 w-4" />
-          </button>
-        </div>
-        <p className="mt-2 text-center text-[11px] leading-snug text-muted">{tenant.disclaimer}</p>
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton type="submit" variant="default" size="icon-sm" disabled={busy || !input.trim()} aria-label="Send" className="size-9 rounded-[4px]">
+              <SendHorizontal aria-hidden />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+        <p className="mt-2 text-center text-[13px] leading-snug text-muted-foreground">{tenant.disclaimer}</p>
       </form>
-    </div>
+      </>
   );
-}
 
-function AssistantRow({ name, children }: { name: string; children: React.ReactNode }) {
+  if (dock) {
+    return createPortal(
+      <aside
+        aria-label={`${tenant.short_name} Virtual Assistant`}
+        className="flex h-[36rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-white xl:h-[calc(100dvh-2rem)]"
+      >
+        {panel}
+      </aside>,
+      dock,
+    );
+  }
+
   return (
-    <div className="max-w-[94%]">
-      <div className="mb-1 text-[12px] font-semibold text-muted">{name} Assistant</div>
-      <div className="min-w-0">{children}</div>
-    </div>
+    <Sheet open={state.open} onOpenChange={setOpen}>
+      {launcherSpacer}
+      {/* xl and up: a tab on the right edge, outside the 72rem content column. */}
+      <SheetTrigger
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-center justify-center gap-2 bg-primary pb-[env(safe-area-inset-bottom)] font-semibold text-primary-foreground hover:bg-primary/90 xl:inset-x-auto xl:bottom-auto xl:right-0 xl:top-1/2 xl:h-auto xl:-translate-y-1/2 xl:flex-col xl:rounded-l-[var(--radius-panel)] xl:px-2.5 xl:py-4"
+      >
+        <MessageSquare aria-hidden className="size-5" />
+        <span className="xl:rotate-180 xl:[writing-mode:vertical-rl]">{tenant.assistant_label}</span>
+      </SheetTrigger>
+
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
+        className="overflow-hidden border-border bg-white shadow-none"
+      >
+      {panel}
+      </SheetContent>
+    </Sheet>
   );
 }

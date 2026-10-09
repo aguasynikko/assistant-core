@@ -16,12 +16,22 @@ const body = localFont({
   display: "swap",
 });
 
+// Urbanist (SIL OFL, app/fonts/OFL-urbanist.txt) for headings; one variable file covers every weight.
+const heading = localFont({
+  src: "./fonts/urbanist-latin-wght-normal.woff2",
+  weight: "100 900",
+  variable: "--font-display",
+  display: "swap",
+});
+
 // Branding is fetched from the backend per request (not at build time).
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getTenant();
-  return { title: tenant.name, description: `${tenant.name} — virtual assistant demo`, icons: { icon: "/logo" } };
+  return { title: { default: tenant.name, template: `%s · ${tenant.name}` }, description: tenant.hero?.text ?? tenant.name, icons: { icon: "/logo" },
+    // A fictional bank: keep the demo site out of search results.
+    robots: { index: false, follow: false } };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -34,8 +44,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "--brand-text": colors.text,
   } as React.CSSProperties;
   return (
-    <html lang="en" className={body.variable}>
-      <body style={style} className="min-h-screen">
+    <html lang="en" className={`${body.variable} ${heading.variable}`} style={style}>
+      <body className="min-h-screen">
         <Providers>{children}</Providers>
       </body>
     </html>

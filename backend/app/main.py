@@ -1,4 +1,4 @@
-"""FastAPI app: GET /health, GET /tenant, GET /tenant/logo, GET /content..., POST /chat (SSE)."""
+"""FastAPI app: GET /health, GET /tenant, GET /tenant/logo, GET /tenant/mark, GET /content..., POST /chat (SSE)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import asyncio
 import json
 import logging
 import time
-from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -30,7 +29,7 @@ from app.language import detect_language
 from app.llm import LLM
 from app.retrieval import Retriever
 from app.retrieval.ml_client import MLClient
-from app.tenants import load_tenant
+from app.tenants import brand_asset, load_tenant
 from app.tools.account_tools import AccountTools
 from app.tracing import Tracer
 
@@ -124,10 +123,19 @@ def tenant(request: Request) -> dict:
 
 @app.get("/tenant/logo")
 def tenant_logo(request: Request) -> FileResponse:
+    return _brand_file(request, request.app.state.tenant.logo)
+
+
+@app.get("/tenant/mark")
+def tenant_mark(request: Request) -> FileResponse:
+    """The hero watermark: the tenant's mark.svg if it has one, else its logo."""
+    return _brand_file(request, "mark.svg")
+
+
+def _brand_file(request: Request, name: str) -> FileResponse:
     s, t = request.app.state.settings, request.app.state.tenant
-    base = (Path(s.tenants_dir) / t.tenant_id).resolve()
-    path = (base / t.logo).resolve()
-    if base not in path.parents or not path.is_file():   # the logo must live inside the tenant folder
+    path = brand_asset(s.tenants_dir, t, name, t.logo)
+    if not path.is_file():   # the logo must live inside the tenant folder
         raise HTTPException(404, "No logo")
     return FileResponse(path, headers={"Cache-Control": "public, max-age=3600"})
 

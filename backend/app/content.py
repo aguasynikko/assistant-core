@@ -43,9 +43,13 @@ class DocInfo:
     language: str
     effective_date: date | None
     is_pdf: bool
+    # Optional {label, value} from docs.yaml; the value is quoted word for word from the document.
+    key_figure: dict | None = None
+    # Optional: the account-service loan type (loans.type) this product document explains.
+    loan_type: str | None = None
 
     def public(self) -> dict:
-        return {"slug": self.slug, "file": self.file, "title": self.title, "doc_type": self.doc_type,
+        return {"key_figure": self.key_figure, "loan_type": self.loan_type, "slug": self.slug, "file": self.file, "title": self.title, "doc_type": self.doc_type,
                 "product": self.product, "language": self.language, "is_pdf": self.is_pdf,
                 "effective_date": self.effective_date.isoformat() if self.effective_date else None}
 
@@ -250,7 +254,10 @@ class ContentCatalog:
                 slug=Path(file).stem, file=file, title=m.get("title") or Path(file).stem,
                 doc_type=m.get("doc_type"), product=m.get("product"), language=m.get("language", "en"),
                 effective_date=eff if isinstance(eff, date) else (date.fromisoformat(eff) if eff else None),
-                is_pdf=path.suffix.lower() == ".pdf")
+                is_pdf=path.suffix.lower() == ".pdf",
+                key_figure={"label": str(m["key_figure"]["label"]), "value": str(m["key_figure"]["value"])}
+                if m.get("key_figure") else None,
+                loan_type=m.get("loan_type"))
 
     def list(self) -> list[dict]:
         return [d.public() | {"headings": [b["text"] for b in self.blocks(d.slug) if b["type"] == "heading"]}

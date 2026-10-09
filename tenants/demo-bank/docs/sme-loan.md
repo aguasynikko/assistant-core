@@ -2,11 +2,11 @@
 
 Effective date: August 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Overview
 
-The Demo Bank SME Business Loan helps small and medium enterprises fund working capital, inventory, equipment and business expansion. It is available to sole proprietorships, partnerships and corporations.
+The Palayan Bank SME Business Loan helps small and medium enterprises fund working capital, inventory, equipment and business expansion. It is available to sole proprietorships, partnerships and corporations.
 
 ## Loan types
 
@@ -23,15 +23,15 @@ The Demo Bank SME Business Loan helps small and medium enterprises fund working 
 
 ## Collateral
 
-- Loans up to **PHP 1,000,000** may be granted without collateral if the business has kept a Demo Bank deposit account for at least 1 year.
-- Loans above **PHP 1,000,000** require collateral: a real estate mortgage, or a hold-out on a Demo Bank deposit.
+- Loans up to **PHP 1,000,000** may be granted without collateral if the business has kept a Palayan Bank deposit account for at least 1 year.
+- Loans above **PHP 1,000,000** require collateral: a real estate mortgage, or a hold-out on a Palayan Bank deposit.
 
 ## Eligibility
 
 - Business registered in the Philippines and **at least 60% Filipino-owned**
 - In operation for at least **3 years**, with at least **2 years of profitable operations**
 - The owner (or principal officer, for corporations) is 25 to 65 years old
-- No adverse credit record with Demo Bank or other banks
+- No adverse credit record with Palayan Bank or other banks
 
 ## Requirements
 
@@ -47,8 +47,8 @@ The Demo Bank SME Business Loan helps small and medium enterprises fund working 
 
 ## How to apply
 
-1. Meet a Demo Bank Business Relationship Officer at any branch, or apply through the business section of the website.
+1. Meet a Palayan Bank Business Relationship Officer at any branch, or apply through the business section of the website.
 2. Submit the requirements. A credit investigator will visit the business.
 3. If there is real estate collateral, it will be appraised.
 4. Approval takes **15 to 20 banking days** from receipt of complete requirements.
-5. Sign the loan documents; the loan is released to the business's Demo Bank account.
+5. Sign the loan documents; the loan is released to the business's Palayan Bank account.

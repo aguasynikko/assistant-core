@@ -13,9 +13,9 @@ def y(v): return B - v / YMAX * (B - T)
 yr = lambda pm, n: pm * n * 365
 o = []
 o.append(f'<rect width="{W}" height="{H}" fill="#fcfcfb"/>')
-o.append(f'<text x="0" y="40" class="title">On-prem beats premium cloud AI above about 10,000–26,000 messages a day</text>')
-o.append(f'<text x="0" y="76" class="sub">Yearly AI cost in USD by daily messages (hybrid setup; the cloud setup adds about USD 6k–22k a year of infrastructure).</text>')
-o.append(f'<text x="0" y="104" class="sub">On-prem band = hardware over 5 years + running costs, before MTC fees. October 2026 list prices.</text>')
+o.append('<text x="0" y="40" class="title">On-prem beats premium cloud AI above about 10,000–26,000 messages a day</text>')
+o.append('<text x="0" y="76" class="sub">Yearly AI cost in USD by daily messages (hybrid setup; the cloud setup adds about USD 6k–22k a year of infrastructure).</text>')
+o.append('<text x="0" y="104" class="sub">On-prem band = hardware over 5 years + running costs, before MTC fees. October 2026 list prices.</text>')
 for v in range(0, YMAX + 1, 100_000):
     o.append(f'<line x1="{L}" x2="{R}" y1="{y(v)}" y2="{y(v)}" stroke="#e4e3df" stroke-width="1.5"/>')
     o.append(f'<text x="{L-12}" y="{y(v)+8}" class="ax" text-anchor="end">{"0" if v == 0 else f"{v//1000}k"}</text>')

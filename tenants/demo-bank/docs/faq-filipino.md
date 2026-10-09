@@ -2,11 +2,11 @@
 
 Petsa ng pagkakabisa (Effective date): July 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
 ## Paano magbukas ng Regular Savings Account?
 
-Pumunta sa kahit anong sangay ng Demo Bank dala ang isang (1) valid primary ID, o magbukas sa Demo Bank mobile app gamit ang PhilSys ID o passport at selfie. Ang minimum na initial deposit ay **PHP 2,000**.
+Pumunta sa kahit anong sangay ng Palayan Bank dala ang isang (1) valid primary ID, o magbukas sa Palayan Bank mobile app gamit ang PhilSys ID o passport at selfie. Ang minimum na initial deposit ay **PHP 2,000**.
 
 ## Magkano ang maintaining balance ng Regular Savings?
 

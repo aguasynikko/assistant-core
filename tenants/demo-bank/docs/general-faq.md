@@ -2,13 +2,13 @@
 
 Effective date: July 1, 2026
 
-> Sample content — not an official policy. Demo Bank is a fictional bank.
+> Sample content — not an official policy. Palayan Bank is a fictional bank.
 
-## About Demo Bank
+## About Palayan Bank
 
-### What products does Demo Bank offer?
+### What products does Palayan Bank offer?
 
-Demo Bank offers peso **deposit accounts** (Regular Savings, Plus Savings, Checking Account and Time Deposit) and **loans** (Housing Loan, Salary Loan, Auto Loan, SME Business Loan, AgriGrow Production Loan and Public Servant Salary Loan). See the *Products and Services Guide* for the products for personal customers, businesses, farmers and fisherfolk, and government employees.
+Palayan Bank offers peso **deposit accounts** (Regular Savings, Plus Savings, Checking Account and Time Deposit) and **loans** (Housing Loan, Salary Loan, Auto Loan, SME Business Loan, AgriGrow Production Loan and Public Servant Salary Loan). See the *Products and Services Guide* for the products for personal customers, businesses, farmers and fisherfolk, and government employees.
 
 ### Are my deposits insured?
 
@@ -18,7 +18,7 @@ Yes. Deposits are insured by the Philippine Deposit Insurance Corporation (PDIC)
 
 ### Can I open an account online?
 
-Yes, for the **Regular Savings Account**, through the Demo Bank mobile app. You need a PhilSys ID or passport and a live selfie. Plus Savings and Checking accounts must be opened at a branch. Existing depositors can also open a Time Deposit in the app.
+Yes, for the **Regular Savings Account**, through the Palayan Bank mobile app. You need a PhilSys ID or passport and a live selfie. Plus Savings and Checking accounts must be opened at a branch. Existing depositors can also open a Time Deposit in the app.
 
 ### Can I open a joint account?
 
@@ -40,7 +40,7 @@ Visit your branch of account with a valid ID and your ATM card and unused checks
 
 ### How do I enroll in online banking and the mobile app?
 
-Download the Demo Bank app, tap **Enroll**, and enter your account number and the ATM card details. You will receive a one-time password (OTP) on your registered mobile number to finish enrollment.
+Download the Palayan Bank app, tap **Enroll**, and enter your account number and the ATM card details. You will receive a one-time password (OTP) on your registered mobile number to finish enrollment.
 
 ### I forgot my online banking password. What should I do?
 
@@ -53,13 +53,13 @@ Tap **Forgot password** on the app login screen and follow the steps. You will v
 
 ### How do I check my balance?
 
-Log in to the mobile app or online banking, use any Demo Bank ATM, or ask the Demo Bank virtual assistant — it will ask you to log in securely before showing your balance.
+Log in to the mobile app or online banking, use any Palayan Bank ATM, or ask the Palayan Bank virtual assistant — it will ask you to log in securely before showing your balance.
 
 ## Security
 
-### Will Demo Bank ask for my password or OTP?
+### Will Palayan Bank ask for my password or OTP?
 
-**No.** Demo Bank will never ask for your password, PIN or OTP through calls, text messages, email, social media or chat. Do not share them with anyone. If someone asks, report it to the hotline at (02) 8888-0000.
+**No.** Palayan Bank will never ask for your password, PIN or OTP through calls, text messages, email, social media or chat. Do not share them with anyone. If someone asks, report it to the hotline at (02) 8888-0000.
 
 ### I think my account was accessed without my permission. What should I do?
 

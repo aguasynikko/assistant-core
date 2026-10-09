@@ -1,6 +1,8 @@
 # Metadata for tenants/demo-bank/docs/*, read by ingestion (FilesSource).
 # Keys match the documents table (CLAUDE.md Section 7.1). Every file in docs/ must be listed here.
 # doc_type: policy | product | faq | fee_schedule | general
+# Website only (not in the documents table): key_figure (shown next to a product), loan_type
+# (the accounts loans.type this product explains: online banking names the loan and links here).
 
 documents:
   regular-savings.md:
@@ -8,21 +10,25 @@ documents:
     doc_type: product
     product: savings
     effective_date: 2026-07-01
+    key_figure: {label: "Minimum initial deposit", value: "PHP 2,000"}
   high-yield-savings.md:
     title: Plus Savings Account (High-Yield Savings)
     doc_type: product
     product: savings
     effective_date: 2026-07-01
+    key_figure: {label: "Interest rate, up to", value: "1.25%"}
   checking-account.md:
     title: Checking Account
     doc_type: product
     product: checking
     effective_date: 2026-07-01
+    key_figure: {label: "Minimum initial deposit", value: "PHP 10,000"}
   time-deposit.md:
     title: Time Deposit
     doc_type: product
     product: time_deposit
     effective_date: 2026-07-01
+    key_figure: {label: "Minimum placement", value: "PHP 50,000"}
   account-opening-requirements.md:
     title: Account Opening Requirements (Individual)
     doc_type: policy
@@ -42,22 +48,30 @@ documents:
     title: Housing Loan
     doc_type: product
     product: housing_loan
+    loan_type: housing
     effective_date: 2026-08-01
+    key_figure: {label: "Loan amount", value: "PHP 500,000 to PHP 20,000,000"}
   salary-loan.md:
     title: Salary Loan
     doc_type: product
     product: salary_loan
+    loan_type: salary
     effective_date: 2026-08-01
+    key_figure: {label: "Add-on interest rate", value: "1.25% per month"}
   auto-loan.md:
     title: Auto Loan
     doc_type: product
     product: auto_loan
+    loan_type: auto
     effective_date: 2026-08-01
+    key_figure: {label: "Financing, brand-new car", value: "80% of the vehicle price"}
   sme-loan.md:
     title: SME Business Loan
     doc_type: product
     product: sme_loan
+    loan_type: sme
     effective_date: 2026-08-01
+    key_figure: {label: "Loan amount", value: "PHP 300,000 to PHP 10,000,000"}
   fee-schedule.pdf:
     title: Schedule of Fees and Charges
     doc_type: fee_schedule
@@ -94,11 +108,13 @@ documents:
     doc_type: product
     product: agri_loan
     effective_date: 2026-09-01
+    key_figure: {label: "Interest rate", value: "6.5% per year"}
   public-servant-salary-loan.md:
     title: Public Servant Salary Loan
     doc_type: product
     product: salary_loan
     effective_date: 2026-09-01
+    key_figure: {label: "Add-on interest rate", value: "0.95% per month"}
   account-security-faq.md:
     title: Account Security and Scam Prevention FAQ
     doc_type: faq

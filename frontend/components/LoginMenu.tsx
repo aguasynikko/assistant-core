@@ -1,87 +1,84 @@
 "use client";
 
 import { signIn, useSession } from "next-auth/react";
-import { useEffect, useRef, useState } from "react";
 import { logout } from "./AuthBar";
-import { CardIcon, ChevronDownIcon, ChevronRightIcon, InfoIcon, LockIcon } from "./Icons";
+import { ChevronDown, ChevronRight, CreditCard, Info, Lock } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { LoginChannel } from "@/lib/tenant";
 
+// Formal look over shadcn's defaults: square-ish rows, dividers, a visible keyboard highlight.
+const item = "gap-3 rounded-none px-4 py-3 text-sm data-highlighted:bg-muted data-highlighted:shadow-[inset_3px_0_0_var(--brand-primary)]";
+
 // Login button with a choice of online-banking channels (a common bank-site pattern), from the
-// tenant config. Available channels sign in with Keycloak; the others are shown greyed out.
+// tenant config. Available channels sign in with Keycloak; the others are listed as unavailable.
 export default function LoginMenu({ channels, note }: { channels: LoginChannel[]; note: string }) {
   const { data, status } = useSession();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const close = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
-
-  if (status === "loading") return <span className="h-9 w-28 rounded-[4px] bg-subtle" />;
+  if (status === "loading") return <span className="h-9 w-28 rounded-[4px] bg-muted" />;
   const loggedIn = Boolean(data?.loggedIn);
 
   return (
-    <div ref={box} className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold sm:px-4 ${
-          loggedIn ? "border border-brand/40 bg-white text-brand hover:bg-subtle" : "bg-brand text-brand-contrast hover:bg-brand/90"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={`group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold sm:px-4 ${
+          loggedIn ? "border border-primary/40 bg-white text-primary hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"
         }`}
       >
-        <LockIcon className="h-4 w-4" />
+        <Lock className="h-4 w-4" />
         <span className="max-w-[7rem] truncate">{loggedIn ? data?.user?.name : "Log in"}</span>
-        <ChevronDownIcon className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
-      </button>
+        <ChevronDown className="h-4 w-4 group-data-popup-open:rotate-180" />
+      </DropdownMenuTrigger>
 
-      {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-line bg-white text-sm shadow-lg shadow-black/10">
-          {loggedIn ? (
-            <div className="divide-y divide-line">
-              <a role="menuitem" href="/dashboard" className="flex items-center gap-3 px-4 py-3 hover:bg-subtle">
-                <CardIcon className="h-5 w-5 shrink-0 text-brand" />
-                <span><span className="block font-semibold">My accounts</span><span className="text-xs text-muted">Balances, transactions, loans</span></span>
-              </a>
-              <button role="menuitem" onClick={logout} className="w-full px-4 py-3 text-left font-semibold text-negative hover:bg-subtle">Log out</button>
-            </div>
-          ) : (
-            <>
-              <div className="border-b border-line px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted">Log in to</div>
-              <div className="divide-y divide-line">
-                {channels.map((ch) =>
-                  ch.available === false ? (
-                    <div key={ch.title} aria-disabled="true" className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-3 text-ink/45">
-                      <CardIcon className="h-5 w-5 shrink-0" />
-                      <span><span className="block font-semibold">{ch.title}</span><span className="text-xs">{ch.text}</span></span>
-                    </div>
-                  ) : (
-                    <button
-                      role="menuitem"
-                      key={ch.title}
-                      onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-subtle"
-                    >
-                      <LockIcon className="h-5 w-5 shrink-0 text-brand" />
-                      <span className="min-w-0 flex-1"><span className="block font-semibold text-brand">{ch.title}</span><span className="text-xs text-muted">{ch.text}</span></span>
-                      <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
-                    </button>
-                  ),
-                )}
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-[min(19rem,calc(100vw-2rem))] rounded-[var(--radius-panel)] border border-border bg-white p-0 shadow-none ring-0 duration-150"
+      >
+        {loggedIn ? (
+          <div className="divide-y divide-border">
+            <DropdownMenuItem className={item} render={<a href="/dashboard" />}>
+              <CreditCard className="h-5 w-5 shrink-0 text-primary" />
+              <span><span className="block font-semibold">My accounts</span><span className="text-[13px] text-muted-foreground">Balances, transactions, loans</span></span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={`${item} font-semibold text-negative`} onClick={logout}>Log out</DropdownMenuItem>
+          </div>
+        ) : (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">Log in to</DropdownMenuLabel>
+              <div className="divide-y divide-border">
+                {channels.map((ch) => (
+                  <DropdownMenuItem
+                    key={ch.title}
+                    disabled={ch.available === false}
+                    onClick={() => signIn("keycloak", { callbackUrl: "/dashboard" })}
+                    className={`${item} data-disabled:opacity-100 data-disabled:text-muted-foreground`}
+                  >
+                    {ch.available === false ? <CreditCard className="h-5 w-5 shrink-0" /> : <Lock className="h-5 w-5 shrink-0 text-primary" />}
+                    <span className="min-w-0 flex-1">
+                      <span className={`block font-semibold ${ch.available === false ? "" : "text-primary"}`}>{ch.title}</span>
+                      <span className="text-[13px] text-muted-foreground">{ch.text}</span>
+                    </span>
+                    {ch.available !== false && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                  </DropdownMenuItem>
+                ))}
               </div>
-              {note && (
-                <p className="flex gap-2 border-t border-line bg-subtle px-4 py-3 text-xs leading-snug text-muted">
-                  <InfoIcon className="mt-px h-4 w-4 shrink-0" />{note}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </div>
+            </DropdownMenuGroup>
+            {note && (
+              <p className="flex gap-2 border-t border-border bg-muted px-4 py-3 text-[13px] leading-snug text-muted-foreground">
+                <Info className="mt-px h-4 w-4 shrink-0" />{note}
+              </p>
+            )}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
