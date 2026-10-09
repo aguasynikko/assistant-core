@@ -141,7 +141,8 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const alertCls = "px-4 py-3 border-negative/40 bg-white *:[svg]:text-negative";
 
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)]">
+      {/* About 65% for the banking canvas, about 35% for the In-app assistant as a full-height wing. */}
       <div className="flex min-w-0 flex-col gap-6">
         {/* Welcome */}
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">

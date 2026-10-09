@@ -78,7 +78,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
           </section>
         )}
 
-        {/* Stitch V1: contents and the lending contact sit in a sticky left rail; the reading column is the
+        {/* Contents and the lending contact sit in a sticky left rail; the reading column is the
             main part. Below lg the contents fold into a disclosure above the text. */}
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <aside className="hidden lg:block">
