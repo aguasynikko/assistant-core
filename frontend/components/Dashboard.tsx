@@ -3,6 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { CircleAlert, Lock, RefreshCw } from "lucide-react";
+import Hotline from "./Hotline";
 import { ASSISTANT_DOCK_ID } from "./OpenChatButton";
 import { dataForOwner } from "@/lib/owner";
 import type { Tenant } from "@/lib/tenant";
@@ -28,7 +29,7 @@ const amount = (v: string | number) => Number(v).toLocaleString("en-PH", { minim
 const peso = (v: string | number) => `PHP ${amount(v)}`;
 /** Currency code small beside a figure, so the figure leads. */
 const Money = ({ v }: { v: string | number }) => (
-  <span className="num whitespace-nowrap"><span className="me-1.5 text-[max(0.65em,11px)] font-semibold opacity-75">PHP</span>{" "}{amount(v)}</span>
+  <span className="num whitespace-nowrap"><span className="me-1.5 text-[max(0.65em,11px)] font-semibold opacity-90">PHP</span>{" "}{amount(v)}</span>
 );
 
 // Times in the tenant's time zone (from config), independent of the viewer's computer.
@@ -143,12 +144,15 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const next = loans
     .filter((l) => l.next_due_date && l.next_due_amount)
     .sort((a, b) => (a.next_due_date! < b.next_due_date! ? -1 : 1))[0];
-  const lateDate = pastDue.map((l) => l.next_due_date).filter(Boolean).sort()[0];
-  const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
+    const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
   const asOf = accounts[0]?.as_of;
   const support = tenant.support ?? {};
-  const callUs = support.hotline ? `call us at ${support.hotline}${support.hours ? ` (${support.hours})` : ""}` : "visit any branch";
+  const callUs = support.hotline
+    ? <>call us at <Hotline number={support.hotline} className="text-primary" />{support.hours ? ` (${support.hours})` : ""}</>
+    : "visit any branch";
   const th = "h-auto px-4 py-2.5 text-sm font-semibold";
+  const cell = "bg-white px-5 py-5 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-3 max-sm:py-3.5";
+  const figure = "num mt-1 font-heading text-[1.65rem] font-semibold max-sm:mt-0 max-sm:text-xl";
   const loading = !data && !error;
   // Phones: the number and account move under the name, and Available is left out (Current stays).
   const phoneHidden = "hidden sm:table-cell";
@@ -217,30 +221,30 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
           );
         })}
 
-        {/* Summary: gap-px over a border-coloured background draws the dividers */}
+        {/* Summary: gap-px over a border-coloured background draws the dividers. On phones each cell is one
+            row (label left, figure right) so the accounts start on the first screen. */}
         <section aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
-          <div className="bg-white px-5 py-5">
+          <div className={cell}>
             <p className="text-sm text-muted-foreground">Total deposits</p>
-            <p className="num mt-1 font-heading text-[1.65rem] font-semibold text-primary">{data ? <Money v={total} /> : "-"}</p>
+            <p className={figure + " text-primary"}>{data ? <Money v={total} /> : "-"}</p>
           </div>
-          <div className="bg-white px-5 py-5">
+          <div className={cell}>
             <p className="text-sm text-muted-foreground">Loan balance</p>
-            <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
+            <p className={figure}>{data ? <Money v={owed} /> : "-"}</p>
           </div>
-          <div className="bg-white px-5 py-5">
-            {/* A late payment leads with how many loans are late and says when the oldest was due, in ink; its
-                amount is said once, in the past-due Alert above. A current payment shows its amount and date. */}
-            {lateDate ? (
+          <div className={cell}>
+            <p className="text-sm text-muted-foreground">Next payment</p>
+            {/* A late payment shows its date here, in ink, marked "Past due"; its amount is said once, in the
+                past-due Alert above. A payment that is not late shows its amount and date. */}
+            {next?.status === "past_due" ? (
               <>
-                <p className="text-sm text-muted-foreground">{pastDue.length === 1 ? "Past due payment" : "Past due payments"}</p>
-                <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{pastDue.length} {pastDue.length === 1 ? "loan" : "loans"}</p>
-                <p className="num text-[13px] text-muted-foreground">{pastDue.length === 1 ? "Was due" : "Oldest was due"} {dueDate(lateDate)}</p>
+                <p className={figure}>{dueDate(next.next_due_date!)}</p>
+                <p className="num text-[13px] text-muted-foreground max-sm:basis-full"><span className="font-semibold text-foreground">Past due</span><span className="block">Amount in the alert above</span></p>
               </>
             ) : (
               <>
-                <p className="text-sm text-muted-foreground">Next loan payment</p>
-                <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
-                {next && <p className="num text-[13px] text-muted-foreground">Due {dueDate(next.next_due_date!)}</p>}
+                <p className={figure}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
+                {next && <p className="num text-[13px] text-muted-foreground max-sm:basis-full">Due {dueDate(next.next_due_date!)}</p>}
               </>
             )}
           </div>

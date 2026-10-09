@@ -353,6 +353,10 @@ def test_every_key_figure_appears_word_for_word_in_its_document(tenant_id):
     for d in declared:
         assert d.key_figure["label"].strip() and d.key_figure["value"].strip(), d.slug
         assert d.key_figure["value"] in _plain_text(catalog.blocks(d.slug)), (d.slug, d.key_figure)
+    for d in catalog.docs.values():
+        for f in d.key_facts:
+            assert f["label"].strip() and f["value"].strip(), d.slug
+            assert f["value"] in _plain_text(catalog.blocks(d.slug)), (d.slug, f)
 
 
 @pytest.mark.parametrize("tenant_id", TENANTS)

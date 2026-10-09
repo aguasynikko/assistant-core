@@ -116,12 +116,13 @@ test("a past-due loan shows an alert with next steps and a link to the repayment
   await expect(alert).toContainText("PHP 18,500.00");
   await expect(alert).toContainText("Sep 15, 2026");
   await expect(alert).toContainText(/\(02\) 8888-0000|call/i);
-  const link = alert.getByRole("link");
+  const link = alert.getByRole("link", { name: /how to pay/i });
   await expect(link).toHaveAttribute("href", /^\/(products|help)\/auto-loan#repayment/);
-  // The summary doesn't call the late payment the "next" one.
+  // The summary marks the late payment as past due beside its date, and leaves its amount to the alert.
   const summary = page.getByRole("region", { name: "Summary" });
-  await expect(summary).toContainText(/past due payment/i);
-  await expect(summary).not.toContainText(/next loan payment/i);
+  await expect(summary).toContainText("Past due");
+  await expect(summary).toContainText("Sep 15, 2026");
+  await expect(summary).not.toContainText("18,500");
 });
 
 test("no alert when every loan is current", async ({ page }) => {
@@ -152,7 +153,7 @@ test("an expired session asks the customer to log in again", async ({ page }) =>
   await expect(alert.getByRole("button", { name: "Log in again" })).toBeVisible();
 });
 
-test("the summary counts late loans in ink with the due date, and more transactions on request", async ({ page }) => {
+test("the summary marks a late payment past due beside its date, and more transactions on request", async ({ page }) => {
   await loggedIn(page);
   const row = (i: number) => ({ account_id: "a1", number_last4: "6781", posted_at: `2026-09-${String(28 - i).padStart(2, "0")}T02:00:00Z`, description: `Transfer ${i + 1}`, amount: "-100.00" });
   // The first page holds ten rows (so "Show more" is offered); the longer list holds twelve.
@@ -166,14 +167,14 @@ test("the summary counts late loans in ink with the due date, and more transacti
   await txs.getByRole("button", { name: "Show more transactions" }).click();
   await expect(txs.getByRole("row")).toHaveCount(13); // header and twelve rows
 
-  // A late payment is still called what it is, in ink rather than red; the date is said in words.
+  // A late payment is marked past due right beside its date, in ink rather than red; its amount is said once, in the alert.
   const summary = page.getByRole("region", { name: "Summary" });
-  const label = summary.getByText("Past due payment", { exact: true });
+  const label = summary.getByText("Next payment", { exact: true });
   await expect(label).toBeVisible();
   await expect(label).not.toHaveClass(/text-negative/);
-  // The headline is how many loans are late, not a date or the amount (said once, in the alert).
-  await expect(summary.getByText("1 loan", { exact: true })).toBeVisible();
-  await expect(summary.getByText("Was due Sep 15, 2026")).toBeVisible();
+  await expect(summary.getByText("Sep 15, 2026", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Past due", { exact: true })).toBeVisible();
+  await expect(summary.getByText("Amount in the alert above")).toBeVisible();
   await expect(summary).not.toContainText("18,500");
 });
 
@@ -196,4 +197,17 @@ test("phones: the deposit accounts show each balance available to spend under th
   const available = accounts.locator("span", { hasText: /^Available/ }).first();
   await expect(available).toBeVisible();
   await expect(available).toContainText("48,340.75");
+});
+
+test("phones: the first screen shows an account row, and the hotline in the alert is a tap-to-call link", async ({ page }) => {
+  await loggedIn(page);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/dashboard");
+  const row = page.getByRole("region", { name: "Deposit accounts" }).getByText("Regular Savings");
+  await expect(row).toBeVisible();
+  const box = await row.boundingBox();
+  expect(box!.y, "the first account row's name is on the first screen, above the bottom bar").toBeLessThan(740 - 56);
+  const call = page.locator("main").getByRole("alert").filter({ hasText: /past due/i }).getByRole("link", { name: "(02) 8888-0000" });
+  await expect(call).toHaveAttribute("href", "tel:0288880000");
+  expect((await call.boundingBox())!.height, "the number stays on one line").toBeLessThan(30);
 });

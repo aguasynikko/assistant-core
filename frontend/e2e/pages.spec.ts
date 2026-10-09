@@ -457,3 +457,42 @@ test("customer group rows keep a readable text column at 375 px (no clipped word
     expect(box.width, `row ${i + 1} title column`).toBeGreaterThanOrEqual(200);
   }
 });
+
+test("suggested questions fill the input and send nothing; on a document page they are about that document", async ({ page }) => {
+  let chatCalls = 0;
+  await page.route("**/api/chat", (route) => { chatCalls++; return route.abort(); });
+
+  await page.goto("/");
+  await launcher(page).click();
+  let dialog = page.getByRole("dialog");
+  const general = dialog.locator("button:not([lang])", { hasText: "?" }).first();
+  const text = (await general.innerText()).trim();
+  await general.click();
+  await expect(dialog.getByLabel("Your question")).toHaveValue(text);
+
+  await page.goto("/products/housing-loan");
+  await launcher(page).click();
+  dialog = page.getByRole("dialog");
+  const chips = dialog.locator("button", { hasText: "Housing Loan" });
+  expect(await chips.count(), "questions about this document").toBeGreaterThanOrEqual(3);
+  await expect(dialog.getByRole("button", { name: /Regular Savings|lost ATM/i })).toHaveCount(0);
+  const chip = (await chips.nth(1).innerText()).trim();
+  await chips.nth(1).click();
+  await expect(dialog.getByLabel("Your question")).toHaveValue(chip);
+  await page.waitForTimeout(500);
+  expect(chatCalls, "a click on a suggestion starts no model call").toBe(0);
+});
+
+test("the housing loan page leads with the figures people compare", async ({ page }) => {
+  await page.goto("/products/housing-loan");
+  const facts = page.getByRole("region", { name: "Key facts" });
+  for (const v of ["PHP 500,000 to PHP 20,000,000", "6.50%", "25 years", "80%"]) await expect(facts).toContainText(v);
+});
+
+test("phone numbers are tap-to-call links on one line (footer, product page)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/products/housing-loan");
+  const call = page.locator("footer").getByRole("link", { name: "(02) 8888-0000" });
+  await expect(call).toHaveAttribute("href", "tel:0288880000");
+  expect((await call.boundingBox())!.height).toBeLessThan(30);
+});

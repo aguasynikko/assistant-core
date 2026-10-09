@@ -23,8 +23,17 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
   const actions = tenant.product_actions ?? [];
   const facts = [
     doc.key_figure && { term: doc.key_figure.label, detail: doc.key_figure.value, num: true },
+    ...(doc.key_facts ?? []).map((f) => ({ term: f.label, detail: f.value, num: true })),
     forWhom && { term: "For", detail: forWhom, num: false },
   ].filter((f) => !!f);
+
+  // What the Assistant suggests on this page: a summary, then questions drawn from the document's own
+  // headings (a heading that is already a question is used as it is).
+  const skip = /overview|introduction|terms used|sample|about this/i;
+  const pageQuestions = [
+    `Can you summarize the key points of the ${doc.title}?`,
+    ...toc.filter((t) => !skip.test(t.text)).slice(0, 3).map((t) => (t.text.trim().endsWith("?") ? t.text.trim() : `What does the ${doc.title} say about ${t.text.trim().toLowerCase()}?`)),
+  ];
 
   // Related: same product family first, then other products of the same customer group, then documents
   // of the same help-centre group, so every page (short ones too) ends with somewhere to go next.
@@ -71,7 +80,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
               {facts.length > 0 && (
                 <dl className="mt-3 grid gap-x-10 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}>
                   {facts.map((f) => (
-                    <div key={f.term} className="min-w-0">
+                    <div key={f.term} className={f.num ? "min-w-0" : "col-span-full min-w-0"}>
                       <dt className="text-[13px] text-muted-foreground">{f.term}</dt>
                       <dd className={f.num ? "num font-heading text-2xl font-semibold text-primary" : "text-[15px] text-foreground"}>{f.detail}</dd>
                     </div>
@@ -122,7 +131,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
             </div>
           </aside>
 
-          <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8">
+          <article className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-white px-4 py-5 sm:p-8 lg:min-w-[min(100%,36rem)] lg:justify-self-start">
             {toc.length >= 3 && (
               <details className="mb-6 rounded-[4px] border border-border p-4 text-sm lg:hidden">
                 <summary className="cursor-pointer font-semibold">On this page</summary>
@@ -156,7 +165,7 @@ export default async function DocPage({ slug, area }: { slug: string; area: "pro
         )}
       </main>
       <SiteFooter tenant={tenant} />
-      <ChatWidget tenant={tenant} />
+      <ChatWidget tenant={tenant} pageSuggestions={pageQuestions} />
     </div>
   );
 }

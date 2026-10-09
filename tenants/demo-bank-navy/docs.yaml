@@ -1,7 +1,8 @@
 # Metadata for tenants/demo-bank/docs/*, read by ingestion (FilesSource).
 # Keys match the documents table (CLAUDE.md Section 7.1). Every file in docs/ must be listed here.
 # doc_type: policy | product | faq | fee_schedule | general
-# Website only (not in the documents table): key_figure (shown next to a product), loan_type
+# Website only (not in the documents table): key_figure (shown next to a product), key_facts (more figures
+# for the product page, each quoted word for word from the document), loan_type
 # (the accounts loans.type this product explains: online banking names the loan and links here).
 
 documents:
@@ -51,6 +52,10 @@ documents:
     loan_type: housing
     effective_date: 2026-08-01
     key_figure: {label: "Loan amount", value: "PHP 500,000 to PHP 20,000,000"}
+    key_facts:
+      - {label: "Interest rate per year, 1-year fixing", value: "6.50%"}
+      - {label: "Longest term, house and lot", value: "25 years"}
+      - {label: "Financing, house and lot, up to", value: "80%"}
   salary-loan.md:
     title: Salary Loan
     doc_type: product

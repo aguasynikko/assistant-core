@@ -131,8 +131,10 @@ function SourceLine({ citations }: { citations: Citation[] }) {
   );
 }
 
-export default function ChatWidget({ tenant, inApp = false, docked = false }: {
+export default function ChatWidget({ tenant, inApp = false, docked = false, pageSuggestions }: {
   tenant: Tenant;
+  /** Questions about the page the customer is reading (a document); they replace the general suggestions. */
+  pageSuggestions?: string[];
   inApp?: boolean; // embedded in online banking, where the customer is normally logged in
   /** Online banking: once logged in, show the thread in the page's dock (ASSISTANT_DOCK_ID), not a sheet. */
   docked?: boolean;
@@ -316,9 +318,11 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
   // Greeting and suggested questions in both languages, from the tenant config.
   const appMode = loggedIn || inApp;
   const greeting = appMode ? [tenant.app_greeting_en, tenant.app_greeting_fil] : [tenant.greeting_en, tenant.greeting_fil];
-  const suggestions = appMode
-    ? [tenant.app_suggestions_en, tenant.app_suggestions_fil]
-    : [tenant.suggestions_en, tenant.suggestions_fil];
+  const suggestions = pageSuggestions?.length
+    ? [pageSuggestions]
+    : appMode
+      ? [tenant.app_suggestions_en, tenant.app_suggestions_fil]
+      : [tenant.suggestions_en, tenant.suggestions_fil];
 
   const iconButton = "grid size-11 place-items-center rounded-[4px] text-primary-foreground/85 hover:bg-primary-foreground/10 hover:text-primary-foreground sm:size-9";
   const last = state.messages.length - 1;
@@ -390,7 +394,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false }: {
             </div>
             <div className="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
               {suggestions.flatMap((list, l) => list.map((q) => (
-                <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => void send(q, state.sessionId)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
+                <button key={q} lang={l === 1 ? "fil" : undefined} onClick={() => { setInput(q); inputRef.current?.focus(); }} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm text-primary hover:bg-muted">
                   <span>{q}</span>
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </button>
