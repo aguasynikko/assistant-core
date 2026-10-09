@@ -132,8 +132,8 @@ details[open] > :not(summary) { animation: drop-in 180ms var(--ease-out); }
    primary-coloured band. Decoration only: the real logo sits in the header. */
 .hero-mark {
   background: color-mix(in oklab, var(--brand-primary) 92%, white);
-  -webkit-mask: url(/logo) left center / auto 100% no-repeat;
-  mask: url(/logo) left center / auto 100% no-repeat;
+  -webkit-mask: url(/mark) left center / auto 100% no-repeat;
+  mask: url(/mark) left center / auto 100% no-repeat;
 }
 
 /* Tactile feedback: buttons sink 1px when pressed; arrows nudge when their row or tile is hovered.

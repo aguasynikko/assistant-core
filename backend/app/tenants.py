@@ -81,3 +81,12 @@ class Tenant(BaseModel):
 def load_tenant(tenants_dir: str, tenant_id: str) -> Tenant:
     path = Path(tenants_dir) / tenant_id / "config.yaml"
     return Tenant(**yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def brand_asset(tenants_dir: str, tenant: Tenant, name: str, fallback: str) -> Path:
+    """A file in the tenant's folder, or `fallback` when `name` is missing or outside the folder."""
+    base = (Path(tenants_dir) / tenant.tenant_id).resolve()
+    path = (base / name).resolve()
+    if base not in path.parents or not path.is_file():
+        path = (base / fallback).resolve()
+    return path
