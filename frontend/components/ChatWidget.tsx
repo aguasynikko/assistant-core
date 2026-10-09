@@ -131,17 +131,17 @@ function SourceLine({ citations }: { citations: Citation[] }) {
   );
 }
 
-/** True from xl (80rem) up: there the assistant sits beside the page (or docked in it) instead of covering it. */
-function useWide() {
-  const [wide, setWide] = useState(false);
+/** Whether a media query matches (false until the browser has been asked). */
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 80rem)");
-    const sync = () => setWide(mq.matches);
+    const mq = window.matchMedia(query);
+    const sync = () => setMatches(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, []);
-  return wide;
+  }, [query]);
+  return matches;
 }
 
 export default function ChatWidget({ tenant, inApp = false, docked = false, pageSuggestions }: {
@@ -174,20 +174,14 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   }, []);
   // The page renders the dock only for a logged-in customer, and it is shown from xl up (beside the
   // accounts); until then and below xl this stays a sheet opened from the launcher bar.
-  const wide = useWide();
+  const wide = useMedia("(min-width: 80rem)"); // xl: the dashboard can dock the assistant beside the accounts
+  const floating = useMedia("(min-width: 40rem)"); // sm: a floating chat window; below, a full-screen sheet
   const [collapsed, setCollapsed] = useState(false); // online banking at xl: the docked wing can be hidden
   useEffect(() => {
     const holder = document.getElementById(ASSISTANT_DOCK_ID);
     holder?.setAttribute("data-collapsed", String(Boolean(docked && loggedIn && wide && collapsed)));
     setDock(docked && loggedIn && wide && !collapsed ? holder : null);
   }, [docked, loggedIn, wide, collapsed]);
-  // From xl up the open sheet sits beside the page, not over it: no dimming layer, the page stays usable,
-  // and the page's width shrinks by the sheet's width (html.assistant-open, globals.css).
-  const beside = Boolean(state?.open) && wide && !dock;
-  useEffect(() => {
-    document.documentElement.classList.toggle("assistant-open", beside);
-    return () => document.documentElement.classList.remove("assistant-open");
-  }, [beside]);
   useEffect(() => {
     if (state) sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(state));
   }, [state]);
@@ -294,7 +288,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, [update]);
 
-  // The launcher is a bottom bar (below xl) or a corner pill (xl up); this spacer keeps it off the last
+  // The launcher is a bottom bar (phones) or a corner pill (sm up); this spacer keeps it off the last
   // content. Rendered on the server too, so the page doesn't shift when the widget hydrates.
   const launcherSpacer = <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0" />;
   if (!state || !ownerOk) return launcherSpacer;   // never show a chat that belongs to someone else
@@ -359,7 +353,7 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
         <div className="flex items-center gap-3">
           <MessageSquare aria-hidden className="size-6 shrink-0" />
           <div className="min-w-0 flex-1">
-            <Title className="truncate text-base font-semibold text-primary-foreground">{tenant.short_name} Virtual Assistant</Title>
+            <Title className="text-base font-semibold leading-tight text-primary-foreground">{tenant.short_name} Virtual Assistant</Title>
             <Description className="truncate text-[13px] text-primary-foreground/70">{languageNames(tenant).join(" · ")}</Description>
           </div>
           <button
@@ -367,9 +361,10 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
             onClick={() => (state.messages.length ? setConfirmingNewChat(true) : newChat())}
             title="New chat"
             aria-label="New chat"
-            className={iconButton}
+            className={`${iconButton} sm:w-auto sm:gap-1.5 sm:px-2.5`}
           >
-            <RotateCcw aria-hidden className="size-5" />
+            <RotateCcw aria-hidden className="size-5 sm:size-4" />
+            <span className="max-sm:sr-only text-[13px] font-semibold">New chat</span>
           </button>
           {docked && loggedIn && wide && (
             <button type="button" onClick={() => setCollapsed((c) => !c)} title={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} aria-label={dock ? "Hide the assistant" : "Dock the assistant beside your accounts"} className={iconButton}>
@@ -425,6 +420,9 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
                 </button>
               )))}
             </div>
+            <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+              Select a question to add it to the box, then press Send. <span lang="fil">Pumili ng tanong, saka pindutin ang Send.</span>
+            </p>
           </div>
         )}
         {state.messages.map((m, i) =>
@@ -548,14 +546,14 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
   }
 
   return (
-    <Sheet open={state.open} onOpenChange={setOpen} modal={!wide} disablePointerDismissal={wide}>
+    <Sheet open={state.open} onOpenChange={setOpen} modal={!floating} disablePointerDismissal={floating}>
       {launcherSpacer}
-      {/* Below xl a bar along the bottom; from xl a labelled pill in the bottom-right corner. */}
+      {/* Phones: a bar along the bottom. From sm: a labelled pill in the bottom-right corner. */}
       <SheetTrigger
         render={
           <Button
             size="lg"
-            className="fixed inset-x-0 bottom-0 z-40 h-[calc(3.5rem+env(safe-area-inset-bottom))] w-auto justify-center rounded-none pb-[env(safe-area-inset-bottom)] font-semibold xl:inset-x-auto xl:bottom-6 xl:right-6 xl:h-12 xl:rounded-[var(--radius-panel)] xl:px-5 xl:pb-0 xl:shadow-md xl:ring-2 xl:ring-background focus-visible:ring-4 focus-visible:ring-foreground"
+            className="fixed inset-x-0 bottom-0 z-40 h-[calc(3.5rem+env(safe-area-inset-bottom))] w-auto justify-center rounded-none pb-[env(safe-area-inset-bottom)] font-semibold sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-12 sm:rounded-[var(--radius-panel)] sm:px-5 sm:pb-0 sm:shadow-md sm:ring-2 sm:ring-background focus-visible:ring-4 focus-visible:ring-foreground"
           />
         }
       >
@@ -566,10 +564,10 @@ export default function ChatWidget({ tenant, inApp = false, docked = false, page
       <SheetContent
         side="right"
         showCloseButton={false}
-        overlay={!wide}
+        overlay={!floating}
         finalFocus={() => (openerRef.current?.isConnected ? openerRef.current : true)}
         initialFocus={(type) => (type === "touch" ? true : inputRef.current)}
-        className="overflow-hidden border-border bg-white shadow-none"
+        className="overflow-hidden border-border bg-white shadow-none sm:data-[side=right]:inset-y-auto sm:data-[side=right]:bottom-6 sm:data-[side=right]:right-6 sm:data-[side=right]:h-[min(46rem,calc(100dvh-6rem))] sm:data-[side=right]:w-[24rem] sm:data-[side=right]:max-w-none sm:data-[side=right]:rounded-[var(--radius-panel)] sm:data-[side=right]:border sm:data-[side=right]:shadow-2xl"
       >
       {panel}
       </SheetContent>

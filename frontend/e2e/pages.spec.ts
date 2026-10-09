@@ -22,10 +22,10 @@ const launcher = (page: Page) =>
 
 // ---- Checks the redesign switches on (expected failures until then) ----
 
-test("Assistant: Esc closes it, focus stays inside (below xl), focus returns to the launcher — on in #12", async ({ page }) => {
-  // Below xl the Assistant is a modal sheet: Tab never leaves it. From xl up it sits beside the page
+test("Assistant: Esc closes it, focus stays inside (phones), focus returns to the launcher — on in #12", async ({ page }) => {
+  // On phones the Assistant is a modal sheet: Tab never leaves it. From sm up it floats over the page
   // (not modal, so Tab may reach the page), but Esc and the return of focus still work.
-  for (const [width, trapped] of [[1100, true], [1440, false]] as const) {
+  for (const [width, trapped] of [[375, true], [1440, false]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await launcher(page).click();
@@ -506,17 +506,22 @@ test("phone numbers are tap-to-call links on one line (footer, product page)", a
   expect(height, "on one line").toBeLessThan(55);
 });
 
-test("wide screens: the open Assistant sits beside the page, which stays readable and usable", async ({ page }) => {
-  for (const width of [1280, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
+test("tablets and desktops: the Assistant is a floating chat window in the bottom-right corner, over an untouched page", async ({ page }) => {
+  for (const [width, height] of [[768, 900], [1280, 800], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
     await page.goto("/");
+    const before = (await page.getByTestId("hero").getByRole("heading", { level: 1 }).boundingBox())!;
     await launcher(page).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByLabel("Your question")).toBeVisible();
     await expect(page.locator('[data-slot="sheet-overlay"]'), "no dimming layer").toHaveCount(0);
-    const side = (await dialog.boundingBox())!;
-    const h1 = (await page.getByTestId("hero").getByRole("heading", { level: 1 }).boundingBox())!;
-    expect(h1.x + h1.width, `the page narrows to fit beside the Assistant at ${width}px`).toBeLessThanOrEqual(side.x);
+    const box = (await dialog.boundingBox())!;
+    expect(box.width, "a chat-window width, not a panel").toBeLessThanOrEqual(400);
+    expect(box.x + box.width, "24px from the right edge").toBeGreaterThanOrEqual(width - 32);
+    expect(box.y + box.height, "24px from the bottom edge").toBeGreaterThanOrEqual(height - 32);
+    expect(box.y, "inside the screen").toBeGreaterThanOrEqual(0);
+    const after = (await page.getByTestId("hero").getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(after.width, "the page behind does not move or narrow").toBe(before.width);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "no sideways scroll").toBeLessThanOrEqual(0);
     // Clicking the page does not close it.
@@ -524,16 +529,26 @@ test("wide screens: the open Assistant sits beside the page, which stays readabl
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Close chat" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator("html")).not.toHaveClass(/assistant-open/);
   }
 });
 
-test("below xl the open Assistant still covers the page with a dimming layer", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 800 });
+test("phones: the Assistant is a full-screen sheet with a dimming layer", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/");
   await launcher(page).click();
-  await expect(page.getByRole("dialog").getByLabel("Your question")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Your question")).toBeVisible();
   await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(1);
+  expect((await dialog.boundingBox())!.width).toBeGreaterThanOrEqual(374);
+});
+
+test("the chat explains itself: a visible New chat button and how suggested questions work", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await launcher(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "New chat" })).toContainText("New chat");
+  await expect(dialog).toContainText("then press Send");
 });
 
 test("the Filipino greeting has the same weight as the English one", async ({ page }) => {

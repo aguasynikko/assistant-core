@@ -59,7 +59,7 @@ test("wide screens: the In-app assistant is docked beside the accounts, no launc
   await expect(page.getByRole("button", { name: /virtual assistant/i })).toHaveCount(await page.locator("main").getByRole("button", { name: /virtual assistant/i }).count());
 });
 
-test("narrow screens: the assistant opens from a bottom bar, not below the loans", async ({ page }) => {
+test("narrower screens: the assistant opens from a bottom bar (phones) or a corner pill (tablets), not below the loans", async ({ page }) => {
   await loggedIn(page);
   for (const width of [375, 768]) {
     await page.setViewportSize({ width, height: 740 });
@@ -68,8 +68,9 @@ test("narrow screens: the assistant opens from a bottom bar, not below the loans
     const bar = page.getByRole("button", { name: /virtual assistant/i });
     await expect(bar).toBeVisible();
     const box = await bar.boundingBox();
-    expect(box!.y + box!.height, "the bar sits along the bottom of the screen").toBeGreaterThanOrEqual(740 - 1);
-    expect(box!.width, "and spans the screen").toBeGreaterThanOrEqual(width - 1);
+    expect(box!.y + box!.height, "it sits at the bottom of the screen").toBeGreaterThanOrEqual(740 - 32);
+    if (width === 375) expect(box!.width, "a bar spanning the phone").toBeGreaterThanOrEqual(width - 1);
+    else expect(box!.width, "a pill, not a bar").toBeLessThan(width / 2);
     await bar.click();
     await expect(page.getByRole("dialog").getByLabel("Your question")).toBeVisible();
     await page.keyboard.press("Escape");
