@@ -116,7 +116,7 @@ segments:
       - {title: Checking Account, text: "Pay suppliers, bills and rent by check.", for_whom: "Individuals and sole proprietors who pay by check.", doc: checking-account.md}
       - {title: SME Business Loan, text: "Working capital and expansion financing.", for_whom: "Sole proprietorships, partnerships and corporations.", doc: sme-loan.md}
   - id: agri
-    label: Agri
+    label: Farmers
     title: Banking for farmers and fisherfolk
     audience: farmers, fisherfolk and cooperatives
     blurb: Production loans and equipment financing, payable after harvest, with crop insurance.

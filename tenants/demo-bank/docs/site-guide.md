@@ -26,7 +26,7 @@ Banking for small and growing businesses. Checking accounts and business loans f
 - **Checking Account** - Pay suppliers, bills and rent by check. For: Individuals and sole proprietors who pay by check. Minimum initial deposit: PHP 10,000. Details: *Checking Account*.
 - **SME Business Loan** - Working capital and expansion financing. For: Sole proprietorships, partnerships and corporations. Loan amount: PHP 300,000 to PHP 10,000,000. Details: *SME Business Loan*.
 
-## Agri: What products does Palayan Bank offer for farmers, fisherfolk and cooperatives?
+## Farmers: What products does Palayan Bank offer for farmers, fisherfolk and cooperatives?
 
 Banking for farmers and fisherfolk. Production loans and equipment financing, payable after harvest, with crop insurance. Palayan Bank has 3 products for farmers, fisherfolk and cooperatives:
 
