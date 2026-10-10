@@ -7,7 +7,7 @@ import { ArrowDown, ChevronRight, CircleAlert, FileText, Headset, Lock, MessageS
 import { createPortal } from "react-dom";
 import { ASSISTANT_DOCK_ID, OPEN_CHAT_EVENT } from "./OpenChatButton";
 import { MessageScroller } from "@shadcn/react/message-scroller";
-import { citationHref, citationSection, formatDate } from "@/lib/content";
+import { citationHref, citationSection } from "@/lib/content";
 import { languageNames, type Tenant } from "@/lib/tenant";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Message as MessageRow, MessageContent } from "@/components/ui/message";
@@ -121,7 +121,8 @@ function SourceLine({ citations }: { citations: Citation[] }) {
               <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
               <span>
                 {href ? <a href={href} className="-my-2 inline-block py-2 font-semibold text-primary underline-offset-2 hover:underline">{label}</a> : label}
-                {c.effective_date ? <span className="num text-muted-foreground"> · Effective {formatDate(c.effective_date)}</span> : null}
+                {/* The backend sends the date ready to show ("August 1, 2026"), not ISO. */}
+                {c.effective_date ? <span className="num text-muted-foreground"> · Effective {c.effective_date}</span> : null}
               </span>
             </li>
           );

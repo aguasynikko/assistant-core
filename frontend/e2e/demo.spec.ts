@@ -50,6 +50,8 @@ test("English FAQ is answered with a source", async () => {
   const chat = await lastAnswer();
   await expect(chat.getByText(/^Sources?$/)).toBeVisible(ANSWER);
   await expect(chat.getByRole("link", { name: "Housing Loan" }).first()).toBeVisible();
+  await expect(chat.getByText(/Effective [A-Z][a-z]+ \d{1,2}, \d{4}/).first()).toBeVisible();
+  await expect(chat).not.toContainText(/undefined|NaN/);
 });
 
 test("Filipino FAQ is answered", async () => {
