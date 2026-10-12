@@ -8,6 +8,7 @@ Where to find what. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 | [deployment/](deployment/README.md) | The three ways to run the assistant at a bank: [on-prem](deployment/on-prem/README.md), [hybrid](deployment/hybrid/README.md), [cloud](deployment/cloud/README.md), each with its architecture diagram; comparison, costs, the costing guide (Word) | MTC, the bank's IT and management |
 | [spec.md](spec.md) | What the assistant does: behaviour, API, account-system contract, metrics, production requirements; the same in every setup | Developers, testers |
 | [AI_Customer_Assistant_Proposal_for_Slides.docx](AI_Customer_Assistant_Proposal_for_Slides.docx) | The overall proposal to the bank, written slide by slide (headline, points, visual, figures; diagrams and screenshots embedded) for a slide designer | MTC, for the client deck |
+| [AI_Customer_Assistant_Presenter_Reviewer.docx](AI_Customer_Assistant_Presenter_Reviewer.docx) | Presenter's reviewer (internal): one-minute pitch, numbers to remember, demo steps and recovery, likely questions and answers, glossary, careful claims, morning-of checklist | MTC presenters |
 | [goals.md](goals.md) | Why it exists, what the demo must prove, non-goals | Everyone |
 | [adr/](adr/) | Architecture decision records | Developers |
 | [agents/](agents/) | Notes for coding agents (issue tracker, labels, domain docs) | Coding agents |
