@@ -94,6 +94,12 @@ routing):
 
 Google Cloud (Vertex AI, Gemini models) works the same way through LiteLLM if the bank uses Google.
 
+**Judge** ([how it is used](../README.md#judge-and-quality-sampling)): a model from **another family**
+than the answer writer, from the same provider and through the same route, so nothing new leaves
+the bank. Examples: answers by Claude on Bedrock → judge with an open model Bedrock serves (Llama,
+Mistral or Qwen class); answers by GPT-5.6 on Azure → judge with a non-OpenAI model in Foundry
+(Claude, Llama or Mistral class). Confirm in-region availability like the answer model.
+
 Embeddings and reranker stay on bge-m3 + bge-reranker-v2-m3 on the bank's servers, so the document
 index never leaves the bank and changing the LLM never means re-indexing.
 
@@ -112,6 +118,7 @@ AZURE_API_BASE=https://<resource>.openai.azure.com
 AZURE_API_KEY=<from the bank's vault>
 AZURE_API_VERSION=<current version>
 
+LLM_JUDGE_MODEL=<provider>/<judge-model>   # another family; evaluation and quality sampling
 USE_RERANKER=true
 ```
 
@@ -149,7 +156,8 @@ model the bank picks:
 | Large rollout (50,000) | 778 (48,692) | 5,558 (347,900) | 11,115 (695,799) | 14,824 (927,967) |
 
 In-region processing adds roughly 5–10%. Using a value-tier model for the router alone lowers the
-premium figures somewhat.
+premium figures somewhat. **Judge**: optional quality sampling at 5% of general answers adds about
+4% (early production: about USD 3–60 a month by tier); an offline evaluation run costs under USD 1.
 
 **Connectivity** (monthly): nothing extra over the bank's existing internet egress; a site-to-site
 VPN to the provider is about USD 40–50 (PHP ~2,500–3,100); Direct Connect / ExpressRoute through a

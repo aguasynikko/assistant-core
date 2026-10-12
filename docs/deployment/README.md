@@ -27,7 +27,7 @@ the bank in every setup.
 
 - [Comparison](#comparison) · [Which setup fits which bank](#which-setup-fits-which-bank)
 - [What stays the same in every setup](#what-stays-the-same-in-every-setup) · [Production goals](#production-goals)
-- [AI models](#ai-models) · [Cost basis](#cost-basis-shared-by-all-three)
+- [AI models](#ai-models) ([judge and quality sampling](#judge-and-quality-sampling)) · [Cost basis](#cost-basis-shared-by-all-three)
 - [Integration](#integration) · [Security and compliance](#security-and-compliance)
 - [Rollout](#rollout) · [Discovery checklist](#discovery-checklist) · [Sources](#sources)
 
@@ -49,6 +49,7 @@ October 2026 list prices, before MTC fees ([cost basis](#cost-basis-shared-by-al
 | Approvals | Standard internal review | Cloud and outsourcing review for the AI service; data location | Full cloud and outsourcing review (BSP Circular 1137); data location; provider contract |
 | AI model choice | Open-weight models only | Any model the provider offers, including the most capable | Same as hybrid |
 | Model upgrades | Bank downloads, checks and installs (MTC supports) | Provider releases; bank re-runs the evals | Same as hybrid |
+| Judge (grades answers) | A second open model, another family, on the same GPUs (offline runs off-hours) | Another-family model from the same provider, through the same route | Same as hybrid, inside the bank's account |
 | Capacity at peak | Fixed by the GPUs; sized for the busiest hour | Scales with the provider; rate limits apply | Scales; rate limits apply |
 | Who maintains it | Bank IT + MTC, including GPU servers | Bank IT + MTC; provider runs the AI | Bank cloud team + MTC; provider runs the AI and managed services |
 | Lock-in | None: open models and stack | Low: switching provider is a setting + re-test | Medium: managed services and networking are provider-specific; the containers are not |
@@ -88,7 +89,7 @@ The same stages in every setup:
 | Discovery | Agree the setup, platform, integrations, scope and channels with the bank | The [discovery checklist](#discovery-checklist) is answered and signed off |
 | Pilot | Internal staff (then a small customer group) use it in the chosen setup | Eval suite passes on the bank's model and documents; security review passed; go/no-go |
 | Production | All customers on the chosen channels | High availability, monitoring and alerts, support handover with an SLA, runbooks |
-| Operation | Content and models stay current | Document owners and review cycle in place; model upgrades re-run the eval suite |
+| Operation | Content and models stay current | Document owners and review cycle in place; model and document changes re-run the eval suite with the judge; optional quality sampling reviewed weekly |
 
 ## AI models
 
@@ -113,6 +114,39 @@ Filipino). The reranker is built in but was **off** on the demo laptop (not enou
 switched on in every bank setup and must pass the evaluation before go-live. Keeping both in our
 container means no per-use embedding fee, no re-indexing when the LLM changes, and the document
 index never depends on an outside service.
+
+### Judge and quality sampling
+
+The **judge** is a second AI model that grades general-question answers against the passages they
+came from: faithful to the sources, correct, relevant, citing the right document. The demo already
+has one (`evals/run_evals.py --judge`, metrics 4–7 in [spec.md](../spec.md#acceptance-criteria-metrics));
+in a bank setup it is used in two ways and never a third:
+
+| Use | When | In every setup? |
+|---|---|---|
+| **Offline evaluation** | Before go-live, and again after any change of model or documents, on the eval set | Yes |
+| **Quality sampling** | In production, after the pilot: about 5% of real general-question answers graded after they were sent; the customer never waits for it | Optional |
+| Live gate (grade every answer before the customer sees it) | — | **No**: it would roughly double the time and AI cost per answer, and Path A already hands off to an agent when retrieval confidence is low or an answer cites nothing |
+
+Rules in every setup:
+
+- **Another family, same boundary.** The judge comes from a different model family than the model
+  that answers (a model grades its own family too kindly), and it runs inside the same data
+  boundary: on-prem on the bank's GPUs, hybrid through the same provider and route, cloud inside
+  the bank's account. The bank picks it; each setup doc gives examples.
+- **General questions only.** The judge never sees personal questions or replies: their figures
+  stay out of every AI model ([ADR 0001](../adr/0001-llm-writes-personal-replies-without-figures.md)),
+  and a templated reply has nothing to judge. Sampled questions are already masked (typed account
+  numbers removed).
+- **Checked against people first.** Before the judge's scores count, bank staff (product or
+  compliance owners) hand-grade about 20 judged answers; agreement must be at least 85% (metric 17;
+  the demo's judge agreed 100%). Repeat when the judge model changes.
+- **Someone acts on it.** Quality sampling feeds a weekly report to the bank's document owners, with
+  MTC support copied; a score below target over 7 days, or one document recurring in failed answers,
+  triggers a review. It runs in the existing [Monitoring](#5-monitoring-logs-traces-metrics) block.
+
+Cost: an offline run is about 0.2M tokens (under USD 1 at any tier); quality sampling at 5% adds
+about **4% to the AI bill** ([cost basis](#cost-basis-shared-by-all-three)).
 
 ## Cost basis (shared by all three)
 
@@ -143,6 +177,10 @@ prices). Ranges, not an average: the tier the bank picks moves the bill by up to
 | Value, high | 1.00 / 5.00 | Small proprietary models (Claude Haiku, GPT-5.x mini class) |
 | Premium, low | 2.00 / 10.00 | Claude Sonnet 5.5 class |
 | Premium, high | 2.50 / 15.00 | GPT-5.6 Terra class |
+
+**Judge**: quality sampling at 5% of general answers adds about 4% to the AI bill (early
+production: about USD 3–60 a month, by tier); an offline evaluation run costs under USD 1. On-prem
+it uses spare GPU time.
 
 **Exchange rate**: PHP 62.6 per USD (BSP reference rate, Sep 8, 2026); refresh before presenting.
 
@@ -234,7 +272,7 @@ What it covers:
 |---|---|---|
 | Logs | Service logs, errors, rejected logins, refused requests | Operations, security monitoring, the bank's retention rules |
 | Traces | Per message: how it was routed, which documents were found, which model answered, tokens, time per step | Investigating a wrong or slow answer; tuning quality |
-| Metrics | Time to first words and full answer; error rate; router and model fallbacks; agent handoff rate; login prompts; template vs AI-worded personal replies; tokens and cost per day; retrieval confidence | Service levels, capacity, cost control, answer quality over time |
+| Metrics | Time to first words and full answer; error rate; router and model fallbacks; agent handoff rate; login prompts; template vs AI-worded personal replies; tokens and cost per day; retrieval confidence; judge scores from quality sampling (if on) | Service levels, capacity, cost control, answer quality over time |
 
 **Langfuse is optional.** It is an open-source tool built for AI conversations (it shows each step
 of a trace), useful for the pilot and for tuning answers; the bank's SIEM alone meets the logging
@@ -252,8 +290,8 @@ In every setup:
 - Vulnerability assessment / penetration test of the deployed stack.
 - Data-privacy review (Data Privacy Act): personal data flows (identity provider → adapter →
   reply; never to the model or logs), retention.
-- Model-risk review: model cards, evaluation results on the bank's data, the grounding and fallback
-  rules.
+- Model-risk review: model cards, evaluation results on the bank's data (judge scores and the
+  human agreement check), the grounding and fallback rules.
 - Secrets in a vault (the bank's, AWS Secrets Manager or Azure Key Vault); TLS everywhere the
   policy requires; images scanned in a private registry.
 - Disable the demo-only parts: the password-grant client, test users, sample documents.
@@ -280,10 +318,10 @@ Additionally for **hybrid and cloud**:
 | 3. Install | Deploy the containers; connect or load the models; health checks | Assistant running with sample content |
 | 4. Integrate | Identity provider and account adapter; widget in a test site | End-to-end flow in the test environment |
 | 5. Content | Ingest the bank's documents; tenant config (name, branding, messages) | Answers from the bank's content |
-| 6. Evaluate | Full eval suite on the chosen model and the bank's documents; Filipino test; reranker on; load test | Quality, security and latency report |
+| 6. Evaluate | Full eval suite with the judge on the chosen model and the bank's documents; bank staff hand-grade ~20 judged answers (≥ 85% agreement); Filipino test; reranker on; load test | Quality, security and latency report |
 | 7. Security review | Penetration test, privacy and model-risk reviews (+ cloud and outsourcing review for hybrid and cloud) | Findings fixed and signed off |
 | 8. Pilot | Internal staff, then a limited customer group; watch handoffs and feedback | Go/no-go |
-| 9. Production | High availability, runbooks, alerts, support handover | Live service |
+| 9. Production | High availability, runbooks, alerts, support handover; optional quality sampling | Live service |
 
 ## Discovery checklist
 
@@ -295,7 +333,7 @@ Additionally for **hybrid and cloud**:
 - GPU servers available or to be bought (on-prem)? Preferred vendor?
 - Network zones, outbound internet policy, private links to the cloud (Direct Connect / ExpressRoute),
   TLS and certificate process?
-- Preferred LLM (or provider), if any?
+- Preferred LLM (or provider), if any? And a judge model from another family, in the same boundary?
 
 **Identity**
 - Which identity provider (product, version)? OIDC or SAML only?
@@ -310,6 +348,7 @@ Additionally for **hybrid and cloud**:
 **Channels and content**
 - Public website, online banking, mobile app, staff tools: which ones, in which order?
 - Who owns and approves the knowledge documents? Languages needed beyond English and Filipino?
+- Who hand-grades the ~20 answers for the judge check, and who receives the quality report?
 
 **Operations and compliance**
 - Expected chat volume (messages per day, busiest hour)?

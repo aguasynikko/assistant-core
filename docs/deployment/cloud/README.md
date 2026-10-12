@@ -92,6 +92,10 @@ router: Haiku or GPT-5.4-nano), confirmed by the evaluation suite, the Filipino 
 availability in Singapore. Embeddings and reranker stay on bge-m3 + bge-reranker-v2-m3 in the
 `ml-service` container (CPU), so the document index does not depend on an outside model.
 
+**Judge** ([how it is used](../README.md#judge-and-quality-sampling)): as in hybrid, a model from
+**another family** than the answer writer, from the same provider, used inside the bank's cloud
+account (examples in the [hybrid setup](../hybrid/README.md#ai-models)).
+
 **Variant — rented GPU servers** in the cloud account running an open-weight model with vLLM (as in
 the [on-prem setup](../on-prem/README.md#ai-models)): flat cost, the bank controls the model, nothing goes to
 the provider's AI service. It is expensive unless traffic is high: one H100 GPU server in Azure
@@ -141,6 +145,9 @@ model the bank picks (same as hybrid):
 | Pilot (500) | 8 (487) | 56 (3,479) | 111 (6,958) | 148 (9,280) |
 | Early production (5,000) | 78 (4,869) | 556 (34,790) | 1,112 (69,580) | 1,482 (92,797) |
 | Large rollout (50,000) | 778 (48,692) | 5,558 (347,900) | 11,115 (695,799) | 14,824 (927,967) |
+
+**Judge**: optional quality sampling at 5% of general answers adds about 4% to the AI usage (early
+production: about USD 3–60 a month by tier); an offline evaluation run costs under USD 1.
 
 **5-year view at 5,000 messages a day**: infrastructure about USD 48k–72k plus AI usage about USD
 5k–90k, so roughly **USD 55k–160k** (PHP ~3.4M–10M), before MTC fees and private-link charges.

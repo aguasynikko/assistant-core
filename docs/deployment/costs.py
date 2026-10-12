@@ -18,6 +18,14 @@ TOKENS = {                  # (input, output)
 }
 MIX = {"general": 0.70, "simple": 0.20, "calc": 0.10}
 
+# Judge (GLOSSARY: a second model, another family, grading general-question answers against
+# their sources). Estimate per grade: question + answer + 5 passages + rubric in, 4 verdicts with
+# reasons out (the demo's evals/run_evals.py --judge; not metered separately). Priced at the
+# same tier as the answering model.
+JUDGE_TOKENS = (3000, 250)
+SAMPLING_RATE = 0.05        # quality sampling: share of general-question answers graded in production
+EVAL_SET_ITEMS = 60         # offline run: general + unanswerable items in the eval set
+
 # LLM price tiers, USD per million tokens (input, output), list prices Oct 2026.
 TIERS = {
     "Value, low": (0.15, 0.60),     # open models served by the cloud provider
@@ -75,6 +83,16 @@ def per_message(tier):
     return sum(MIX[k] * (TOKENS[k][0] * i + TOKENS[k][1] * o) / 1e6 for k in MIX)
 
 
+def per_grade(tier):
+    i, o = TIERS[tier]
+    return (JUDGE_TOKENS[0] * i + JUDGE_TOKENS[1] * o) / 1e6
+
+
+def sampling_per_message(tier):
+    """Quality-sampling cost spread over every message (only general answers are sampled)."""
+    return MIX["general"] * SAMPLING_RATE * per_grade(tier)
+
+
 def money(x):
     return f"{x:,.0f}"
 
@@ -93,6 +111,17 @@ def main():
     for t in TIERS:
         lo, hi = (y / (per_message(t) * 365) for y in ONPREM_YEARLY)
         print(f"  {t}: {money(lo)} - {money(hi)}")
+    print(f"\nJudge: quality sampling at {SAMPLING_RATE:.0%} of general answers, USD a month (PHP):")
+    print("| Messages a day | " + " | ".join(TIERS) + " |")
+    print("|---|" + "---:|" * len(TIERS))
+    for name, n in SCENARIOS.items():
+        cells = [f"{money(sampling_per_message(t) * n * DAYS)} ({money(sampling_per_message(t) * n * DAYS * PHP_PER_USD)})"
+                 for t in TIERS]
+        print(f"| {name} ({n:,}) | " + " | ".join(cells) + " |")
+    print("  Share of the LLM bill: " + ", ".join(f"{t} {sampling_per_message(t) / per_message(t):.1%}" for t in TIERS))
+    tokens = EVAL_SET_ITEMS * sum(JUDGE_TOKENS)
+    print(f"  Offline run ({EVAL_SET_ITEMS} items, ~{tokens / 1e6:.2f}M tokens), USD: "
+          + ", ".join(f"{t} {EVAL_SET_ITEMS * per_grade(t):.2f}" for t in TIERS))
     print("\nCloud setup infrastructure, USD a month (PHP):")
     for s, items in INFRA.items():
         total = sum(items.values())

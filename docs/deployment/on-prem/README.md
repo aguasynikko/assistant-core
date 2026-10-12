@@ -93,6 +93,12 @@ evaluation suite and the Filipino test on the bank's documents:
 Router: a small model from the same family. Embeddings and reranker are fixed: bge-m3 +
 bge-reranker-v2-m3 in our `ml-service` container.
 
+**Judge** ([how it is used](../README.md#judge-and-quality-sampling)): a second open model from
+**another family**, also on the bank's GPUs. Examples: answers by SEA-LION (Nemotron or Gemma base)
+→ judge with Qwen 3.5; answers by Qwen → judge with gpt-oss or SEA-LION. Offline evaluation runs
+and optional quality sampling go as a **night-time batch**, so the judge does not need GPU memory
+during the day.
+
 Install path: download on a connected machine (`huggingface-cli download …`), check checksums and
 licences with the bank's security team, transfer through the bank's approved channel, serve with
 vLLM. **vLLM** (official image `vllm/vllm-openai`, run with `--ipc=host`) exposes an
@@ -105,6 +111,7 @@ LLM_ROUTER_MODEL=hosted_vllm/<router-model>
 LLM_ANSWER_CHAIN=hosted_vllm/<answer-model>,hosted_vllm/<fallback-model>
 HOSTED_VLLM_API_BASE=http://<gpu-server>:8000/v1
 HOSTED_VLLM_API_KEY=<from the bank's secrets vault>
+LLM_JUDGE_MODEL=hosted_vllm/<judge-model>   # another family; evaluation and quality sampling
 USE_RERANKER=true
 ```
 
@@ -152,6 +159,9 @@ GPU choice, by memory:
 plus MTC's yearly licence and support. Over a 5-year life, production works out to about
 **USD 35k–70k a year** (PHP ~2.2M–4.4M) before MTC fees, whatever the traffic up to the GPUs'
 capacity.
+
+**Judge**: no extra cost on-prem; evaluation runs and night-time quality sampling use spare GPU
+time.
 
 **5-year view (production)**: about USD 175k–350k (PHP ~11M–22M) for hardware and running costs.
 

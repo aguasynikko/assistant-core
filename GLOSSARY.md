@@ -111,3 +111,13 @@ _Avoid_: Hybrid cloud (when the whole assistant is in the cloud), cloud AI
 **Cloud setup**:
 The way of running the assistant where the whole assistant runs in the tenant's own cloud account, while the tenant's core systems stay where they are.
 _Avoid_: SaaS, hosted (the tenant owns the cloud account, not MTC)
+
+## Quality
+
+**Judge**:
+A second AI model, from a different family than the one that answers, that grades general-question answers against their sources.
+_Avoid_: grader, evaluator model, LLM-as-judge (in prose)
+
+**Quality sampling**:
+Grading a small share of real general-question answers by the judge after they have been sent, to watch quality in production.
+_Avoid_: live judging, online eval, answer gate
