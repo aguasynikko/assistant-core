@@ -27,7 +27,7 @@ export default function LoginMenu({ channels, note }: { channels: LoginChannel[]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={`group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold sm:px-4 ${
+        className={`group inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold sm:px-4 ${
           loggedIn ? "border border-primary/40 bg-white text-primary hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"
         }`}
       >

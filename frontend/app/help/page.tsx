@@ -1,7 +1,6 @@
 import ChatWidget from "@/components/ChatWidget";
 import HelpSearch from "@/components/HelpSearch";
-import OpenChatButton from "@/components/OpenChatButton";
-import PageBand, { bandButton } from "@/components/PageBand";
+import PageBand from "@/components/PageBand";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { getContentList } from "@/lib/content";
@@ -22,7 +21,6 @@ export default async function HelpCentre() {
           title="How can we help?"
           text={`FAQs, fees, policies and product details. Can’t find it? Call us${support.hotline ? ` at ${support.hotline}` : ""} or ask the assistant.`}
         >
-          <OpenChatButton className={bandButton}>{tenant.assistant_label}</OpenChatButton>
         </PageBand>
         <section className="mx-auto max-w-6xl px-4 py-10">
           <HelpSearch docs={docs} />

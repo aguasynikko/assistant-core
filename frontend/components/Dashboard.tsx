@@ -2,8 +2,9 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { CircleAlert, Lock, MessageSquare, RefreshCw } from "lucide-react";
-import { ASSISTANT_DOCK_ID, openChat } from "./OpenChatButton";
+import { CircleAlert, Lock, RefreshCw } from "lucide-react";
+import Hotline from "./Hotline";
+import { ASSISTANT_DOCK_ID } from "./OpenChatButton";
 import { dataForOwner } from "@/lib/owner";
 import type { Tenant } from "@/lib/tenant";
 import { formatDate, hrefFor, slugifyHeading, type DocMeta } from "@/lib/content";
@@ -28,7 +29,7 @@ const amount = (v: string | number) => Number(v).toLocaleString("en-PH", { minim
 const peso = (v: string | number) => `PHP ${amount(v)}`;
 /** Currency code small beside a figure, so the figure leads. */
 const Money = ({ v }: { v: string | number }) => (
-  <span className="num whitespace-nowrap"><span className="me-1.5 text-[0.65em] font-semibold opacity-75">PHP</span>{" "}{amount(v)}</span>
+  <span className="num whitespace-nowrap"><span className="me-1.5 text-[max(0.65em,11px)] font-semibold opacity-90">PHP</span>{" "}{amount(v)}</span>
 );
 
 // Times in the tenant's time zone (from config), independent of the viewer's computer.
@@ -74,6 +75,18 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const [loaded, setLoaded] = useState<{ owner: string; data: AccountData } | null>(null);
   const [failed, setFailed] = useState<{ owner: string; attempt: number; kind: Exclude<LoadError, null> } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // "Show more transactions": asks the account service for more rows, for this customer only.
+  const [txLimit, setTxLimit] = useState(10);
+  const [moreTx, setMoreTx] = useState<{ owner: string; limit: number; txs: Tx[] } | null>(null);
+  useEffect(() => {
+    if (!owner || txLimit <= 10) return;
+    let current = true;
+    fetch(`/api/me/transactions?limit=${txLimit}`, { cache: "no-store" })
+      .then((x) => (x.ok ? x.json() : Promise.reject(new Error(String(x.status)))))
+      .then((t) => { if (current) setMoreTx({ owner, limit: txLimit, txs: t.transactions }); })
+      .catch(() => {});   // keep the rows already on the page
+    return () => { current = false; };
+  }, [owner, txLimit]);
 
   useEffect(() => {
     if (!owner) return;
@@ -93,6 +106,8 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
     return () => { current = false; };
   }, [owner, attempt]);
   const data = dataForOwner(loaded, owner);
+  // The rows shown: the first page, or the longer list once the customer asked for more (same customer only).
+  const shownTx = moreTx && moreTx.owner === owner && moreTx.limit === txLimit ? moreTx.txs : data?.txs ?? [];
   // A failure is shown only to the customer it happened to, and goes away when they retry.
   const error: LoadError = failed && failed.owner === owner && failed.attempt === attempt ? failed.kind : null;
 
@@ -129,33 +144,32 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
   const next = loans
     .filter((l) => l.next_due_date && l.next_due_amount)
     .sort((a, b) => (a.next_due_date! < b.next_due_date! ? -1 : 1))[0];
-  const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
+    const productOf = (id: string) => accounts.find((a) => a.account_id === id)?.product_name ?? "Account";
   const asOf = accounts[0]?.as_of;
   const support = tenant.support ?? {};
-  const callUs = support.hotline ? `call us at ${support.hotline}${support.hours ? ` (${support.hours})` : ""}` : "visit any branch";
+  const callUs = support.hotline
+    ? <>call us at <Hotline number={support.hotline} className="text-primary" />{support.hours ? ` (${support.hours})` : ""}</>
+    : "visit any branch";
   const th = "h-auto px-4 py-2.5 text-sm font-semibold";
+  const cell = "bg-white px-5 py-5 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-3 max-sm:py-3";
+  const figure = "num mt-1 font-heading text-[1.65rem] font-semibold max-sm:mt-0 max-sm:text-xl";
   const loading = !data && !error;
+  const errorOnly = !data && Boolean(error); // nothing to show but the error: no empty tables
   // Phones: the number and account move under the name, and Available is left out (Current stays).
   const phoneHidden = "hidden sm:table-cell";
   const panel = "min-w-0 rounded-[var(--radius-panel)] border border-border bg-white";
   const alertCls = "px-4 py-3 border-negative/40 bg-white *:[svg]:text-negative";
 
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex min-w-0 flex-col gap-6">
+    <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:py-8 xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)] xl:has-[[data-collapsed=true]]:grid-cols-1">
+      {/* About 65% for the banking canvas, about 35% for the In-app assistant as a full-height wing. */}
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         {/* Welcome */}
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
             <h1 className="text-2xl font-bold sm:text-3xl">{greeting(tenant)}, {auth?.user?.name}</h1>
             <p className="num mt-1 text-sm text-muted-foreground">{asOf ? `Balances as of ${asOfTime(asOf, tenant)}` : error ? "Balances not available" : "Loading your accounts…"}</p>
           </div>
-          {/* Below xl: moves focus to the In-app assistant stacked under the accounts. From xl it sits beside them, so no button. */}
-          <button
-            onClick={() => openChat()}
-            className="inline-flex items-center gap-2 rounded-[4px] border border-primary/40 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-muted xl:hidden"
-          >
-            <MessageSquare aria-hidden className="h-4 w-4" /> {tenant.assistant_label}
-          </button>
         </div>
 
         {error === "session" && (
@@ -202,34 +216,43 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                     : `A payment on loan •••• ${l.number_last4} is overdue. `}
                   Please pay as soon as you can. If you can’t pay the full amount, {callUs} to talk about your options.
                 </p>
-                {help && <p className="mt-2"><a href={help.href} className="font-semibold text-primary">How to pay: {help.title}</a></p>}
+                {help && <p className="mt-1"><a href={help.href} className="-my-3 flex min-h-[44px] w-fit items-center font-semibold text-primary">How to pay: {help.title}</a></p>}
               </AlertDescription>
             </Alert>
           );
         })}
 
-        {/* Summary: gap-px over a border-coloured background draws the dividers */}
-        <section aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
-          <div className="bg-white px-5 py-5">
+        {/* Summary: gap-px over a border-coloured background draws the dividers. On phones each cell is one
+            row (label left, figure right) so the accounts start on the first screen. */}
+        <section hidden={errorOnly} aria-label="Summary" className="grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-border bg-border sm:grid-cols-3">
+          <div className={cell}>
             <p className="text-sm text-muted-foreground">Total deposits</p>
-            <p className="num mt-1 font-heading text-[1.65rem] font-semibold text-primary">{data ? <Money v={total} /> : "-"}</p>
+            <p className={figure + " text-primary"}>{data ? <Money v={total} /> : "-"}</p>
           </div>
-          <div className="bg-white px-5 py-5">
+          <div className={cell}>
             <p className="text-sm text-muted-foreground">Loan balance</p>
-            <p className="num mt-1 font-heading text-[1.65rem] font-semibold">{data ? <Money v={owed} /> : "-"}</p>
+            <p className={figure}>{data ? <Money v={owed} /> : "-"}</p>
           </div>
-          <div className="bg-white px-5 py-5">
-            {/* The earliest payment may already be late: say so, as the past-due Alert above does. */}
-            <p className={`text-sm ${next?.status === "past_due" ? "text-negative" : "text-muted-foreground"}`}>
-              {next?.status === "past_due" ? "Past due payment" : "Next loan payment"}
-            </p>
-            <p className={`num mt-1 font-heading text-[1.65rem] font-semibold ${next?.status === "past_due" ? "text-negative" : ""}`}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
-            {next && <p className="num text-[13px] text-muted-foreground">{next.status === "past_due" ? "Was due" : "Due"} {dueDate(next.next_due_date!)}</p>}
+          <div className={cell}>
+            <p className="text-sm text-muted-foreground">Next payment</p>
+            {/* A late payment shows its date here, in ink, marked "Past due"; its amount is said once, in the
+                past-due Alert above. A payment that is not late shows its amount and date. */}
+            {next?.status === "past_due" ? (
+              <>
+                <p className={figure}>{dueDate(next.next_due_date!)}</p>
+                <p className="num text-[13px] text-muted-foreground max-sm:basis-full"><span className="font-semibold text-foreground">Past due</span><span className="sm:hidden">. </span><span className="sm:block">Amount in the alert above</span></p>
+              </>
+            ) : (
+              <>
+                <p className={figure}>{next ? <Money v={next.next_due_amount!} /> : "-"}</p>
+                {next && <p className="num text-[13px] text-muted-foreground max-sm:basis-full">Due {dueDate(next.next_due_date!)}</p>}
+              </>
+            )}
           </div>
         </section>
 
         {/* Deposit accounts */}
-        <section aria-labelledby="acc-h" className={panel}>
+        <section hidden={errorOnly} aria-labelledby="acc-h" className={panel}>
           <h2 id="acc-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Deposit accounts</h2>
           <Table className="num text-[15px]">
             <TableHeader className="border-b-2 border-primary bg-muted">
@@ -243,7 +266,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
             <TableBody>
               {accounts.map((a) => (
                 <TableRow key={a.account_id}>
-                  <TableCell className="whitespace-normal px-4 py-3 font-semibold">{a.product_name}<span className="block text-[13px] font-normal text-muted-foreground sm:hidden">•••• {a.number_last4}</span></TableCell>
+                  <TableCell className="whitespace-normal px-4 py-3 font-semibold">{a.product_name}<span className="block text-[13px] font-normal text-muted-foreground sm:hidden">•••• {a.number_last4}</span><span className="block text-[13px] font-normal text-muted-foreground sm:hidden">Available <Money v={a.available_balance} /></span></TableCell>
                   <TableCell className={`px-4 py-3 text-muted-foreground ${phoneHidden}`}>•••• {a.number_last4}</TableCell>
                   <TableCell className={`px-4 py-3 text-right ${phoneHidden}`}><Money v={a.available_balance} /></TableCell>
                   <TableCell className="px-4 py-3 text-right font-semibold"><Money v={a.current_balance} /></TableCell>
@@ -255,7 +278,7 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
         </section>
 
         {/* Transactions */}
-        <section aria-labelledby="tx-h" className={panel}>
+        <section hidden={errorOnly} aria-labelledby="tx-h" className={panel}>
           <h2 id="tx-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Recent transactions</h2>
           <Table className="num text-[15px]">
             <TableHeader className="border-b-2 border-primary bg-muted">
@@ -267,16 +290,16 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(data?.txs ?? []).map((t, i) => {
+              {shownTx.map((t, i) => {
                 const credit = Number(t.amount) >= 0;
                 return (
                   <TableRow key={i}>
                     <TableCell className="px-4 py-3 text-muted-foreground">{postedDay(t.posted_at, tenant)}</TableCell>
                     <TableCell className="whitespace-normal px-4 py-3">
                       {t.description}
-                      <span className="block text-[13px] text-muted-foreground sm:hidden">{productOf(t.account_id)} •••• {t.number_last4}</span>
+                      <span className="block text-[13px] text-muted-foreground sm:hidden">{productOf(t.account_id)} <span className="whitespace-nowrap">•••• {t.number_last4}</span></span>
                     </TableCell>
-                    <TableCell className={`px-4 py-3 text-[13px] text-muted-foreground ${phoneHidden}`}>{productOf(t.account_id)} •••• {t.number_last4}</TableCell>
+                    <TableCell className={`px-4 py-3 text-[13px] text-muted-foreground ${phoneHidden}`}>{productOf(t.account_id)} <span className="whitespace-nowrap">•••• {t.number_last4}</span></TableCell>
                     <TableCell className={`px-4 py-3 text-right font-semibold ${credit ? "text-positive" : "text-foreground"}`}>
                       {credit ? "+" : "−"}<Money v={Math.abs(Number(t.amount))} />
                     </TableCell>
@@ -287,10 +310,15 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
               {loading && <TableRow><TableCell colSpan={4} className="px-4 py-5 text-muted-foreground">Loading…</TableCell></TableRow>}
             </TableBody>
           </Table>
+          {data && txLimit === 10 && data.txs.length >= 10 && (
+            <div className="border-t border-border px-5 py-3">
+              <button type="button" onClick={() => setTxLimit(50)} className="text-sm font-semibold text-primary hover:underline">Show more transactions</button>
+            </div>
+          )}
         </section>
 
         {/* Loans */}
-        <section aria-labelledby="loan-h" className={panel}>
+        <section hidden={errorOnly} aria-labelledby="loan-h" className={panel}>
           <h2 id="loan-h" className="border-b border-border px-5 py-3 text-lg font-semibold">Loans</h2>
           <ul className="grid gap-px overflow-hidden rounded-b-[var(--radius-panel)] bg-border sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2">
             {loans.map((l) => (
@@ -310,10 +338,15 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
                   <dd className="text-right font-semibold"><Money v={l.outstanding_balance} /></dd>
                   {l.next_due_date && l.next_due_amount && (
                     <>
-                      <dt className="text-muted-foreground">Next payment</dt>
-                      <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                      {/* A late payment's amount is said once, in the past-due Alert. */}
+                      {l.status !== "past_due" && (
+                        <>
+                          <dt className="text-muted-foreground">Next payment</dt>
+                          <dd className="text-right font-semibold"><Money v={l.next_due_amount} /></dd>
+                        </>
+                      )}
                       <dt className="text-muted-foreground">Due date</dt>
-                      <dd className={`text-right ${l.status === "past_due" ? "font-semibold text-negative" : ""}`}>{dueDate(l.next_due_date)}</dd>
+                      <dd className="text-right">{dueDate(l.next_due_date)}</dd>
                     </>
                   )}
                 </dl>
@@ -326,8 +359,8 @@ export default function Dashboard({ tenant, docs }: { tenant: Tenant; docs: DocM
       </div>
 
       {/* The In-app assistant (ChatWidget `docked`) renders here: beside the accounts on wide
-          screens, below them on narrow ones. */}
-      <div id={ASSISTANT_DOCK_ID} className="min-w-0 xl:sticky xl:top-4" />
+          screens; below xl the assistant is the sheet opened from the bottom bar instead. */}
+      <div id={ASSISTANT_DOCK_ID} className="hidden min-w-0 xl:sticky xl:top-28 xl:block xl:data-[collapsed=true]:hidden" />
     </div>
   );
 }

@@ -139,6 +139,15 @@ def render(tenant: Tenant, catalog: ContentCatalog) -> str:
             out.append(f"- Email: **{sup['email']}**")
         out.append("")
 
+    if tenant.product_actions:
+        out += [f"## Products: What can I do on a {name} product page?", ""]
+        for a in tenant.product_actions:
+            if a["href"].startswith("tel:"):
+                out.append(f"- **{a['label']}** - call the hotline.")
+            else:
+                out.append(f"- **{a['label']}** - opens {_page_name(a['href'], tenant, catalog)}.")
+        out.append("")
+
     links = [(l["label"], "", l["href"]) for l in tenant.utility_links]
     links += [(h["label"], "", h["href"]) for h in (tenant.hero.get("cta"), tenant.hero.get("more")) if h]
     links += [(t["label"], t.get("text", ""), t["href"]) for t in tenant.tasks]
