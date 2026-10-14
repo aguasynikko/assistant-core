@@ -366,13 +366,13 @@ Also decided: first computed facts = money in vs money out over a period, larges
 
 ---
 
-### Phase 7 — Polish and demo (Oct 16, rehearsal in week 4)
+### Phase 7 — Polish and demo (Oct 16, rehearsal in week 4) — **closed (2026-10-14): demo presented on Oct 13**
 **Goal:** a convincing, reliable demo.
 
 - [x] Final bank name/logo chosen and set in config — **Palayan Bank** (with the redesign, PRs #19/#20)
 - [x] Rebrand test (light): change name/colours in a second tenant config, switch `TENANT_ID`, screenshot it (proves reusability) — `docs/design/rebrand/`
-- [ ] Demo script (`docs/demo-script.md`): EN FAQ → FIL FAQ → balance with login → transactions → unanswerable → injection attempt blocked
-- [ ] Final full eval run (no judge; judge scores from 2026-09-28, labelled with that date; an extra judged run is optional); one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency
+- [ ] ~~Demo script (`docs/demo-script.md`): EN FAQ → FIL FAQ → balance with login → transactions → unanswerable → injection attempt blocked~~ — dropped (user, 2026-10-14): demo already presented
+- [ ] ~~Final full eval run (no judge; judge scores from 2026-09-28, labelled with that date; an extra judged run is optional); one-slide summary of top metrics: faithfulness, correctness, intent accuracy, auth enforcement, latency~~ — dropped (user, 2026-10-14): demo already presented
 - [ ] ~~Record a backup demo video~~ — not needed (user, 2026-10-10)
 
 **Checkpoint 7:**
@@ -534,3 +534,5 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root (created lazily
 - 2026-10-12 — **Decision (user and supervisor): our assistant on its own; Qlik Answers is not added.** Qlik study rewritten to match (5 pages, same file and diagram name): decision box; summary (our assistant covers the use case; Qlik Answers duplicates Path A at a per-question fee, cannot safely do Path B, adds a cloud-only dependency; staff analytics is out of scope and LandBank can buy it separately); comparison; "why we do not add Qlik Answers" (5 ways rated: Path A via API not recommended, Path B must not, staff use / shared knowledge base / staff link-out not needed or not in our proposal); "where existing Qlik still fits" without Qlik Answers (adapter reads the same data sources; optional usage dashboard); talking points if LandBank asks; diagram redrawn ("our assistant on its own; existing Qlik stays as it is").
 - 2026-10-12 — **Presenter's reviewer (user request, presenting Oct 13):** `docs/AI_Customer_Assistant_Presenter_Reviewer.docx` (internal, 11 pages): one-minute pitch, numbers to remember (eval and security results, costs), how it works in plain words, demo vs bank stand-ins, the 8-step demo with what to point out and what to do if something fails, the three setups, the Qlik position (our assistant on its own), ~25 likely questions with answers, glossary, claims to be careful with, morning-of checklist (no evals on the day). Built with docx-js; TOC filled and checked by rendering through Word.
 - 2026-10-13 — **Presentation script (user request)** for the user's deck `Presentation_deck_completion_update.pptx` (21 slides, built from the slide-ready proposal): `docs/AI_Customer_Assistant_Presentation_Script.docx` (7 pages, ~2,400 words, ~20 min incl. a 6-minute live demo on slide 4): what to say per slide, stage cues, "if asked" one-liners, timing table, Qlik answer. Deck issues found and listed in the script: footer page numbers one too high from slide 9 ("10 / 22"; 21 slides), slide 19 contact placeholders, slide 14 loop labels cut off / overflowing.
+
+- 2026-10-14 — **Demo presented (user, Oct 13); Phase 7 closed.** The remaining Phase 7 items (demo script, final eval run + metrics slide) are dropped; Checkpoint 7 is not run.
